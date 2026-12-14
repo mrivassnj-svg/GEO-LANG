@@ -1,0 +1,352 @@
+"""
+model.py — Feature dimensions, mathematical representations, and FeatureRecord.
+
+GEO-LANG v0.6 defines eight feature dimensions.  Each dimension carries a
+declared mathematical representation type (Set, Categorical, Relation,
+DirectedGraph, Graph, SemanticStructure) which governs how values should be
+interpreted and compared.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Dict, FrozenSet, List, Optional, Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .provenance import TermMapping
+
+from .evidence import Annotated, EvidenceLevel
+
+
+# ---------------------------------------------------------------------------
+# PipelineGraph — structured value type for F-COMPILATION
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class PipelineGraph:
+    """
+    A directed graph of compilation pipeline stages.
+
+    Parameters
+    ----------
+    nodes:
+        Frozenset of canonical stage name strings (from taxonomy.F_COMPILATION_STAGES).
+    edges:
+        Frozenset of (source, destination) string pairs representing directed
+        data-flow between stages.  Every node referenced in an edge must
+        appear in ``nodes``.
+
+    Example
+    -------
+    PipelineGraph(
+        nodes=frozenset({"tokenizer", "parser", "AST", "bytecode_emitter"}),
+        edges=frozenset({("tokenizer", "parser"), ("parser", "AST"),
+                         ("AST", "bytecode_emitter")}),
+    )
+    """
+
+    nodes: FrozenSet[str]
+    edges: FrozenSet[Tuple[str, str]]
+
+    def __post_init__(self) -> None:
+        # Coerce mutable containers to frozensets for hashability.
+        if not isinstance(self.nodes, frozenset):
+            object.__setattr__(self, "nodes", frozenset(self.nodes))
+        if not isinstance(self.edges, frozenset):
+            object.__setattr__(self, "edges", frozenset(
+                tuple(e) for e in self.edges
+            ))
+        # Every edge endpoint must be a declared node.
+        for src, dst in self.edges:
+            if src not in self.nodes or dst not in self.nodes:
+                raise ValueError(
+                    f"Edge ({src!r}, {dst!r}) references undeclared node(s). "
+                    f"Declared nodes: {sorted(self.nodes)}"
+                )
+
+    def to_dict(self) -> dict:
+        return {
+            "nodes": sorted(self.nodes),
+            "edges": sorted([src, dst] for src, dst in self.edges),
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "PipelineGraph":
+        return cls(
+            nodes=frozenset(d["nodes"]),
+            edges=frozenset(tuple(e) for e in d.get("edges", [])),
+        )
+
+    def __repr__(self) -> str:
+        return (
+            f"PipelineGraph(nodes={len(self.nodes)}, edges={len(self.edges)})"
+        )
+
+
+# ---------------------------------------------------------------------------
+# EmpiricalMeasurement — structured value type for EMPIRICAL evidence
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class EmpiricalMeasurement:
+    """
+    A set of numeric measurements backing an EMPIRICAL feature annotation.
+
+    Each measurement is a named metric with a numeric value, a unit, an
+    experimental method description, and an ISO-8601 date.
+
+    Parameters
+    ----------
+    metrics:
+        Dict mapping metric name → Metric namedtuple-like dict with keys:
+          "value"  : float
+          "unit"   : str   (e.g. "ms", "ratio", "MB/s")
+          "method" : str   (brief description of how it was obtained)
+          "date"   : str   (ISO-8601 date, e.g. "2024-03-15")
+          "source" : str   (optional citation or URL)
+    description:
+        One-line summary of what this measurement characterises.
+
+    Example
+    -------
+    EmpiricalMeasurement(
+        description="GC overhead ratio vs raw mmap allocation",
+        metrics={
+            "alloc_overhead_ratio": {
+                "value": 2.1,
+                "unit": "ratio",
+                "method": "mimalloc-bench suite, 10M 64-byte allocs",
+                "date": "2024-01-10",
+                "source": "https://github.com/daanx/mimalloc-bench",
+            }
+        },
+    )
+    """
+
+    description: str
+    metrics: Dict[str, Any]
+
+    def metric_names(self) -> List[str]:
+        return list(self.metrics.keys())
+
+    def get_value(self, name: str) -> Optional[float]:
+        m = self.metrics.get(name)
+        return m["value"] if m else None
+
+    def to_dict(self) -> dict:
+        return {
+            "description": self.description,
+            "metrics": self.metrics,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "EmpiricalMeasurement":
+        return cls(
+            description=d.get("description", ""),
+            metrics=d.get("metrics", {}),
+        )
+
+    def __repr__(self) -> str:
+        return (
+            f"EmpiricalMeasurement({self.description!r}, "
+            f"metrics={list(self.metrics.keys())})"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Mathematical representation types
+# ---------------------------------------------------------------------------
+
+class MathRepr(str, Enum):
+    """
+    Mathematical structure used to represent a feature dimension's value.
+
+    These are intentionally broad; the corpus populates them with concrete
+    domain-specific sub-structures (e.g. a 'Set' of paradigm labels, a
+    'DirectedGraph' of pipeline stages).
+    """
+
+    SET              = "Set"
+    CATEGORICAL      = "Categorical"
+    RELATION         = "Relation"
+    SET_OR_RELATION  = "Set/Relation"
+    GRAPH            = "Graph"
+    DIRECTED_GRAPH   = "DirectedGraph"
+    SEMANTIC         = "SemanticStructure"
+
+
+# ---------------------------------------------------------------------------
+# Feature dimension registry
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class FeatureDimension:
+    """Metadata descriptor for one feature dimension."""
+
+    id: str                    # e.g. "F-PARADIGM"
+    name: str                  # Human-readable name
+    math_repr: MathRepr        # Declared representation type
+    description: str = ""
+
+
+# The canonical eight dimensions of GEO-LANG v0.6.
+DIMENSIONS: Dict[str, FeatureDimension] = {
+    d.id: d for d in [
+        FeatureDimension(
+            "F-PARADIGM",
+            "Paradigm characteristics",
+            MathRepr.SET,
+            "The set of programming paradigms supported by the implementation.",
+        ),
+        FeatureDimension(
+            "F-EXECUTION",
+            "Execution architecture",
+            MathRepr.CATEGORICAL,
+            "The primary execution model (interpreter, VM, native, etc.).",
+        ),
+        FeatureDimension(
+            "F-TYPING",
+            "Type-system characteristics",
+            MathRepr.SET_OR_RELATION,
+            "Static/dynamic, strong/weak, inferred, gradual, dependent, etc.",
+        ),
+        FeatureDimension(
+            "F-MEMORY",
+            "Memory model",
+            MathRepr.SET_OR_RELATION,
+            "GC discipline, ownership, manual management, stack/heap structure.",
+        ),
+        FeatureDimension(
+            "F-CONCURRENCY",
+            "Concurrency model",
+            MathRepr.GRAPH,
+            "Threading, event loop, actor model, parallelism primitives.",
+        ),
+        FeatureDimension(
+            "F-INTEROP",
+            "Interoperability",
+            MathRepr.RELATION,
+            "FFI, calling conventions, ABI compatibility, plugin interfaces.",
+        ),
+        FeatureDimension(
+            "F-COMPILATION",
+            "Translation pipeline",
+            MathRepr.DIRECTED_GRAPH,
+            "Stages from source to executable: lexer → parser → IR → codegen …",
+        ),
+        FeatureDimension(
+            "F-CONTROL",
+            "Control mechanisms",
+            MathRepr.SEMANTIC,
+            "Continuations, exceptions, backtracking, coroutines, tail calls.",
+        ),
+    ]
+}
+
+
+# ---------------------------------------------------------------------------
+# FeatureRecord — one implementation's full feature profile
+# ---------------------------------------------------------------------------
+
+@dataclass
+class FeatureRecord:
+    """
+    Complete evidence-annotated feature profile for one language implementation.
+
+    Parameters
+    ----------
+    impl_id:
+        Short identifier, e.g. ``"gcc"``.
+    name:
+        Human-readable name, e.g. ``"GCC"``.
+    research_focus:
+        One-line primary research focus.
+    features:
+        Mapping from dimension ID → Annotated value.
+        A missing key is treated identically to EvidenceLevel.UNKNOWN.
+    metadata:
+        Free-form key/value store for version, URL, etc.
+    term_maps:
+        Mapping from dimension ID → list of TermMapping objects that record
+        how this implementation's native names were normalised to canonical
+        GEO-LANG terms.  Empty by default; populated from corpus JSON.
+    """
+
+    impl_id: str
+    name: str
+    research_focus: str
+    features: Dict[str, Annotated] = field(default_factory=dict)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+    term_maps: Dict[str, List[Any]] = field(default_factory=dict)  # List[TermMapping]
+
+    # Convenience -----------------------------------------------------------
+
+    def get(self, dimension_id: str) -> Annotated:
+        """Return the Annotated value for a dimension, defaulting to UNKNOWN."""
+        return self.features.get(
+            dimension_id,
+            Annotated(value=None, level=EvidenceLevel.UNKNOWN),
+        )
+
+    def dimension_ids(self) -> list[str]:
+        return list(DIMENSIONS.keys())
+
+    # Serialisation ---------------------------------------------------------
+
+    def to_dict(self) -> dict:
+        d: dict = {
+            "impl_id": self.impl_id,
+            "name": self.name,
+            "research_focus": self.research_focus,
+            "metadata": self.metadata,
+            "features": {
+                k: v.to_dict() for k, v in sorted(self.features.items())
+            },
+        }
+        if self.term_maps:
+            d["term_maps"] = {
+                dim_id: [tm.to_dict() for tm in mappings]
+                for dim_id, mappings in sorted(self.term_maps.items())
+            }
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "FeatureRecord":
+        from .provenance import TermMapping  # local import avoids circular dep
+        features = {}
+        for k, v in d.get("features", {}).items():
+            ann = Annotated.from_dict(v)
+            hydrated_value = ann.value
+            # Hydrate F-COMPILATION dict values as PipelineGraph objects.
+            if k == "F-COMPILATION" and isinstance(ann.value, dict) and "nodes" in ann.value:
+                hydrated_value = PipelineGraph.from_dict(ann.value)
+            # Hydrate EMPIRICAL dict values as EmpiricalMeasurement objects.
+            elif (ann.level == EvidenceLevel.EMPIRICAL
+                    and isinstance(ann.value, dict)
+                    and "metrics" in ann.value):
+                hydrated_value = EmpiricalMeasurement.from_dict(ann.value)
+            if hydrated_value is not ann.value:
+                ann = Annotated(
+                    value=hydrated_value,
+                    level=ann.level,
+                    note=ann.note,
+                    source=ann.source,
+                    conflicting_values=ann.conflicting_values,
+                )
+            features[k] = ann
+        # Hydrate term_maps
+        term_maps: Dict[str, List] = {}
+        for dim_id, raw_list in d.get("term_maps", {}).items():
+            term_maps[dim_id] = [TermMapping.from_dict(tm) for tm in raw_list]
+        return cls(
+            impl_id=d["impl_id"],
+            name=d["name"],
+            research_focus=d.get("research_focus", ""),
+            features=features,
+            metadata=d.get("metadata", {}),
+            term_maps=term_maps,
+        )
+
+    def __repr__(self) -> str:
+        return f"FeatureRecord(impl_id={self.impl_id!r}, dims={len(self.features)})"

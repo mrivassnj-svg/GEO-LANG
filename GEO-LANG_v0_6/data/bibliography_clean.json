@@ -1,0 +1,358 @@
+{
+  "geolang_version": "0.6",
+  "entries": [
+    {
+      "id": "gcc-internals",
+      "cite_key": "gcc_internals",
+      "title": "GNU Compiler Collection (GCC) Internals",
+      "authors": [
+        "GCC Development Team"
+      ],
+      "year": null,
+      "ability": "naming_internal_stages",
+      "dimensions": [
+        "F-COMPILATION"
+      ],
+      "implementations": [
+        "gcc"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://gcc.gnu.org/onlinedocs/gccint/",
+      "notes": "Primary source for GENERIC (AST), GIMPLE (MIR), RTL (LIR), and target codegen stage names."
+    },
+    {
+      "id": "ghc-wiki",
+      "cite_key": "ghc_wiki",
+      "title": "GHC Commentary — Glasgow Haskell Compiler Wiki",
+      "authors": [
+        "GHC Development Team"
+      ],
+      "year": null,
+      "ability": "naming_internal_stages",
+      "dimensions": [
+        "F-COMPILATION"
+      ],
+      "implementations": [
+        "ghc"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://gitlab.haskell.org/ghc/ghc/-/wikis/home",
+      "notes": "Source for Core (HIR), simplifier (optimizer), STG (lowering), Cmm (LIR) stage names."
+    },
+    {
+      "id": "cpython-devguide",
+      "cite_key": "cpython_devguide",
+      "title": "CPython Internals — CPython Developer Guide",
+      "authors": [
+        "CPython Core Developers"
+      ],
+      "year": null,
+      "ability": "naming_internal_stages",
+      "dimensions": [
+        "F-COMPILATION"
+      ],
+      "implementations": [
+        "cpython"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://devguide.python.org/internals/",
+      "notes": "Source for tokenizer, parser, AST, compiler (bytecode_emitter), marshal stage names."
+    },
+    {
+      "id": "jvm-spec-se21",
+      "cite_key": "jvm_spec_se21",
+      "title": "The Java Virtual Machine Specification, Java SE 21",
+      "authors": [
+        "Lindholm, T.",
+        "Yellin, F.",
+        "Bracha, G.",
+        "Buckley, A."
+      ],
+      "year": 2023,
+      "ability": "understanding_execution_model",
+      "dimensions": [
+        "F-EXECUTION",
+        "F-COMPILATION"
+      ],
+      "implementations": [
+        "java_hotspot"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/",
+      "notes": "Defines bytecode instruction set, class file format, and execution model."
+    },
+    {
+      "id": "ecmascript-2027",
+      "cite_key": "ecmascript_2027",
+      "title": "ECMAScript 2027 Language Specification",
+      "authors": [
+        "Ecma International TC39"
+      ],
+      "year": 2027,
+      "ability": "understanding_execution_model",
+      "dimensions": [
+        "F-EXECUTION",
+        "F-CONTROL"
+      ],
+      "implementations": [
+        "v8",
+        "spidermonkey"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://tc39.es/ecma262/",
+      "notes": "Normative spec for JavaScript execution semantics, event loop, and control flow."
+    },
+    {
+      "id": "jep-444",
+      "cite_key": "jep_444",
+      "title": "JEP 444: Virtual Threads",
+      "authors": [
+        "Pressler, R.",
+        "Bateman, A."
+      ],
+      "year": 2023,
+      "ability": "understanding_concurrency",
+      "dimensions": [
+        "F-CONCURRENCY"
+      ],
+      "implementations": [
+        "java_hotspot"
+      ],
+      "access": "open",
+      "format": "html",
+      "doi": null,
+      "url": "https://openjdk.org/jeps/444",
+      "notes": "Defines lightweight_threads (virtual threads) and their relationship to os_threads in Java 21."
+    },
+    {
+      "id": "sml-defn-1997",
+      "cite_key": "sml_defn_1997",
+      "title": "The Definition of Standard ML (Revised 1997)",
+      "authors": [
+        "Milner, R.",
+        "Tofte, M.",
+        "Harper, R.",
+        "MacQueen, D."
+      ],
+      "year": 1997,
+      "ability": "understanding_control_flow",
+      "dimensions": [
+        "F-TYPING",
+        "F-CONTROL",
+        "F-COMPILATION"
+      ],
+      "implementations": [
+        "sml",
+        "mlton",
+        "ocaml"
+      ],
+      "access": "open",
+      "format": "pdf",
+      "doi": null,
+      "url": "https://smlfamily.github.io/sml97-defn.pdf",
+      "notes": "Formal denotational semantics for ML. Covers type system, pattern matching, exception handling."
+    },
+    {
+      "id": "warren-wam-1991",
+      "cite_key": "warren_wam_1991",
+      "title": "Warren's Abstract Machine: A Tutorial Reconstruction (1991)",
+      "authors": [
+        "Aït-Kaci, H."
+      ],
+      "year": 1991,
+      "ability": "understanding_execution_model",
+      "dimensions": [
+        "F-EXECUTION",
+        "F-COMPILATION",
+        "F-MEMORY"
+      ],
+      "implementations": [
+        "swi_prolog"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.7551/mitpress/7160.001.0001",
+      "url": "https://doi.org/10.7551/mitpress/7160.001.0001",
+      "notes": "Definitive reference for WAM_bytecode_interpreter, WAM registers, and Prolog compilation pipeline."
+    },
+    {
+      "id": "hindley-milner-1978",
+      "cite_key": "hindley_milner_1978",
+      "title": "A Theory of Type Polymorphism in Programming (1978)",
+      "authors": [
+        "Milner, R."
+      ],
+      "year": 1978,
+      "ability": "understanding_type_system",
+      "dimensions": [
+        "F-TYPING"
+      ],
+      "implementations": [
+        "ghc",
+        "ocaml",
+        "sml",
+        "mlton"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1016/0022-0000(78)90014-4",
+      "url": "https://doi.org/10.1016/0022-0000(78)90014-4",
+      "notes": "Original paper defining Hindley-Milner type inference. Source for inferred_Hindley_Milner term."
+    },
+    {
+      "id": "cardelli-wegner-1985",
+      "cite_key": "cardelli_wegner_1985",
+      "title": "On Understanding Types, Data Abstraction, and Polymorphism (1985)",
+      "authors": [
+        "Cardelli, L.",
+        "Wegner, P."
+      ],
+      "year": 1985,
+      "ability": "understanding_type_system",
+      "dimensions": [
+        "F-TYPING"
+      ],
+      "implementations": [
+        "gcc",
+        "cpython",
+        "ghc",
+        "ocaml",
+        "java_hotspot"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1145/6041.6042",
+      "url": "https://doi.org/10.1145/6041.6042",
+      "notes": "Foundational taxonomy of type systems. Source for static/dynamic, strong/weak, structural/nominative distinctions."
+    },
+    {
+      "id": "doligez-leroy-1993",
+      "cite_key": "doligez_leroy_1993",
+      "title": "A Concurrent, Generational Garbage Collector for a Multithreaded Implementation of ML (1993)",
+      "authors": [
+        "Doligez, D.",
+        "Leroy, X."
+      ],
+      "year": 1993,
+      "ability": "understanding_memory_model",
+      "dimensions": [
+        "F-MEMORY"
+      ],
+      "implementations": [
+        "ocaml",
+        "coq"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1145/158511.158611",
+      "url": "https://doi.org/10.1145/158511.158611",
+      "notes": "Original paper for OCaml's generational GC. Source for minor_heap, major_heap, copying_collector terms."
+    },
+    {
+      "id": "wilson-gc-survey-1992",
+      "cite_key": "wilson_gc_survey_1992",
+      "title": "Uniprocessor Garbage Collection Techniques (1992)",
+      "authors": [
+        "Wilson, P.R."
+      ],
+      "year": 1992,
+      "ability": "understanding_memory_model",
+      "dimensions": [
+        "F-MEMORY"
+      ],
+      "implementations": [
+        "gcc",
+        "cpython",
+        "ghc",
+        "luajit",
+        "ocaml",
+        "coq"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1007/bfb0017182",
+      "url": "https://doi.org/10.1007/bfb0017182",
+      "notes": "Survey that defines mark_sweep, copying_collector, generational_gc, reference_counting terminology."
+    },
+    {
+      "id": "hoare-csp-1978",
+      "cite_key": "hoare_csp_1978",
+      "title": "Communicating Sequential Processes (1978)",
+      "authors": [
+        "Hoare, C.A.R."
+      ],
+      "year": 1978,
+      "ability": "understanding_concurrency",
+      "dimensions": [
+        "F-CONCURRENCY"
+      ],
+      "implementations": [
+        "ghc",
+        "erlang",
+        "go"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1145/359576.359585",
+      "url": "https://doi.org/10.1145/359576.359585",
+      "notes": "Original CSP paper. Source for channels, message_passing concurrency model."
+    },
+    {
+      "id": "armstrong-erlang-2003",
+      "cite_key": "armstrong_erlang_2003",
+      "title": "Making Reliable Distributed Systems in the Presence of Software Errors (2003)",
+      "authors": [
+        "Armstrong, J."
+      ],
+      "year": 2003,
+      "ability": "understanding_concurrency",
+      "dimensions": [
+        "F-CONCURRENCY",
+        "F-EXECUTION",
+        "F-PARADIGM"
+      ],
+      "implementations": [
+        "erlang"
+      ],
+      "access": "open",
+      "format": "pdf",
+      "doi": null,
+      "url": "http://erlang.org/download/armstrong_thesis_2003.pdf",
+      "notes": "Erlang PhD thesis. Source for actors, message_passing, lightweight_threads, fault_tolerance terms."
+    },
+    {
+      "id": "reynolds-defint-1972",
+      "cite_key": "reynolds_defint_1972",
+      "title": "Definitional Interpreters for Higher-Order Programming Languages (1972)",
+      "authors": [
+        "Reynolds, J.C."
+      ],
+      "year": 1972,
+      "ability": "understanding_control_flow",
+      "dimensions": [
+        "F-CONTROL",
+        "F-EXECUTION"
+      ],
+      "implementations": [
+        "ghc",
+        "ocaml",
+        "cpython"
+      ],
+      "access": "paywalled",
+      "format": "pdf",
+      "doi": "10.1145/800194.805852",
+      "url": "https://doi.org/10.1145/800194.805852",
+      "notes": "Foundational paper for CPS_transform, continuations, and higher-order language semantics."
+    }
+  ]
+}

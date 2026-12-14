@@ -1,0 +1,1223 @@
+{
+  "comparisons": [
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.6
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.128788
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "cpython",
+      "include_inferred": false,
+      "score": 0.140206,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.25
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.25
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "ghc",
+      "include_inferred": false,
+      "score": 0.113095,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.128788
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "swi_prolog",
+      "include_inferred": false,
+      "score": 0.046456,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.11859
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "luajit",
+      "include_inferred": false,
+      "score": 0.122384,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 1.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.222222
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.033333
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "coq",
+      "include_inferred": false,
+      "score": 0.191667,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.428571
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 1.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.375
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.307692
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        }
+      ],
+      "impl_id_a": "gcc",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.329136,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.333333
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.153846
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "cpython",
+      "impl_id_b": "ghc",
+      "include_inferred": false,
+      "score": 0.103327,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.3
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.090909
+        }
+      ],
+      "impl_id_a": "cpython",
+      "impl_id_b": "swi_prolog",
+      "include_inferred": false,
+      "score": 0.097971,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.5
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.75
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.223485
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        }
+      ],
+      "impl_id_a": "cpython",
+      "impl_id_b": "luajit",
+      "include_inferred": false,
+      "score": 0.312539,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.115385
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        }
+      ],
+      "impl_id_a": "cpython",
+      "impl_id_b": "coq",
+      "include_inferred": false,
+      "score": 0.072905,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.428571
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.17619
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        }
+      ],
+      "impl_id_a": "cpython",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.137698,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "VERIFIED",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.153846
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "ghc",
+      "impl_id_b": "swi_prolog",
+      "include_inferred": false,
+      "score": 0.045788,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter], luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.4
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "ghc",
+      "impl_id_b": "luajit",
+      "include_inferred": false,
+      "score": 0.111281,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.25
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "VERIFIED",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.181818
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.4
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.2
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "ghc",
+      "impl_id_b": "coq",
+      "include_inferred": false,
+      "score": 0.161688,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.222222
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "VERIFIED",
+          "skipped_reason": "ghc=CONFLICTING [ahead_of_time_compiler | bytecode_interpreter]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.3
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.25
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.4
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.412088
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        }
+      ],
+      "impl_id_a": "ghc",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.244187,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "CONFLICTING",
+          "skipped_reason": "luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.125
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.1
+        }
+      ],
+      "impl_id_a": "swi_prolog",
+      "impl_id_b": "luajit",
+      "include_inferred": false,
+      "score": 0.10017,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.071429
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.083333
+        }
+      ],
+      "impl_id_a": "swi_prolog",
+      "impl_id_b": "coq",
+      "include_inferred": false,
+      "score": 0.075893,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.142857
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.214286
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.090909
+        }
+      ],
+      "impl_id_a": "swi_prolog",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.087753,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "VERIFIED",
+          "skipped_reason": "luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.666667
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.18956
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.428571
+        }
+      ],
+      "impl_id_a": "luajit",
+      "impl_id_b": "coq",
+      "include_inferred": false,
+      "score": 0.239098,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 7,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.375
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "CONFLICTING",
+          "level_b": "VERIFIED",
+          "skipped_reason": "luajit=CONFLICTING [bytecode_interpreter | JIT_compiler]"
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.111111
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.6
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.245238
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.5
+        }
+      ],
+      "impl_id_a": "luajit",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.277494,
+      "total_dimensions": 8
+    },
+    {
+      "compared_dimensions": 8,
+      "dimensions": [
+        {
+          "dimension_id": "F-PARADIGM",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.222222
+        },
+        {
+          "dimension_id": "F-EXECUTION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 1.0
+        },
+        {
+          "dimension_id": "F-TYPING",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.166667
+        },
+        {
+          "dimension_id": "F-MEMORY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.285714
+        },
+        {
+          "dimension_id": "F-CONCURRENCY",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.0
+        },
+        {
+          "dimension_id": "F-INTEROP",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.4
+        },
+        {
+          "dimension_id": "F-COMPILATION",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.196078
+        },
+        {
+          "dimension_id": "F-CONTROL",
+          "level_a": "VERIFIED",
+          "level_b": "VERIFIED",
+          "similarity": 0.375
+        }
+      ],
+      "impl_id_a": "coq",
+      "impl_id_b": "ocaml",
+      "include_inferred": false,
+      "score": 0.33071,
+      "total_dimensions": 8
+    }
+  ],
+  "geolang_version": "0.6"
+}
