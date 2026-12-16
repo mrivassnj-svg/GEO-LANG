@@ -1336,6 +1336,542 @@
           }
         ]
       }
+    },
+    {
+      "features": {
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "note": "HIR = rustc's High-level IR (after desugaring). MIR = Mid-level IR (borrow-checked, used for optimisation). LIR = LLVM IR.",
+          "source": "rustc-dev-guide §2 (compilation stages): https://rustc-dev-guide.rust-lang.org/compiler-src.html; rustc-dev-guide §11 (MIR): https://rustc-dev-guide.rust-lang.org/mir/index.html.",
+          "value": {
+            "edges": [
+              [
+                "AST",
+                "HIR"
+              ],
+              [
+                "HIR",
+                "type_checker"
+              ],
+              [
+                "LIR",
+                "code_generator"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "borrow_checker",
+                "MIR"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ],
+              [
+                "lexer",
+                "parser"
+              ],
+              [
+                "macro_expansion",
+                "AST"
+              ],
+              [
+                "optimizer",
+                "LIR"
+              ],
+              [
+                "parser",
+                "macro_expansion"
+              ],
+              [
+                "type_checker",
+                "borrow_checker"
+              ]
+            ],
+            "nodes": [
+              "AST",
+              "HIR",
+              "LIR",
+              "MIR",
+              "borrow_checker",
+              "code_generator",
+              "lexer",
+              "linker",
+              "macro_expansion",
+              "optimizer",
+              "parser",
+              "type_checker"
+            ]
+          }
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "note": "async/await is provided by the standard library future model; executors (tokio, async-std) run green tasks.",
+          "source": "The Rust Reference; Klabnik & Nichols (2019) 'The Rust Programming Language' Ch.16 (fearless concurrency): https://doc.rust-lang.org/book/ch16-00-concurrency.html.",
+          "value": [
+            "os_threads",
+            "async_await",
+            "shared_memory_mutexes",
+            "atomic_operations",
+            "message_passing"
+          ]
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "note": "Rust uses Result/Option for recoverable errors and panic for unrecoverable. tail_call_absent: TCO not guaranteed by the spec. continuations via async state machines.",
+          "source": "The Rust Reference §6 (match expressions): https://doc.rust-lang.org/reference/expressions/match-expr.html; Rust RFC 2592 (async-await); Rust panics (std::panic).",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "async_coroutines",
+            "tail_call_absent",
+            "continuations"
+          ]
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "source": "rustc-dev-guide §1 (overview): https://rustc-dev-guide.rust-lang.org/overview.html — rustc compiles Rust source to native machine code via LLVM; no runtime interpreter.",
+          "value": "ahead_of_time_compiler"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "note": "rustc produces C-ABI-compatible object files. LTO_IR is LLVM bitcode.",
+          "source": "The Rust Reference §13 (FFI): https://doc.rust-lang.org/reference/items/external-blocks.html; rustc-dev-guide §21 (codegen); LTO via LLVM.",
+          "value": [
+            "C_ABI",
+            "system_V_ABI",
+            "C_FFI",
+            "LTO_IR",
+            "embeddable_runtime"
+          ]
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "note": "Rust's ownership system (borrow checker) enforces single-owner memory management. Region-based: lifetimes are regions.",
+          "source": "The Rust Reference §10 (ownership): https://doc.rust-lang.org/reference/expressions.html; Jung et al. (2017) 'RustBelt: Securing the Foundations of the Rust Programming Language'.",
+          "value": [
+            "ownership",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc",
+            "region_based"
+          ]
+        },
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "source": "The Rust Reference: https://doc.rust-lang.org/reference/; rustc-dev-guide: https://rustc-dev-guide.rust-lang.org/",
+          "value": [
+            "imperative",
+            "structured",
+            "functional",
+            "generic",
+            "concurrent"
+          ]
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "note": "linear types approximate affine (move semantics); dependent_via_GADTs via const generics (RFC 2000).",
+          "source": "The Rust Reference §6 (type system): https://doc.rust-lang.org/reference/types.html; Matsakis & Klock (2014) 'The Rust Language'; Rust RFC 2093 (infer lifetimes).",
+          "value": [
+            "static",
+            "strong",
+            "inferred_Hindley_Milner",
+            "parametric",
+            "nominative",
+            "linear",
+            "dependent_via_GADTs"
+          ]
+        }
+      },
+      "impl_id": "rustc",
+      "metadata": {
+        "url": "https://rustc-dev-guide.rust-lang.org/",
+        "version_reference": "rustc 1.78.x (2024 edition)"
+      },
+      "name": "Rust (rustc)",
+      "research_focus": "Ownership-based memory safety without garbage collection",
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "rustc_HIR",
+            "note": "rustc's HIR is a simplified, desugared AST — control-flow constructs are lowered to loop/break",
+            "source": "rustc-dev-guide §4 (HIR): https://rustc-dev-guide.rust-lang.org/hir.html"
+          },
+          {
+            "canonical": "borrow_checker",
+            "native": "NLL_borrow_checker",
+            "note": "Non-Lexical Lifetimes (NLL) borrow checker operates on MIR, not HIR — lifetimes are region variables solved by constraint propagation",
+            "source": "rustc-dev-guide §11 (borrow checker): https://rustc-dev-guide.rust-lang.org/borrow_check.html; Matsakis (2018) 'An Introduction to NLL'"
+          },
+          {
+            "canonical": "MIR",
+            "native": "rustc_MIR",
+            "note": "MIR (Mid-level Intermediate Representation) is a CFG-based IR used for borrow checking, optimisation, and codegen",
+            "source": "rustc-dev-guide §11 (MIR): https://rustc-dev-guide.rust-lang.org/mir/index.html"
+          },
+          {
+            "canonical": "LIR",
+            "native": "LLVM_IR",
+            "note": "rustc lowers MIR to LLVM IR (bitcode), which LLVM then compiles to machine code",
+            "source": "rustc-dev-guide §21 (LLVM IR codegen): https://rustc-dev-guide.rust-lang.org/codegen.html"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "ownership",
+            "native": "Rust_ownership_borrow",
+            "note": "Rust's ownership model: each value has exactly one owner; moves transfer ownership; borrows are checked at compile time",
+            "source": "The Rust Reference §10; Jung et al. (2017) 'RustBelt'; Klabnik & Nichols 'The Rust Programming Language' Ch.4"
+          },
+          {
+            "canonical": "region_based",
+            "native": "lifetime_regions",
+            "note": "Rust lifetimes ('a, 'b) are region variables — each region is a set of program points during which a borrow is valid",
+            "source": "rustc-dev-guide §11 (region inference): https://rustc-dev-guide.rust-lang.org/borrow_check/region_inference.html"
+          }
+        ]
+      }
+    },
+    {
+      "features": {
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "note": "javac performs offline AST→bytecode translation. At runtime, HotSpot's profiler identifies hot methods and promotes them through C1→C2 JIT tiers (optimizer→code_generator). The pipeline has two distinct phases: compile-time (parser→bytecode_emitter) and runtime (profiler→code_generator).",
+          "source": "Paleczny et al. (2001) 'The Java HotSpot Server Compiler' (JVM'01); HotSpot internals wiki: https://wiki.openjdk.org/display/HotSpot/.",
+          "value": {
+            "edges": [
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "bytecode_emitter",
+                "profiler"
+              ],
+              [
+                "jit_compiler",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "profiler",
+                "jit_compiler"
+              ],
+              [
+                "type_checker",
+                "bytecode_emitter"
+              ]
+            ],
+            "nodes": [
+              "AST",
+              "bytecode_emitter",
+              "code_generator",
+              "jit_compiler",
+              "optimizer",
+              "parser",
+              "profiler",
+              "type_checker"
+            ]
+          }
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "note": "JEP 444 (Project Loom) introduces virtual threads (M:N) in JDK 21 as production feature. STM via java.util.concurrent.atomic compare-and-set patterns.",
+          "source": "Goetz et al. (2006) 'Java Concurrency in Practice'; JEP 444 (Virtual Threads, JDK 21): https://openjdk.org/jeps/444; java.util.concurrent.atomic.",
+          "value": [
+            "os_threads",
+            "virtual_threads",
+            "shared_memory_mutexes",
+            "atomic_operations",
+            "STM"
+          ]
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "note": "pattern_matching via JEP 441 (switch pattern matching, JDK 21). continuations via Project Loom Continuation API (internal). tail_call_absent: JVM spec does not mandate TCO.",
+          "source": "JLS 21 §14.20 (try-catch); JLS 21 §14.30 (pattern matching for switch, JEP 441); Project Loom continuations.",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "continuations",
+            "tail_call_absent"
+          ]
+        },
+        "F-EXECUTION": {
+          "conflicting_values": [
+            {
+              "note": "HotSpot's template interpreter executes JVM bytecode for all methods on first invocation and for code below the JIT compilation threshold.",
+              "value": "bytecode_interpreter"
+            },
+            {
+              "note": "HotSpot's C1/C2 tiered JIT compilers promote hot methods to native machine code at runtime.",
+              "value": "JIT_compiler"
+            }
+          ],
+          "level": "CONFLICTING",
+          "note": "HotSpot starts with bytecode interpretation (C0/template interpreter) and promotes hot methods through C1 (client) then C2 (server) JIT tiers. Both modes coexist at runtime — CONFLICTING is correct.",
+          "source": "JVM Specification §2 (execution); Paleczny et al. (2001) 'The Java HotSpot Server Compiler'; JEP 410 (C2 optimising compiler)."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "note": "JNI allows Java to call C/C++ native code and vice versa. reflection enables runtime class inspection and dynamic invocation.",
+          "source": "JNI specification: https://docs.oracle.com/javase/8/docs/technotes/guides/jni/spec/jniTOC.html; Java Reflection API (java.lang.reflect).",
+          "value": [
+            "C_ABI",
+            "JNI",
+            "reflection",
+            "embeddable_runtime"
+          ]
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "note": "OpenJDK 21 defaults to G1GC (Garbage First): generational, region-based, concurrent marking with copying evacuation.",
+          "source": "JVM Specification §2.5 (runtime data areas); Jones, Hosking & Moss (2011) 'The Garbage Collection Handbook'; OpenJDK G1GC documentation: https://openjdk.org/jeps/307.",
+          "value": [
+            "generational_gc",
+            "copying_collector",
+            "mark_sweep",
+            "heap_allocated",
+            "stack_allocated"
+          ]
+        },
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "source": "The Java Language Specification (JLS) 21: https://docs.oracle.com/javase/specs/jls/se21/html/index.html; JVM Specification 21.",
+          "value": [
+            "imperative",
+            "structured",
+            "object_oriented",
+            "generic",
+            "concurrent"
+          ]
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "note": "Java generics are erased at runtime (erasure semantics); type parameters are parametric at compile time only.",
+          "source": "JLS 21 §4 (types): https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html; Bracha et al. (1998) 'Making the Future Safe for the Past: Adding Genericity to the Java Programming Language'.",
+          "value": [
+            "static",
+            "strong",
+            "nominative",
+            "parametric",
+            "subtyping"
+          ]
+        }
+      },
+      "impl_id": "hotspot",
+      "metadata": {
+        "url": "https://openjdk.org/groups/hotspot/",
+        "version_reference": "OpenJDK 21 (LTS)"
+      },
+      "name": "Java HotSpot JVM",
+      "research_focus": "Tiered JIT compilation and virtual-thread concurrency on the JVM",
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "profiler",
+            "native": "HotSpot_tiered_profiler",
+            "note": "HotSpot instruments bytecode with profiling counters; when a method exceeds the C1/C2 invocation threshold it is compiled on-stack-replace (OSR)",
+            "source": "Paleczny et al. (2001) 'The Java HotSpot Server Compiler'; HotSpot internals: https://wiki.openjdk.org/display/HotSpot/"
+          },
+          {
+            "canonical": "jit_compiler",
+            "native": "C1_C2_compiler",
+            "note": "C1 (client compiler) is a fast, lightly-optimising JIT; C2 (server compiler, 'opto') is a highly-optimising JIT using sea-of-nodes IR",
+            "source": "JEP 410; Paleczny et al. (2001); OpenJDK source: src/hotspot/share/compiler/"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "C2_sea_of_nodes",
+            "note": "C2 uses a sea-of-nodes IR for aggressive loop unrolling, inlining, escape analysis, and lock elision",
+            "source": "Click & Paleczny (1995) 'A Simple Graph-Based Intermediate Representation'; OpenJDK C2: src/hotspot/share/opto/"
+          },
+          {
+            "canonical": "bytecode_emitter",
+            "native": "javac_bytecode",
+            "note": "javac outputs .class files containing JVM bytecode — these are the persistent compilation artefacts",
+            "source": "JVM Specification §4 (class file format): https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "virtual_threads",
+            "native": "Project_Loom_VirtualThread",
+            "note": "Virtual threads are JVM-managed M:N green threads that mount/unmount onto platform (OS) threads; blocking I/O does not block the carrier thread",
+            "source": "JEP 444 (Virtual Threads, JDK 21): https://openjdk.org/jeps/444"
+          }
+        ]
+      }
+    },
+    {
+      "features": {
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "note": "type_checker here is the Core Erlang semantic pass (not static type inference). The compiler outputs BEAM bytecode (.beam files) loaded by the runtime.",
+          "source": "Erlang compiler source: https://github.com/erlang/otp/tree/master/lib/compiler/src; Gustafsson & Sagonas (2004) 'Different Erlang Compiler Backends'.",
+          "value": {
+            "edges": [
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "type_checker",
+                "optimizer"
+              ]
+            ],
+            "nodes": [
+              "AST",
+              "bytecode_emitter",
+              "optimizer",
+              "parser",
+              "type_checker"
+            ]
+          }
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "note": "BEAM processes are actors with message queues. Preemptive scheduling is based on reduction counts (1 reduction ≈ 1 function call). multiprocessing: Erlang spawns OS-level scheduler threads, one per CPU core.",
+          "source": "Armstrong (2003) PhD thesis §2.1 (actors); Hoare (1978) 'Communicating Sequential Processes'; Erlang/OTP documentation: https://www.erlang.org/doc/reference_manual/processes.html.",
+          "value": [
+            "actors",
+            "message_passing",
+            "message_queues",
+            "lightweight_threads",
+            "preemptive_scheduling",
+            "process_isolation",
+            "multiprocessing"
+          ]
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "note": "Pattern matching is Erlang's primary dispatch mechanism (function heads, case, receive). Last-call optimisation is specified. continuations via receive/1 and process suspension.",
+          "source": "Erlang Reference Manual §7 (pattern matching): https://www.erlang.org/doc/reference_manual/patterns.html; Armstrong et al. (1996) §4 (error handling); Erlang tail-call guarantee.",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "tail_call_optimisation",
+            "continuations"
+          ]
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "note": "BEAM (Bogdan/Björn's Erlang Abstract Machine) is a register-based bytecode VM. HiPE (native compiler) is deprecated in OTP 24+; BEAM bytecode interpretation is the canonical execution model.",
+          "source": "BEAM VM source: https://github.com/erlang/otp/tree/master/erts/emulator; Hebert (2013) 'Learn You Some Erlang' Ch.1 (BEAM).",
+          "value": "bytecode_interpreter"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "note": "NIFs run in the BEAM scheduler thread (must be short-lived). Ports isolate native code in a separate OS process.",
+          "source": "Erlang NIF documentation: https://www.erlang.org/doc/man/erl_nif.html; Erlang port driver guide: https://www.erlang.org/doc/apps/erts/port_driver.html.",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "Erlang_NIF",
+            "Erlang_port",
+            "embeddable_runtime"
+          ]
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "note": "Each Erlang process has an independent heap — no shared mutable state between processes. GC is per-process (generational copying). process_isolation eliminates global GC pauses.",
+          "source": "Johansson & Wilhelmsson (2009) 'Erlang Process Memory Model'; Erlang VM source: erts/emulator/beam/erl_gc.c; https://www.erlang.org/doc/apps/erts/gc.html.",
+          "value": [
+            "generational_gc",
+            "copying_collector",
+            "private_heap",
+            "process_isolation"
+          ]
+        },
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "source": "Armstrong et al. (1996) 'Concurrent Programming in Erlang' (2nd ed.); Armstrong (2003) 'Making Reliable Distributed Systems in the Presence of Software Errors' (PhD thesis).",
+          "value": [
+            "functional",
+            "concurrent",
+            "declarative"
+          ]
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "note": "Erlang is dynamically typed at runtime. Dialyzer provides optional static analysis via success typings (optional_type_checking).",
+          "source": "Armstrong et al. (1996) §3 (data types); Lindahl & Sagonas (2006) 'Practical Type Inference Based on Success Typings' (Dialyzer).",
+          "value": [
+            "dynamic",
+            "strong",
+            "optional_type_checking"
+          ]
+        }
+      },
+      "impl_id": "erlang_otp",
+      "metadata": {
+        "url": "https://www.erlang.org/",
+        "version_reference": "Erlang/OTP 26.x"
+      },
+      "name": "Erlang/OTP (BEAM)",
+      "research_focus": "Actor-model concurrency, fault tolerance, and soft real-time scheduling",
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "BEAM_code_generator",
+            "note": "beam_asm assembles BEAM instructions into the BEAM chunked format loaded by the runtime",
+            "source": "Erlang compiler source: lib/compiler/src/beam_asm.erl; https://github.com/erlang/otp/tree/master/lib/compiler/src"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "beam_peep_ssa",
+            "note": "The Erlang compiler uses an SSA-based IR (beam_ssa) introduced in OTP 22 for peephole and pass-based optimisations",
+            "source": "Erlang compiler source: lib/compiler/src/beam_ssa_opt.erl; Gustafsson & Sagonas (2004)"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "actors",
+            "native": "BEAM_processes",
+            "note": "BEAM processes are the unit of concurrency: isolated heap, message queue, and reduction counter — the archetypal actor implementation",
+            "source": "Armstrong (2003) 'Making Reliable Distributed Systems in the Presence of Software Errors' §2.1; BEAM process model"
+          },
+          {
+            "canonical": "preemptive_scheduling",
+            "native": "reduction_count_scheduler",
+            "note": "BEAM schedules processes by decrementing a reduction counter on each call; when it reaches zero the process is preempted and another is selected",
+            "source": "Erlang/OTP source: erts/emulator/beam/erl_process.c; Hebert (2013) 'Learn You Some Erlang' (scheduling)"
+          },
+          {
+            "canonical": "process_isolation",
+            "native": "per_process_heap",
+            "note": "Each BEAM process has a fully independent heap — message passing copies data between heaps, ensuring no shared mutable state",
+            "source": "Johansson & Wilhelmsson (2009) 'Erlang Process Memory Model'; BEAM GC: erts/emulator/beam/erl_gc.c"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "continuations",
+            "native": "receive_suspension",
+            "note": "An Erlang process blocks on receive/1 and is suspended until a matching message arrives — the mailbox scan and resumption implement continuation-like semantics",
+            "source": "Erlang Reference Manual §7.6 (receive); Armstrong et al. (1996) §4"
+          }
+        ]
+      }
     }
   ]
 }

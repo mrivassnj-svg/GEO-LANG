@@ -284,10 +284,12 @@ class TestCompare(unittest.TestCase):
         cls.ghc = cls.corpus["ghc"]
         cls.swi = cls.corpus["swi_prolog"]
 
-    def test_self_comparison_score_is_1(self):
+    def test_self_comparison_distance_is_0(self):
+        """Self-comparison distance must be 0.0: an implementation is identical to itself."""
         result = compare(self.gcc, self.gcc)
         self.assertIsNotNone(result.score)
-        self.assertAlmostEqual(result.score, 1.0, places=5)
+        self.assertAlmostEqual(result.score, 0.0, places=5,
+            msg="Distance D(A,A) must be 0 — identical records have per-dimension distance 0")
 
     def test_score_between_0_and_1(self):
         for r in compare_all_pairs(self.corpus):
@@ -441,12 +443,13 @@ class TestResearchQuestion(unittest.TestCase):
         cls.results = compare_all_pairs(cls.corpus)
 
     def test_no_pair_is_near_identical(self):
+        """No pair should have distance < 0.1: the ontology must not collapse distinct impls."""
         for r in self.results:
             if r.score is not None:
-                self.assertLess(
-                    r.score, 0.9,
-                    f"{r.impl_id_a} / {r.impl_id_b}: score {r.score:.3f} ≥ 0.9 "
-                    f"— ontology may be over-collapsing distinctions."
+                self.assertGreater(
+                    r.score, 0.1,
+                    f"{r.impl_id_a} / {r.impl_id_b}: distance {r.score:.3f} ≤ 0.1 "
+                    f"— ontology may be over-collapsing architectural distinctions."
                 )
 
     def test_maximum_architectural_distance_exists(self):
@@ -1632,17 +1635,19 @@ class TestPhaseFErlangOTP(unittest.TestCase):
         self.assertIn("actors", canonicals)
         self.assertIn("preemptive_scheduling", canonicals)
 
-    def test_erlang_vs_gcc_low_overall_similarity(self):
-        """Erlang (actor, functional, dynamic) vs GCC (native, imperative, manual memory) must be clearly distinct."""
+    def test_erlang_vs_gcc_high_architectural_distance(self):
+        """Erlang (actor, functional, dynamic) vs GCC (native, imperative, manual memory) must be clearly distinct.
+        High distance (> 0.5) means architecturally far apart."""
         from geolang.compare import compare
         gcc = self.corpus["gcc"]
         result = compare(self.erlang, gcc)
         self.assertIsNotNone(result.score)
-        self.assertLess(result.score, 0.5,
-            f"erlang_otp vs gcc score {result.score:.3f} unexpectedly high")
+        self.assertGreater(result.score, 0.5,
+            f"erlang_otp vs gcc distance {result.score:.3f} unexpectedly low — expected high distance")
 
-    def test_erlang_vs_cpython_higher_than_erlang_vs_gcc(self):
-        """Erlang has more in common with CPython (both interpreters) than GCC (native compiler)."""
+    def test_erlang_vs_cpython_closer_than_erlang_vs_gcc(self):
+        """Erlang has more in common with CPython (both interpreters) than GCC (native compiler).
+        Lower distance = more architecturally similar."""
         from geolang.compare import compare
         gcc = self.corpus["gcc"]
         cpython = self.corpus["cpython"]
@@ -1650,8 +1655,8 @@ class TestPhaseFErlangOTP(unittest.TestCase):
         result_erlang_cpython = compare(self.erlang, cpython)
         self.assertIsNotNone(result_erlang_gcc.score)
         self.assertIsNotNone(result_erlang_cpython.score)
-        self.assertGreater(result_erlang_cpython.score, result_erlang_gcc.score,
-            "erlang/cpython should score higher than erlang/gcc (shared interpreter arch)")
+        self.assertLess(result_erlang_cpython.score, result_erlang_gcc.score,
+            "erlang/cpython distance should be lower than erlang/gcc (more shared interpreter architecture)")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

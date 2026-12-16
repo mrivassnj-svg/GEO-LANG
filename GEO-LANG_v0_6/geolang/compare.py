@@ -45,14 +45,25 @@ Each dimension's MathRepr governs the operator used:
   EMPIRICAL measurements
       Log-normalised cosine similarity over shared metric names.
 
-Aggregate score
----------------
-The final score is the equal-weight mean over all compared dimensions.
-Equal weighting is a first-order approximation: it assumes all 8 dimensions
-contribute equally to architectural similarity.  This assumption requires
-experimental justification (Phase V sensitivity analysis).
-When the intersection of comparable dimensions is empty the score is None
-(not 0 -- that would be a false claim of total dissimilarity).
+Aggregate distance D(A, B; Omega)
+----------------------------------
+Per-dimension helpers (_jaccard_sets, _jaccard_graphs, _cosine_similarity,
+_dim_similarity) return a *similarity* s_d ∈ [0, 1] where 1 means identical.
+
+The aggregate score property converts to *distance*:
+
+    D = Σ w_d (1 - s_d) / Σ w_d   over comparable dimensions
+
+This is the quantity described in specs/phase_V_missing_data_counterexamples.md
+§4 (Definition 4.1).  s_d = 1 → d_i = 0 (identical); s_d = 0 → d_i = 1 (orthogonal).
+
+The DimensionComparison.similarity field retains the raw similarity value.
+DimensionComparison.distance is the derived (1 - similarity) value.
+
+The aggregate is None when no dimensions are comparable (never 0).
+The comparison always returns a (D, C) pair: score (D) + coverage (C).
+Coverage uses the declared Omega (restrict_to if given, else all 8 dimensions)
+as the denominator -- not just the active subset.
 """
 
 from __future__ import annotations
@@ -77,8 +88,15 @@ class DimensionComparison:
     value_b: Any
     level_a: EvidenceLevel
     level_b: EvidenceLevel
-    similarity: Optional[float]   # None if not comparable
+    similarity: Optional[float]   # raw s_d ∈ [0,1]; None if not comparable
     skipped_reason: Optional[str] = None
+
+    @property
+    def distance(self) -> Optional[float]:
+        """Per-dimension distance d_i = 1 - similarity.  None if not comparable."""
+        if self.similarity is None:
+            return None
+        return 1.0 - self.similarity
 
     def __str__(self) -> str:
         if self.similarity is None:
@@ -87,6 +105,7 @@ class DimensionComparison:
             )
         return (
             f"  {self.dimension_id:<18}  sim={self.similarity:.3f}"
+            f"  dist={self.distance:.3f}"
             f"  [{self.level_a.value}] vs [{self.level_b.value}]"
         )
 
@@ -101,7 +120,8 @@ class ComparisonResult:
     impl_id_b: str
     include_inferred: bool
     dimensions: List[DimensionComparison] = field(default_factory=list)
-    weights: Optional[Dict[str, float]] = None  # None -> equal weighting
+    weights: Optional[Dict[str, float]] = None   # None -> equal weighting
+    restrict_to: Optional[List[str]] = None      # declared Omega; None -> all 8 dims
 
     @property
     def compared_dimensions(self) -> List[DimensionComparison]:
@@ -114,58 +134,70 @@ class ComparisonResult:
     @property
     def score(self) -> Optional[float]:
         """
-        Architectural distance D(A, B; Omega) — weighted mean over active dimensions.
+        Architectural distance D(A, B; Omega).
+
+        D = Σ w_d (1 - s_d) / Σ w_d   over comparable dimensions
+
+        where s_d is the per-dimension similarity from DimensionComparison.similarity.
+        This converts: s_d=1.0 (identical) → d_i=0.0; s_d=0.0 (orthogonal) → d_i=1.0.
 
         When ``weights`` is None (the default) all compared dimensions
-        contribute equally -- this is a first-order approximation that
-        assumes uniform architectural importance across dimensions.
-        Sensitivity analysis and principled weight assignment are planned
-        for Phase V.
+        contribute equally.  Equal weighting is a first-order approximation;
+        sensitivity analysis is planned for Phase V.
 
         Returns None when no dimensions are comparable (never 0).
 
-        Note: this value must always be reported alongside ``coverage``.
-        A score of 0.0 with coverage 0.2 is not equivalent to a score of
-        0.0 with coverage 1.0.  See specs/phase_V_missing_data_counterexamples.md.
+        Must always be reported alongside ``coverage``.
+        D=0.0 with C=0.2 is not equivalent to D=0.0 with C=1.0.
+        See specs/phase_V_missing_data_counterexamples.md §4.
         """
         c = self.compared_dimensions
         if not c:
             return None
         if self.weights is None:
-            # Equal-weight mean (v0.6 default)
-            return sum(d.similarity for d in c) / len(c)
-        # Weighted mean: missing weights default to 1.0
+            # Equal-weight mean of per-dimension distances (1 - similarity)
+            return sum(1.0 - d.similarity for d in c) / len(c)
+        # Weighted mean: dimensions absent from weights dict default to 1.0
         total_w = sum(self.weights.get(d.dimension_id, 1.0) for d in c)
         if total_w == 0.0:
             return None
         return sum(
-            d.similarity * self.weights.get(d.dimension_id, 1.0) for d in c
+            (1.0 - d.similarity) * self.weights.get(d.dimension_id, 1.0) for d in c
         ) / total_w
 
     @property
     def coverage(self) -> float:
         """
-        Evidence coverage C(A, B; Omega) — fraction of eligible dimensions that
-        were actually comparable.
+        Evidence coverage C(A, B; Omega).
 
-        C = 1.0  means all 8 dimensions (or all restricted dimensions) had
-                 comparable evidence on both sides.
-        C = 0.0  means no dimensions were comparable (score will be None).
-        C = 0.5  means half the eligible dimensions were active.
+        C = active_weight / total_omega_weight
 
-        A score must never be presented without its coverage.
+        The denominator is the total weight of the *declared* comparison domain
+        Omega (restrict_to if given, else all 8 dimensions).  The numerator
+        is the weight of the subset of Omega that was actually comparable.
+
+        C = 1.0  all dimensions in Omega were active on both sides.
+        C = 0.0  no dimensions were comparable (score will be None).
+
+        Using restrict_to as the denominator matters: a restrict_to={F-PARADIGM}
+        comparison with C=1.0 means 100% of the *requested* domain was covered,
+        not 12.5% of the full 8-dimension space.
+
         See specs/phase_V_missing_data_counterexamples.md §4 (Definition 4.2).
         """
-        eligible = list(DIMENSIONS.keys()) if self.weights is None else list(self.weights.keys())
-        if not eligible:
-            eligible = list(DIMENSIONS.keys())
-        total_w = sum(self.weights.get(d, 1.0) if self.weights else 1.0 for d in eligible)
+        # Declared domain: restrict_to if given, else all canonical dimensions
+        omega = self.restrict_to if self.restrict_to is not None else list(DIMENSIONS.keys())
+        if not omega:
+            return 0.0
+        def _w(dim_id: str) -> float:
+            return self.weights.get(dim_id, 1.0) if self.weights else 1.0
+        total_w = sum(_w(d) for d in omega)
         if total_w == 0.0:
             return 0.0
         active_w = sum(
-            self.weights.get(d.dimension_id, 1.0) if self.weights else 1.0
+            _w(d.dimension_id)
             for d in self.compared_dimensions
-            if d.dimension_id in eligible
+            if d.dimension_id in omega
         )
         return active_w / total_w
 
@@ -174,9 +206,11 @@ class ComparisonResult:
         score_str = f"{self.score:.4f}" if self.score is not None else "N/A"
         inferred_str = "included" if self.include_inferred else "excluded"
         weight_str = "equal" if self.weights is None else "weighted"
+        omega_str = f"restrict={self.restrict_to}" if self.restrict_to else "all dims"
+        omega_size = len(self.restrict_to) if self.restrict_to else len(DIMENSIONS)
         print(f"=== Comparison: {a}  vs  {b} ===")
-        print(f"    Distance (D)  : {score_str}  (INFERRED {inferred_str}, {weight_str} dims)")
-        print(f"    Coverage (C)  : {self.coverage:.3f}  ({len(self.compared_dimensions)}/{len(DIMENSIONS)} dims active)")
+        print(f"    Distance (D)  : {score_str}  (INFERRED {inferred_str}, {weight_str}, {omega_str})")
+        print(f"    Coverage (C)  : {self.coverage:.3f}  ({len(self.compared_dimensions)}/{omega_size} dims active)")
         print()
         for dc in self.dimensions:
             w = "" if self.weights is None else f"  w={self.weights.get(dc.dimension_id, 1.0):.2f}"
@@ -348,6 +382,7 @@ def compare(
         impl_id_b=record_b.impl_id,
         include_inferred=include_inferred,
         weights=weights,
+        restrict_to=restrict_to,
     )
 
     dim_ids = restrict_to if restrict_to is not None else list(DIMENSIONS.keys())

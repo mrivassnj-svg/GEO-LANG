@@ -130,13 +130,19 @@ Deliverables:
 Deliverables:
 - [x] Evidence system (7 levels)
 - [x] 8 dimensions, closed taxonomies
-- [x] Pairwise Jaccard + graph similarity (with explicit approximation notes)
+- [x] Pairwise comparison with explicit approximation notes
 - [x] Corpus validation and evidence audit
 - [x] 174 automated tests (10 implementations)
-- [x] `geolang/embed.py` — Phase IV interface stub
-- [x] Optional dimension weights in `compare()` and `compare_all_pairs()`
-- [ ] `geolang/embed.py` — numerical implementation (Phase IV)
-- [ ] `geolang/invariants.py` (Phase V)
+- [x] `compare.py` similarity/distance inversion **fixed** (`score = mean(1 - s_d)`)
+- [x] `compare.py` `ComparisonResult.coverage` — C value alongside D (score)
+- [x] `compare.py` `ComparisonResult.restrict_to` — coverage uses declared Omega
+- [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum
+- [x] `geolang/taxonomy.py` — `get_vocabulary_for_dimension()`
+- [x] `tests/test_invariants.py` — 27 invariant tests (INV-1 through INV-12)
+- [x] CI: `test_invariants.py` runs alongside `test_v06.py` on every push
+- [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
+- [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
+- [ ] Sensitivity analysis for dimension weights (Phase V)
 
 ---
 

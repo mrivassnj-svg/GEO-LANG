@@ -130,7 +130,8 @@ appearing in the same corpus.
 |---------|-------|
 | v0.5 | Initial prototype — basic feature records, no evidence system |
 | v0.6 | Evidence system, 10-implementation corpus, Jaccard/graph similarity, 174 tests |
-| v0.7 | Planned — formal geometric embedding `φ`, dimension-specific operators, weighted scoring |
+| **v0.7** | **Active** — (D,C) pair output; similarity/distance inversion fixed; `embed.py` functional (`EncodedRecord`, `StateMask`); 27 invariant tests; Conjecture 8.3 refuted |
+| v0.8 | Planned — dimension-specific operators (graph edit distance, semantic lattice); sensitivity analysis |
 
 ---
 

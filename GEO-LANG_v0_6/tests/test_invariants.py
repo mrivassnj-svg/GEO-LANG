@@ -1,0 +1,426 @@
+"""
+invariants.py -- Property-based invariant tests for GEO-LANG v0.7.
+
+These tests verify the mathematical claims made in the specification documents.
+They are designed to run with unittest (no external dependencies) and can be
+expanded with hypothesis for property-based testing in future.
+
+Invariants tested (see specs/phase_V_metric_proof.md §10,
+                       specs/phase_V_missing_data_counterexamples.md §13):
+
+  INV-1  Non-negativity: D(A, B) >= 0
+  INV-2  Symmetry: D(A, B) == D(B, A)
+  INV-3  Self-distance: D(A, A) == 0 when Active(A,A) != empty
+  INV-4  None when incomparable: D(A, B) == None iff Active(A,B) == empty
+  INV-5  Coverage in [0, 1]
+  INV-6  Known-empty != UNKNOWN: (frozenset(), VERIFIED) encodes PRESENT;
+         UNKNOWN encodes UNKNOWN; both produce zero vectors but different masks
+  INV-7  Triangle inequality over shared domain Omega*:
+         D(A,C;Omega*) <= D(A,B;Omega*) + D(B,C;Omega*)
+  INV-8  Weight positivity: validate_weights raises ValueError for w <= 0
+  INV-9  Unknown-term guard: validate_terms raises ValueError for unknown terms
+  INV-10 restrict_to is preserved in ComparisonResult and used in coverage
+  INV-11 Distance = 1 - similarity conversion is correct
+  INV-12 Coverage denominator uses declared Omega (restrict_to), not active set
+"""
+
+from __future__ import annotations
+
+import math
+import unittest
+from typing import Optional
+
+from geolang.compare import compare, compare_all_pairs, ComparisonResult
+from geolang.corpus import Corpus
+from geolang.embed import (
+    EvidenceState,
+    EncodedRecord,
+    make_vocabulary,
+    validate_weights,
+    validate_terms,
+    encode_set,
+    encode_categorical,
+    encode_pipeline,
+    encode_record,
+    distance,
+    coverage,
+    project,
+)
+from geolang.evidence import Annotated, EvidenceLevel
+from geolang.model import DIMENSIONS, FeatureRecord, PipelineGraph
+
+CORPUS_PATH = "data/pilot_corpus.json"
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _make_minimal_record(impl_id: str, **dim_overrides) -> FeatureRecord:
+    """
+    Build a minimal FeatureRecord with all dimensions UNKNOWN by default.
+    Pass dim_overrides as {dim_id: (value, EvidenceLevel)} to set specific dims.
+    """
+    features = {}
+    for dim_id in DIMENSIONS:
+        if dim_id in dim_overrides:
+            val, level = dim_overrides[dim_id]
+            features[dim_id] = Annotated(value=val, level=level)
+        else:
+            features[dim_id] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+    return FeatureRecord(impl_id=impl_id, name=impl_id, research_focus="invariant test", features=features)
+
+
+# ---------------------------------------------------------------------------
+# INV-1 Non-negativity
+# ---------------------------------------------------------------------------
+
+class TestNonNegativity(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_all_pair_distances_non_negative(self):
+        """INV-1: D(A, B) >= 0 for all pairs in the corpus."""
+        for r in compare_all_pairs(self.corpus):
+            if r.score is not None:
+                self.assertGreaterEqual(
+                    r.score, 0.0,
+                    f"Negative distance for {r.impl_id_a}/{r.impl_id_b}: {r.score}"
+                )
+
+    def test_embed_distance_non_negative(self):
+        """INV-1: embed.distance() >= 0 for all corpus pairs."""
+        corpus = self.corpus
+        encoded = {iid: encode_record(corpus[iid]) for iid in corpus.impl_ids}
+        ids = list(corpus.impl_ids)
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                d = distance(encoded[ids[i]], encoded[ids[j]])
+                if d is not None:
+                    self.assertGreaterEqual(d, 0.0)
+
+
+# ---------------------------------------------------------------------------
+# INV-2 Symmetry
+# ---------------------------------------------------------------------------
+
+class TestSymmetry(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_compare_symmetry(self):
+        """INV-2: compare(A, B).score == compare(B, A).score."""
+        ids = list(self.corpus.impl_ids)
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = ids[i], ids[j]
+                r_ab = compare(self.corpus[a], self.corpus[b])
+                r_ba = compare(self.corpus[b], self.corpus[a])
+                if r_ab.score is None:
+                    self.assertIsNone(r_ba.score)
+                else:
+                    self.assertAlmostEqual(
+                        r_ab.score, r_ba.score, places=10,
+                        msg=f"Asymmetric distance: {a}/{b}"
+                    )
+
+    def test_embed_distance_symmetry(self):
+        """INV-2: embed.distance(A, B) == embed.distance(B, A)."""
+        corpus = self.corpus
+        encoded = {iid: encode_record(corpus[iid]) for iid in corpus.impl_ids}
+        ids = list(corpus.impl_ids)
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = ids[i], ids[j]
+                d_ab = distance(encoded[a], encoded[b])
+                d_ba = distance(encoded[b], encoded[a])
+                self.assertEqual(d_ab, d_ba, f"Asymmetric embed distance: {a}/{b}")
+
+
+# ---------------------------------------------------------------------------
+# INV-3 Self-distance
+# ---------------------------------------------------------------------------
+
+class TestSelfDistance(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_self_compare_distance_is_zero(self):
+        """INV-3: D(A, A) == 0.0 when Active(A,A) is non-empty."""
+        for iid in self.corpus.impl_ids:
+            r = compare(self.corpus[iid], self.corpus[iid])
+            self.assertIsNotNone(r.score,
+                f"Self-compare for {iid} returned None — no active dimensions")
+            self.assertAlmostEqual(r.score, 0.0, places=10,
+                msg=f"D({iid},{iid}) != 0: {r.score}")
+
+    def test_embed_self_distance_is_zero(self):
+        """INV-3: embed.distance(A, A) == 0.0."""
+        corpus = self.corpus
+        for iid in corpus.impl_ids:
+            enc = encode_record(corpus[iid])
+            d = distance(enc, enc)
+            if d is not None:
+                self.assertAlmostEqual(d, 0.0, places=10,
+                    msg=f"embed.distance({iid},{iid}) != 0: {d}")
+
+
+# ---------------------------------------------------------------------------
+# INV-4 None when incomparable
+# ---------------------------------------------------------------------------
+
+class TestIncomparablePairIsNone(unittest.TestCase):
+    def test_fully_unknown_pair_is_none(self):
+        """INV-4: Two fully UNKNOWN records produce score=None, never 0."""
+        a = _make_minimal_record("unknown_a")
+        b = _make_minimal_record("unknown_b")
+        r = compare(a, b)
+        self.assertIsNone(r.score,
+            "Fully UNKNOWN pair should return None, not 0")
+        self.assertEqual(r.coverage, 0.0)
+
+    def test_partially_known_pair_is_not_none(self):
+        """INV-4: A pair with at least one shared active dimension returns a score."""
+        a = _make_minimal_record("partial_a",
+            **{"F-PARADIGM": (frozenset({"functional"}), EvidenceLevel.VERIFIED)})
+        b = _make_minimal_record("partial_b",
+            **{"F-PARADIGM": (frozenset({"imperative"}), EvidenceLevel.VERIFIED)})
+        r = compare(a, b)
+        self.assertIsNotNone(r.score)
+
+
+# ---------------------------------------------------------------------------
+# INV-5 Coverage in [0, 1]
+# ---------------------------------------------------------------------------
+
+class TestCoverageRange(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_coverage_in_range(self):
+        """INV-5: C(A, B) in [0, 1] for all pairs."""
+        for r in compare_all_pairs(self.corpus):
+            self.assertGreaterEqual(r.coverage, 0.0,
+                f"{r.impl_id_a}/{r.impl_id_b}: coverage {r.coverage} < 0")
+            self.assertLessEqual(r.coverage, 1.0,
+                f"{r.impl_id_a}/{r.impl_id_b}: coverage {r.coverage} > 1")
+
+    def test_fully_unknown_coverage_is_zero(self):
+        """INV-5: Fully UNKNOWN pair has coverage 0."""
+        a = _make_minimal_record("unk_a")
+        b = _make_minimal_record("unk_b")
+        self.assertEqual(compare(a, b).coverage, 0.0)
+
+    def test_full_corpus_pair_coverage_is_one(self):
+        """INV-5: Fully verified pair (gcc/cpython) has coverage 1.0."""
+        corpus = self.corpus
+        r = compare(corpus["gcc"], corpus["cpython"])
+        self.assertAlmostEqual(r.coverage, 1.0, places=5,
+            msg=f"gcc/cpython coverage {r.coverage} != 1.0")
+
+
+# ---------------------------------------------------------------------------
+# INV-6 Known-empty vs UNKNOWN mask distinction
+# ---------------------------------------------------------------------------
+
+class TestKnownEmptyVsUnknown(unittest.TestCase):
+    def test_known_empty_is_present_in_mask(self):
+        """INV-6: VERIFIED empty set -> mask=PRESENT (comparable)."""
+        rec = _make_minimal_record("ke",
+            **{"F-PARADIGM": (frozenset(), EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertEqual(enc.mask["F-PARADIGM"], EvidenceState.PRESENT,
+            "Known-empty VERIFIED should have mask=PRESENT")
+
+    def test_unknown_is_unknown_in_mask(self):
+        """INV-6: UNKNOWN -> mask=UNKNOWN (not comparable)."""
+        rec = _make_minimal_record("unk")
+        enc = encode_record(rec)
+        self.assertEqual(enc.mask["F-PARADIGM"], EvidenceState.UNKNOWN)
+
+    def test_known_empty_and_unknown_have_same_zero_vector(self):
+        """INV-6: Known-empty and UNKNOWN both produce zero sub-vectors (mask is the distinguisher)."""
+        rec_ke = _make_minimal_record("ke",
+            **{"F-PARADIGM": (frozenset(), EvidenceLevel.VERIFIED)})
+        rec_unk = _make_minimal_record("unk")
+        enc_ke = encode_record(rec_ke)
+        enc_unk = encode_record(rec_unk)
+        # Same numeric sub-vector
+        self.assertEqual(enc_ke.sub_vector("F-PARADIGM"),
+                         enc_unk.sub_vector("F-PARADIGM"))
+        # Different mask state
+        self.assertNotEqual(enc_ke.mask["F-PARADIGM"],
+                            enc_unk.mask["F-PARADIGM"])
+
+    def test_not_applicable_has_distinct_mask(self):
+        """INV-6: NOT_APPLICABLE -> mask=NOT_APPLICABLE (distinct from UNKNOWN)."""
+        rec = _make_minimal_record("na",
+            **{"F-EXECUTION": ("ahead_of_time_compiler", EvidenceLevel.NOT_APPLICABLE)})
+        # Build a record with NOT_APPLICABLE evidence properly
+        features = {}
+        for dim_id in DIMENSIONS:
+            features[dim_id] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+        features["F-EXECUTION"] = Annotated(value=None, level=EvidenceLevel.NOT_APPLICABLE)
+        rec2 = FeatureRecord(impl_id="na2", name="na2", research_focus="invariant test", features=features)
+        enc = encode_record(rec2)
+        self.assertEqual(enc.mask["F-EXECUTION"], EvidenceState.NOT_APPLICABLE)
+        self.assertNotEqual(enc.mask["F-EXECUTION"], EvidenceState.UNKNOWN)
+
+
+# ---------------------------------------------------------------------------
+# INV-7 Triangle inequality over shared domain Omega*
+# ---------------------------------------------------------------------------
+
+class TestTriangleInequalitySharedDomain(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_triangle_inequality_all_triples(self):
+        """INV-7: D(A,C;Omega*) <= D(A,B;Omega*) + D(B,C;Omega*) for all triples."""
+        ids = list(self.corpus.impl_ids)
+        encoded = {iid: encode_record(self.corpus[iid]) for iid in ids}
+        violations = []
+
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                for k in range(j + 1, len(ids)):
+                    a, b, c = ids[i], ids[j], ids[k]
+                    ea, eb, ec = encoded[a], encoded[b], encoded[c]
+
+                    # Compute Omega* = Active(A,B) ∩ Active(B,C) ∩ Active(A,C)
+                    active_ab = set(ea.active_dims()) & set(eb.active_dims())
+                    active_bc = set(eb.active_dims()) & set(ec.active_dims())
+                    active_ac = set(ea.active_dims()) & set(ec.active_dims())
+                    omega_star = list(active_ab & active_bc & active_ac)
+
+                    if not omega_star:
+                        continue  # No shared domain -- triangle inequality vacuous
+
+                    d_ab = distance(ea, eb, restrict_to=omega_star)
+                    d_bc = distance(eb, ec, restrict_to=omega_star)
+                    d_ac = distance(ea, ec, restrict_to=omega_star)
+
+                    if d_ab is None or d_bc is None or d_ac is None:
+                        continue
+
+                    if d_ac > d_ab + d_bc + 1e-10:
+                        violations.append(
+                            f"{a}/{b}/{c}: D(A,C)={d_ac:.4f} > D(A,B)+D(B,C)="
+                            f"{d_ab:.4f}+{d_bc:.4f}={d_ab+d_bc:.4f}"
+                        )
+
+        self.assertEqual(violations, [],
+            "Triangle inequality violations over shared domain:\n" +
+            "\n".join(violations))
+
+
+# ---------------------------------------------------------------------------
+# INV-8 Weight positivity
+# ---------------------------------------------------------------------------
+
+class TestWeightPositivity(unittest.TestCase):
+    def test_negative_weight_raises(self):
+        """INV-8: validate_weights raises ValueError for w < 0."""
+        with self.assertRaises(ValueError):
+            validate_weights({"F-PARADIGM": -1.0})
+
+    def test_zero_weight_raises(self):
+        """INV-8: validate_weights raises ValueError for w == 0."""
+        with self.assertRaises(ValueError):
+            validate_weights({"F-PARADIGM": 0.0})
+
+    def test_positive_weights_ok(self):
+        """INV-8: validate_weights passes for all positive weights."""
+        validate_weights({"F-PARADIGM": 2.0, "F-EXECUTION": 0.5})
+
+
+# ---------------------------------------------------------------------------
+# INV-9 Unknown-term guard
+# ---------------------------------------------------------------------------
+
+class TestUnknownTermGuard(unittest.TestCase):
+    def test_unknown_term_raises_in_encode_set(self):
+        """INV-9: encode_set raises ValueError for terms not in vocabulary."""
+        vocab = make_vocabulary(["functional", "imperative"])
+        with self.assertRaises(ValueError):
+            encode_set(["functional", "nonexistent_paradigm"], vocab)
+
+    def test_known_terms_pass(self):
+        """INV-9: encode_set succeeds for known terms."""
+        vocab = make_vocabulary(["functional", "imperative"])
+        result = encode_set(["functional"], vocab)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0], 1.0)   # 'functional' first alphabetically
+        self.assertEqual(result[1], 0.0)   # 'imperative' not present
+
+
+# ---------------------------------------------------------------------------
+# INV-10 restrict_to preserved and used in coverage
+# ---------------------------------------------------------------------------
+
+class TestRestrictToInCoverage(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_restrict_to_stored_in_result(self):
+        """INV-10: restrict_to is stored in ComparisonResult."""
+        r = compare(self.corpus["gcc"], self.corpus["cpython"],
+                    restrict_to=["F-PARADIGM", "F-EXECUTION"])
+        self.assertEqual(r.restrict_to, ["F-PARADIGM", "F-EXECUTION"])
+
+    def test_coverage_uses_restrict_to_as_denominator(self):
+        """INV-10: Coverage with restrict_to=[F-PARADIGM] denominator is 1 (not 1/8)."""
+        r = compare(self.corpus["gcc"], self.corpus["cpython"],
+                    restrict_to=["F-PARADIGM"])
+        # F-PARADIGM is VERIFIED for both gcc and cpython -> active
+        self.assertAlmostEqual(r.coverage, 1.0, places=5,
+            msg=f"restrict_to coverage should be 1.0 for a single active dim, got {r.coverage}")
+
+    def test_coverage_denominator_is_declared_omega_not_all_8(self):
+        """INV-12: Coverage denominator = len(restrict_to), not 8."""
+        # restrict to 2 dims, both active -> C = 1.0
+        r2 = compare(self.corpus["gcc"], self.corpus["cpython"],
+                     restrict_to=["F-PARADIGM", "F-EXECUTION"])
+        self.assertAlmostEqual(r2.coverage, 1.0, places=5)
+        # Same pair, unrestricted -> also 1.0 (gcc/cpython has no CONFLICTING dims)
+        r8 = compare(self.corpus["gcc"], self.corpus["cpython"])
+        self.assertAlmostEqual(r8.coverage, 1.0, places=5)
+
+
+# ---------------------------------------------------------------------------
+# INV-11 Distance = 1 - similarity
+# ---------------------------------------------------------------------------
+
+class TestDistanceSimilarityConversion(unittest.TestCase):
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_self_compare_all_similarities_are_one(self):
+        """INV-11: Self-comparison -> all per-dim similarities are 1.0."""
+        gcc = self.corpus["gcc"]
+        r = compare(gcc, gcc)
+        for dc in r.compared_dimensions:
+            self.assertAlmostEqual(dc.similarity, 1.0, places=10,
+                msg=f"Self-compare sim != 1.0 on {dc.dimension_id}: {dc.similarity}")
+
+    def test_per_dim_distance_is_one_minus_similarity(self):
+        """INV-11: DimensionComparison.distance == 1 - similarity for all active dims."""
+        for r in compare_all_pairs(self.corpus):
+            for dc in r.compared_dimensions:
+                expected = 1.0 - dc.similarity
+                self.assertAlmostEqual(dc.distance, expected, places=10,
+                    msg=f"distance != 1-similarity: {dc.dimension_id}")
+
+    def test_aggregate_score_is_mean_of_distances(self):
+        """INV-11: score == mean(1 - s_d) over active dims (equal weights)."""
+        for r in compare_all_pairs(self.corpus):
+            if r.score is None:
+                continue
+            c = r.compared_dimensions
+            expected = sum(1.0 - d.similarity for d in c) / len(c)
+            self.assertAlmostEqual(r.score, expected, places=10,
+                msg=f"{r.impl_id_a}/{r.impl_id_b}: score mismatch")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

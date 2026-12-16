@@ -303,6 +303,19 @@ TAXONOMY: Dict[str, FrozenSet[str]] = {
 }
 
 
+def get_vocabulary_for_dimension(dimension_id: str) -> tuple:
+    """
+    Return an OrderedVocabulary (sorted tuple) for the given dimension ID.
+
+    Used by embed.encode_record when no explicit vocabulary is provided.
+    Returns an empty tuple if the dimension has no taxonomy entry.
+    """
+    vocab = TAXONOMY.get(dimension_id)
+    if vocab is None:
+        return ()
+    return tuple(sorted(vocab))
+
+
 def unknown_terms(dimension_id: str, terms) -> list[str]:
     """
     Return any terms not present in the canonical taxonomy for a dimension.
