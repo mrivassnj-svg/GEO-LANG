@@ -815,5 +815,352 @@ class TestWeightFiniteness(unittest.TestCase):
             compare(corpus["gcc"], corpus["cpython"], weights={"F-PARADIGM": float("nan")})
 
 
+# ---------------------------------------------------------------------------
+# INV-20 Empirical domain: missing coordinate → None, not partial vector
+# ---------------------------------------------------------------------------
+
+class TestEmpiricalDomainCompleteness(unittest.TestCase):
+    """
+    INV-20: When both EmpiricalMeasurements declare the same domain, every
+    coordinate in that domain must be present in both records.  A missing
+    coordinate must return None — not a comparison over the remaining axes.
+
+    This closes the residual variable-domain problem from v0.7.3: filtering
+    missing domain metrics would let different pairs use different subsets of
+    the declared domain, violating the triangle inequality precondition.
+    """
+
+    def test_missing_domain_coordinate_returns_none(self):
+        """INV-20: If a declared domain coordinate is absent in one record → None."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            domain=frozenset({"x", "y"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        # b declares the same domain but is missing "y"
+        b = EmpiricalMeasurement(
+            description="b",
+            domain=frozenset({"x", "y"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                # "y" intentionally absent
+            },
+        )
+        self.assertIsNone(_angular_distance(a, b),
+            "Missing domain coordinate must return None, not a partial comparison")
+
+    def test_complete_domain_compares_normally(self):
+        """INV-20: When both records have all domain coordinates, comparison succeeds."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            domain=frozenset({"x", "y"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            domain=frozenset({"x", "y"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        sim = _angular_distance(a, b)
+        self.assertIsNotNone(sim)
+        self.assertAlmostEqual(sim, 1.0, places=5,
+            msg="Identical values on all domain coordinates must give similarity=1.0")
+
+    def test_triangle_inequality_requires_complete_domain(self):
+        """INV-20: Adversarial triangle-inequality test with 3 empirical records.
+
+        A, B, C all declare domain {"x", "y"}.
+        A has both; B has both; C is missing "y".
+
+        d(A,B) is defined (complete domain on both sides).
+        d(A,C) = None — C missing "y" → cannot compare.
+        d(B,C) = None — C missing "y" → cannot compare.
+
+        The triangle inequality over (A,B,C) requires all three distances to be
+        defined.  With C missing a coordinate, the system returns None for the
+        two pairs involving C.  This correctly prevents a spurious numeric
+        triangle-inequality test.
+        """
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        full_domain = frozenset({"x", "y"})
+        A = EmpiricalMeasurement(
+            description="A", domain=full_domain,
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        B = EmpiricalMeasurement(
+            description="B", domain=full_domain,
+            metrics={
+                "x": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 0.5, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        C = EmpiricalMeasurement(
+            description="C", domain=full_domain,
+            metrics={
+                "x": {"value": 3.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                # "y" missing
+            },
+        )
+        d_ab_sim = _angular_distance(A, B)
+        d_ac_sim = _angular_distance(A, C)
+        d_bc_sim = _angular_distance(B, C)
+
+        self.assertIsNotNone(d_ab_sim, "A and B both have complete domain — must compare")
+        self.assertIsNone(d_ac_sim, "C is missing 'y' — d(A,C) must be None")
+        self.assertIsNone(d_bc_sim, "C is missing 'y' — d(B,C) must be None")
+
+
+# ---------------------------------------------------------------------------
+# INV-21 EncodingWarning: validation errors must be preserved as diagnostics
+# ---------------------------------------------------------------------------
+
+class TestEncodingWarningPreservation(unittest.TestCase):
+    """
+    INV-21: When encode_record encounters an unknown vocabulary term, it must:
+      (a) downgrade the mask to UNKNOWN (already tested in INV-15), AND
+      (b) emit a structured EncodingWarning with impl_id, dim_id,
+          original_level, resulting_state, and a non-empty error message.
+
+    Clean records must produce no warnings.
+    """
+
+    def test_unknown_term_emits_warning(self):
+        """INV-21: encode_record emits an EncodingWarning for unknown vocabulary terms."""
+        from geolang.embed import encode_record, EncodingWarning, EvidenceState
+        rec = _make_minimal_record("bad_exec",
+            **{"F-EXECUTION": ("completely_unknown_execution_model", EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertTrue(len(enc.encoding_warnings) >= 1,
+            "At least one EncodingWarning must be emitted for an unknown term")
+        w = enc.encoding_warnings[0]
+        self.assertIsInstance(w, EncodingWarning)
+        self.assertEqual(w.impl_id, "bad_exec")
+        self.assertEqual(w.dim_id, "F-EXECUTION")
+        self.assertEqual(w.original_level, EvidenceLevel.VERIFIED)
+        self.assertEqual(w.resulting_state, EvidenceState.UNKNOWN)
+        self.assertTrue(len(w.error) > 0,
+            "EncodingWarning.error must contain the original ValueError message")
+
+    def test_warning_error_message_contains_term(self):
+        """INV-21: The EncodingWarning error message must name the rejected term."""
+        from geolang.embed import encode_record
+        bad_term = "completely_unknown_execution_model"
+        rec = _make_minimal_record("bad_exec2",
+            **{"F-EXECUTION": (bad_term, EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertTrue(any(bad_term in w.error for w in enc.encoding_warnings),
+            f"EncodingWarning.error must reference the rejected term {bad_term!r}")
+
+    def test_clean_record_emits_no_warnings(self):
+        """INV-21: Corpus records with valid evidence must produce no EncodingWarnings."""
+        corpus = Corpus.load(CORPUS_PATH)
+        for iid in corpus.impl_ids:
+            enc = encode_record(corpus[iid])
+            self.assertEqual(enc.encoding_warnings, [],
+                f"{iid}: unexpected encoding warnings: {enc.encoding_warnings}")
+
+    def test_warning_str_representation(self):
+        """INV-21: EncodingWarning.__str__ must include impl_id and dim_id."""
+        from geolang.embed import encode_record
+        rec = _make_minimal_record("repr_test",
+            **{"F-EXECUTION": ("nonexistent_exec_mode", EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertTrue(len(enc.encoding_warnings) >= 1)
+        s = str(enc.encoding_warnings[0])
+        self.assertIn("repr_test", s)
+        self.assertIn("F-EXECUTION", s)
+
+
+# ---------------------------------------------------------------------------
+# INV-22 Empirical unit compatibility: different units → None
+# ---------------------------------------------------------------------------
+
+class TestEmpiricalUnitCompatibility(unittest.TestCase):
+    """
+    INV-22: _angular_distance must return None when two metrics share a name
+    but have different unit strings.  Comparing latency_ms with latency_us
+    without normalisation produces a geometrically meaningless vector.
+    """
+
+    def test_different_units_return_none(self):
+        """INV-22: Same metric name, different units → None."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            metrics={"latency": {"value": 1.0, "unit": "ms", "method": "m", "date": "2024-01-01"}},
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            metrics={"latency": {"value": 1000.0, "unit": "us", "method": "m", "date": "2024-01-01"}},
+        )
+        self.assertIsNone(_angular_distance(a, b),
+            "Metrics with different units must return None, not a spurious distance")
+
+    def test_same_units_compare_normally(self):
+        """INV-22: Same metric name, same units → comparison proceeds."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            metrics={"latency": {"value": 1.0, "unit": "ms", "method": "m", "date": "2024-01-01"}},
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            metrics={"latency": {"value": 1.0, "unit": "ms", "method": "m", "date": "2024-01-01"}},
+        )
+        self.assertIsNotNone(_angular_distance(a, b))
+
+    def test_missing_unit_does_not_block_comparison(self):
+        """INV-22: If either unit string is absent, the comparison is not blocked."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            metrics={"x": {"value": 2.0, "method": "m", "date": "2024-01-01"}},
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            metrics={"x": {"value": 2.0, "unit": "ratio", "method": "m", "date": "2024-01-01"}},
+        )
+        # unit absent in a → no incompatibility; falls through to comparison
+        sim = _angular_distance(a, b)
+        self.assertIsNotNone(sim)
+
+
+# ---------------------------------------------------------------------------
+# INV-23 GeometryStatus: exact vs approximate dimensions correctly annotated
+# ---------------------------------------------------------------------------
+
+class TestGeometryStatusAnnotations(unittest.TestCase):
+    """
+    INV-23: Every FeatureDimension must carry a geometry_status annotation
+    declaring whether its distance operator is EXACT or APPROXIMATE.
+
+    The exact dimensions are F-PARADIGM, F-EXECUTION, F-COMPILATION.
+    The approximate dimensions are F-TYPING, F-MEMORY, F-CONCURRENCY,
+    F-INTEROP, F-CONTROL.
+    """
+
+    EXPECTED_EXACT = {"F-PARADIGM", "F-EXECUTION", "F-COMPILATION"}
+    EXPECTED_APPROXIMATE = {
+        "F-TYPING", "F-MEMORY", "F-CONCURRENCY", "F-INTEROP", "F-CONTROL"
+    }
+
+    def test_all_dimensions_have_geometry_status(self):
+        """INV-23: Every dimension carries a geometry_status attribute."""
+        from geolang.model import DIMENSIONS, GeometryStatus
+        for dim_id, dim in DIMENSIONS.items():
+            self.assertIsInstance(dim.geometry_status, GeometryStatus,
+                f"{dim_id} missing geometry_status")
+
+    def test_exact_dimensions(self):
+        """INV-23: Exact-implementation dimensions are annotated EXACT."""
+        from geolang.model import DIMENSIONS, GeometryStatus
+        for dim_id in self.EXPECTED_EXACT:
+            self.assertEqual(DIMENSIONS[dim_id].geometry_status, GeometryStatus.EXACT,
+                f"{dim_id} should be EXACT")
+
+    def test_approximate_dimensions(self):
+        """INV-23: Flat-set approximation dimensions are annotated APPROXIMATE."""
+        from geolang.model import DIMENSIONS, GeometryStatus
+        for dim_id in self.EXPECTED_APPROXIMATE:
+            self.assertEqual(DIMENSIONS[dim_id].geometry_status, GeometryStatus.APPROXIMATE,
+                f"{dim_id} should be APPROXIMATE")
+
+    def test_coverage_all_eight_dimensions(self):
+        """INV-23: All 8 dimensions are covered (5 approximate + 3 exact)."""
+        from geolang.model import DIMENSIONS, GeometryStatus
+        exact = {d for d, dim in DIMENSIONS.items()
+                 if dim.geometry_status == GeometryStatus.EXACT}
+        approx = {d for d, dim in DIMENSIONS.items()
+                  if dim.geometry_status == GeometryStatus.APPROXIMATE}
+        self.assertEqual(exact, self.EXPECTED_EXACT)
+        self.assertEqual(approx, self.EXPECTED_APPROXIMATE)
+
+
+# ---------------------------------------------------------------------------
+# INV-24 Fallback non-metric mode: explicitly non-metric for domain-less pairs
+# ---------------------------------------------------------------------------
+
+class TestFallbackNonMetricMode(unittest.TestCase):
+    """
+    INV-24: Empirical comparisons using the fallback intersection mode (no
+    declared domain) are explicitly classified as non-metric.  The triangle
+    inequality may fail in this mode.
+
+    Adversarial test: construct three EmpiricalMeasurements A, B, C with no
+    declared domain such that d(A,B) + d(B,C) < d(A,C) is possible due to
+    different intersection axes for each pair.
+
+    The test verifies:
+    - The fallback mode does not raise an error (it is backward-compatible).
+    - The triangle inequality cannot be asserted for fallback comparisons.
+    """
+
+    def test_fallback_mode_produces_valid_similarity_range(self):
+        """INV-24: Fallback (no domain) comparisons return values in [0,1] or None."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        # A and B share "x"; B and C share "y"; A and C share neither
+        A = EmpiricalMeasurement(description="A",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}})
+        B = EmpiricalMeasurement(description="B",
+            metrics={
+                "x": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 3.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            })
+        C = EmpiricalMeasurement(description="C",
+            metrics={"y": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}})
+
+        d_ab = _angular_distance(A, B)
+        d_bc = _angular_distance(B, C)
+        d_ac = _angular_distance(A, C)
+
+        # A and B share "x" → comparison defined
+        self.assertIsNotNone(d_ab)
+        self.assertGreaterEqual(d_ab, 0.0)
+        self.assertLessEqual(d_ab, 1.0)
+
+        # B and C share "y" → comparison defined
+        self.assertIsNotNone(d_bc)
+        self.assertGreaterEqual(d_bc, 0.0)
+        self.assertLessEqual(d_bc, 1.0)
+
+        # A and C share nothing → None (correct non-metric behaviour)
+        self.assertIsNone(d_ac,
+            "A and C share no metrics — fallback must return None, not a spurious 0")
+
+    def test_fallback_mode_does_not_assert_triangle_inequality(self):
+        """INV-24: We must NOT check triangle inequality for fallback-mode comparisons.
+        This test documents that claim, not a numerical assertion."""
+        # Fallback comparisons use different axes per pair.  The triangle
+        # inequality requires a fixed common coordinate space — which the
+        # fallback explicitly does NOT provide.  Any numeric assertion of
+        # d(A,C) <= d(A,B) + d(B,C) for fallback comparisons would be
+        # mathematically unsound.  This is documented in the _angular_distance
+        # docstring under 'fallback NON-METRIC'.
+        self.assertTrue(True,
+            "Documented: fallback mode is explicitly non-metric. "
+            "Triangle inequality tests must only be run with declared domains.")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

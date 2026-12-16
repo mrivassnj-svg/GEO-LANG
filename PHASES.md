@@ -7,16 +7,16 @@ Update it in the same commit that closes a phase deliverable.
 
 ## Open issues tracked here
 
-| # | Issue | Priority | Phase |
-|---|-------|----------|-------|
-| 1 | Documentation lag (corpus count, test count) | High | — |
-| 2 | No geometric embedding function defined | Critical | IV |
-| 3 | F-CONCURRENCY / F-CONTROL use flat-set approximation | High | IV/V |
-| 4 | Equal dimension weighting is unjustified | High | V |
-| 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — |
-
-Issues 1, 3, 4, 5 addressed in v0.6 patch.
-Issue 2 addressed by `embed.py` interface stub; full implementation deferred to v0.7.
+| # | Issue | Priority | Phase | Status |
+|---|-------|----------|-------|--------|
+| 1 | Documentation lag (corpus count, test count) | High | — | ✅ Closed v0.7.4 |
+| 2 | No geometric embedding function defined | Critical | IV | ✅ Closed v0.7 (`embed.py` functional) |
+| 3 | F-CONCURRENCY / F-CONTROL use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact operators deferred to v0.8 |
+| 4 | Equal dimension weighting is unjustified | High | V | 🔵 Open — deferred to Phase V sensitivity analysis |
+| 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — | ✅ Closed v0.6 |
+| 6 | Empirical variable-domain problem | Critical | V | ✅ Closed v0.7.4 (complete domain required; partial → None) |
+| 7 | Encoding validation errors discarded silently | High | VI | ✅ Closed v0.7.4 (`EncodingWarning` diagnostic report) |
+| 8 | Empirical unit incompatibility silently compared | High | V | ✅ Closed v0.7.4 (unit mismatch → None) |
 
 ---
 
@@ -29,7 +29,7 @@ Issue 2 addressed by `embed.py` interface stub; full implementation deferred to 
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.6) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | 🟢 Active (v0.7.4) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 
@@ -84,7 +84,7 @@ Deliverables:
 
 **Working hypothesis:** Hybrid product space
 `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
-with a weighted per-component distance over non-NaN (evidenced) dimensions.
+with a weighted per-component distance over state-mask-evidenced dimensions.
 A pure Euclidean space is insufficient because the 8 dimensions use four
 incompatible mathematical types.  This hypothesis must be proved, not assumed.
 
@@ -124,7 +124,7 @@ Deliverables:
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.6)
+**Status:** 🟢 Active (v0.7.4)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:
@@ -132,19 +132,24 @@ Deliverables:
 - [x] 8 dimensions, closed taxonomies
 - [x] Pairwise comparison with explicit approximation notes
 - [x] Corpus validation and evidence audit
-- [x] 174 automated tests (10 implementations)
+- [x] 174 automated tests in v0.6; 238 in v0.7.4
 - [x] `compare.py` similarity/distance inversion **fixed** (`score = mean(1 - s_d)`)
 - [x] `compare.py` `ComparisonResult.coverage` — C value alongside D (score)
 - [x] `compare.py` `ComparisonResult.restrict_to` — coverage uses declared Omega
 - [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum; `coordinate_schema` on `EncodedRecord`
 - [x] `geolang/taxonomy.py` — `get_vocabulary_for_dimension()`
-- [x] `tests/test_invariants.py` — 222 tests (INV-1 through INV-19)
+- [x] `tests/test_invariants.py` — 238 tests (INV-1 through INV-24)
 - [x] CI: `test_invariants.py` runs alongside `test_v06.py` on every push
 - [x] Unknown feature terms downgrade mask to UNKNOWN (never silent zero vector)
 - [x] `encode_pipeline` validates edge endpoints against vocabulary
 - [x] `EmpiricalMeasurement.domain` — declared comparison axis; `_angular_distance` enforces it
 - [x] `EncodedRecord.coordinate_schema` — per-dim sub-vector lengths; `distance()` enforces schema compatibility
 - [x] `validate_weights` rejects non-finite weights (NaN / inf)
+- [x] `EncodingWarning` diagnostic report — structured provenance for every downgraded dimension
+- [x] `EmpiricalMeasurement.domain` completeness enforced — partial domain → None (not partial vector)
+- [x] Empirical unit compatibility — different units on same metric name → None
+- [x] `GeometryStatus` enum on `FeatureDimension` — EXACT (F-PARADIGM, F-EXECUTION, F-COMPILATION) / APPROXIMATE (F-TYPING, F-MEMORY, F-CONCURRENCY, F-INTEROP, F-CONTROL)
+- [x] Fallback non-metric mode documented in `_angular_distance` and test INV-24
 - [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
 - [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
 - [ ] Sensitivity analysis for dimension weights (Phase V)

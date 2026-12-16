@@ -108,6 +108,43 @@ class EvidenceState(Enum):
 StateMask = Dict[str, EvidenceState]
 
 
+# ---------------------------------------------------------------------------
+# Encoding diagnostic report
+# ---------------------------------------------------------------------------
+
+@dataclass
+class EncodingWarning:
+    """
+    A structured record of a vocabulary validation failure that occurred during
+    encode_record().
+
+    When _encode_dimension raises ValueError for an unknown term, encode_record
+    downgrades the dimension's EvidenceState to UNKNOWN and records this warning
+    instead of silently discarding the error message.  The list of warnings is
+    attached to the returned EncodedRecord as ``encoding_warnings``.
+
+    Attributes
+    ----------
+    impl_id        : implementation identifier of the record being encoded
+    dim_id         : dimension ID where the failure occurred (e.g. "F-PARADIGM")
+    original_level : EvidenceLevel declared in the FeatureRecord
+    resulting_state: EvidenceState after downgrade (always UNKNOWN)
+    error          : the full ValueError message from the failed encoder
+    """
+    impl_id: str
+    dim_id: str
+    original_level: EvidenceLevel
+    resulting_state: EvidenceState
+    error: str
+
+    def __str__(self) -> str:
+        return (
+            f"[{self.impl_id}/{self.dim_id}] "
+            f"{self.original_level.value} → {self.resulting_state.name}: "
+            f"{self.error}"
+        )
+
+
 def _evidence_level_to_state(
     level: EvidenceLevel,
     include_inferred: bool = False,
@@ -307,6 +344,7 @@ class EncodedRecord:
     dim_offsets: Dict[str, Tuple[int, int]] = field(default_factory=dict)
     vocabularies: Dict[str, OrderedVocabulary] = field(default_factory=dict)
     coordinate_schema: Dict[str, int] = field(default_factory=dict)
+    encoding_warnings: List[EncodingWarning] = field(default_factory=list)
 
     def sub_vector(self, dim_id: str) -> FeatureVector:
         """Return the sub-vector for one dimension."""
@@ -356,6 +394,7 @@ def encode_record(
     dim_offsets: Dict[str, Tuple[int, int]] = {}
     used_vocabs: Dict[str, OrderedVocabulary] = {}
     schema: Dict[str, int] = {}
+    warnings: List[EncodingWarning] = []
 
     for dim_id, dim in DIMENSIONS.items():
         ann = record.get(dim_id)
@@ -380,11 +419,19 @@ def encode_record(
         else:
             try:
                 sub = _encode_dimension(dim_id, dim, ann.value, vocab)
-            except ValueError:
+            except ValueError as exc:
                 # Unknown term: downgrade to UNKNOWN so the mask correctly
                 # reflects that this dimension carries no valid data.
-                # This prevents an invalid feature from being mistaken for
-                # a legitimate known-absent (empty) feature.
+                # Record the full diagnostic in encoding_warnings so the
+                # caller can distinguish a validation failure from genuine
+                # missing evidence — required for research reproducibility.
+                warnings.append(EncodingWarning(
+                    impl_id=record.impl_id,
+                    dim_id=dim_id,
+                    original_level=ann.level,
+                    resulting_state=EvidenceState.UNKNOWN,
+                    error=str(exc),
+                ))
                 state = EvidenceState.UNKNOWN
                 sub = _zero_sub_vector(dim_id, vocab)
 
@@ -399,6 +446,7 @@ def encode_record(
         dim_offsets=dim_offsets,
         vocabularies=used_vocabs,
         coordinate_schema=schema,
+        encoding_warnings=warnings,
     )
 
 

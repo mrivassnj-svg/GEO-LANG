@@ -24,9 +24,9 @@ formal set theory, category theory, and geometric encoding.
 | [I](phases/I/README.md)   | Formal mathematical foundation | 🔵 In progress |
 | [II](phases/II/README.md)  | Universal computational feature ontology | 🔵 In progress |
 | [III](phases/III/README.md) | Implementation identity specification | 🔵 In progress |
-| [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🟡 Planned |
-| [V](phases/V/README.md)   | Classification invariants and proofs | 🟡 Planned |
-| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.6) |
+| [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🔵 In progress |
+| [V](phases/V/README.md)   | Classification invariants and proofs | 🔵 In progress |
+| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.4) |
 | [VII](phases/VII/README.md) | Experimental validation across languages | 🟡 Planned |
 | [VIII](phases/VIII/README.md)| Research publication and reproducible specification | 🟡 Planned |
 
@@ -37,10 +37,10 @@ Legend: 🟢 Active · 🔵 In progress · 🟡 Planned · ✅ Complete
 ## Quick Start
 
 ```bash
-# Reference implementation (v0.6)
+# Reference implementation (v0.7.4)
 cd GEO-LANG_v0_6
 python -m geolang.demo
-python -m pytest tests/test_v06.py -v
+python -m pytest tests/ -v
 ```
 
 Requirements: Python 3.10+, no third-party runtime dependencies.
@@ -66,7 +66,7 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 222 automated tests
+│   ├── tests/        # 238 automated tests
 │   └── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -75,7 +75,7 @@ GEO-LANG/
 
 ---
 
-## Corpus (v0.6 — 10 implementations)
+## Corpus (10 implementations)
 
 | Implementation | Primary research focus |
 |----------------|------------------------|
@@ -137,7 +137,8 @@ appearing in the same corpus.
 | v0.7 | (D,C) pair output; similarity/distance inversion fixed; `embed.py` functional (`EncodedRecord`, `StateMask`); unified Jaccard/angular-distance operators; Conjecture 8.3 refuted |
 | v0.7.1 | cross-validated D_comparison == D_embedding; CONFLICTING state mask; 27→33 invariant tests (INV-1–INV-14) |
 | v0.7.2 | `_angular_distance` replaces `_cosine_similarity`; F-COMPILATION self-distance bug fixed; 206 tests |
-| **v0.7.3** | **Active** — validation integrity: unknown terms downgrade mask; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
+| v0.7.3 | Validation integrity: unknown terms downgrade mask + emit diagnostics; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
+| **v0.7.4** | **Active** — domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
 | v0.8 | Planned — dimension-specific operators (graph edit distance, semantic lattice); sensitivity analysis |
 
 ---

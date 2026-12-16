@@ -197,6 +197,35 @@ class MathRepr(str, Enum):
     SEMANTIC         = "SemanticStructure"
 
 
+class GeometryStatus(str, Enum):
+    """
+    Declares whether a dimension's geometric operator is an exact implementation
+    of its declared MathRepr or a flat-set approximation retained for practical
+    reasons.
+
+    EXACT
+        The distance operator fully implements the declared MathRepr:
+          - SET: 1 − Jaccard over canonical term sets
+          - CATEGORICAL: discrete 0/1 metric
+          - DIRECTED_GRAPH (F-COMPILATION): 1 − [0.5·Jac_nodes + 0.5·Jac_edges]
+
+    APPROXIMATE
+        The declared MathRepr requires richer geometry (graph edit distance,
+        relational Jaccard, semantic lattice), but the current implementation
+        uses flat-set Jaccard as a first-order proxy.  Results carry a known
+        approximation error whose magnitude is not yet characterised.
+
+        Dimensions with APPROXIMATE status must not be cited as evidence for
+        metric-valid classification results.  They are retained in the corpus
+        because they carry meaningful signal even under approximation, and
+        because characterising the approximation error is a Phase V deliverable.
+
+    See specs/phase_IV_component_spaces.md for the per-dimension justification.
+    """
+    EXACT       = "exact"
+    APPROXIMATE = "approximate"
+
+
 # ---------------------------------------------------------------------------
 # Feature dimension registry
 # ---------------------------------------------------------------------------
@@ -205,10 +234,11 @@ class MathRepr(str, Enum):
 class FeatureDimension:
     """Metadata descriptor for one feature dimension."""
 
-    id: str                    # e.g. "F-PARADIGM"
-    name: str                  # Human-readable name
-    math_repr: MathRepr        # Declared representation type
+    id: str                              # e.g. "F-PARADIGM"
+    name: str                            # Human-readable name
+    math_repr: MathRepr                  # Declared representation type
     description: str = ""
+    geometry_status: GeometryStatus = GeometryStatus.APPROXIMATE
 
 
 # The canonical eight dimensions of GEO-LANG v0.6.
@@ -219,48 +249,56 @@ DIMENSIONS: Dict[str, FeatureDimension] = {
             "Paradigm characteristics",
             MathRepr.SET,
             "The set of programming paradigms supported by the implementation.",
+            GeometryStatus.EXACT,
         ),
         FeatureDimension(
             "F-EXECUTION",
             "Execution architecture",
             MathRepr.CATEGORICAL,
             "The primary execution model (interpreter, VM, native, etc.).",
+            GeometryStatus.EXACT,
         ),
         FeatureDimension(
             "F-TYPING",
             "Type-system characteristics",
             MathRepr.SET_OR_RELATION,
             "Static/dynamic, strong/weak, inferred, gradual, dependent, etc.",
+            GeometryStatus.APPROXIMATE,  # relation structure flattened to set
         ),
         FeatureDimension(
             "F-MEMORY",
             "Memory model",
             MathRepr.SET_OR_RELATION,
             "GC discipline, ownership, manual management, stack/heap structure.",
+            GeometryStatus.APPROXIMATE,  # relation structure flattened to set
         ),
         FeatureDimension(
             "F-CONCURRENCY",
             "Concurrency model",
             MathRepr.GRAPH,
             "Threading, event loop, actor model, parallelism primitives.",
+            GeometryStatus.APPROXIMATE,  # graph structure flattened to set
         ),
         FeatureDimension(
             "F-INTEROP",
             "Interoperability",
             MathRepr.RELATION,
             "FFI, calling conventions, ABI compatibility, plugin interfaces.",
+            GeometryStatus.APPROXIMATE,  # relation structure flattened to set
         ),
         FeatureDimension(
             "F-COMPILATION",
             "Translation pipeline",
             MathRepr.DIRECTED_GRAPH,
             "Stages from source to executable: lexer → parser → IR → codegen …",
+            GeometryStatus.EXACT,        # nodes + edges both encoded and compared
         ),
         FeatureDimension(
             "F-CONTROL",
             "Control mechanisms",
             MathRepr.SEMANTIC,
             "Continuations, exceptions, backtracking, coroutines, tail calls.",
+            GeometryStatus.APPROXIMATE,  # semantic lattice flattened to set
         ),
     ]
 }

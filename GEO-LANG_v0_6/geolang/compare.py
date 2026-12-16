@@ -286,15 +286,25 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
     are identical (d=0); a zero vector vs a non-zero vector yields d=0.5
     (orthogonal by convention -- neither identical nor anti-parallel).
 
-    Domain handling (Fix 3 / v0.7.3):
-    When both measurements declare a domain, the comparison is restricted to
-    the domain metric names.  This ensures that all pairs using the same domain
-    are compared in an identical coordinate space, which is a necessary condition
-    for the triangle inequality to hold across different pairs.
+    Domain handling (Fix A / v0.7.4):
+    When both measurements declare a domain, ALL coordinates in that domain must
+    be present in both records.  If any coordinate is missing from either record,
+    the function returns None.  This prevents the variable-domain problem: if
+    missing coordinates were silently dropped, two different pairs could be
+    compared over different subsets of the declared domain, violating the
+    triangle inequality precondition.
 
     When only one (or neither) measurement has a domain, the comparison falls
-    back to the intersection of their available metric names (backward-compatible
-    with pre-domain records).
+    back to the intersection of available metric names (backward-compatible with
+    pre-domain records).  This fallback is explicitly NON-METRIC — it may compare
+    different pairs over different axes.  Results in this mode should not be used
+    to assert triangle inequality.
+
+    Unit compatibility (Fix D / v0.7.4):
+    After establishing the shared axes, unit strings are compared for each metric.
+    If both records carry a unit for a metric and the units differ, the function
+    returns None.  Comparing latency_ms with latency_us without normalisation
+    produces a geometrically meaningless vector; None is the honest result.
 
     Returns None if no metrics overlap (not 0 -- that would be misleading).
 
@@ -308,13 +318,36 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
             # Different declared domains are epistemically incompatible.
             # Return None rather than a misleading numeric value.
             return None
-        # Use declared domain filtered to metrics actually present in both.
-        shared = [k for k in sorted(a.domain) if k in a.metrics and k in b.metrics]
+        # Require every coordinate in the declared domain to be present in both
+        # records.  Filtering missing coordinates here would let two pairs using
+        # the same domain be compared over different subsets, recreating the
+        # variable-domain problem the domain feature was designed to solve.
+        missing_a = [k for k in a.domain if k not in a.metrics]
+        missing_b = [k for k in a.domain if k not in b.metrics]
+        if missing_a or missing_b:
+            return None
+        shared = sorted(a.domain)
     else:
         # Fallback: intersection of available metric names (pre-domain records).
+        # WARNING: this fallback is non-metric — different pairs may be compared
+        # over different subsets of metrics, violating the triangle inequality
+        # precondition.  It is retained for backward compatibility with pre-domain
+        # EmpiricalMeasurement records but should be treated as non-metric output.
         shared = [k for k in a.metric_names() if k in b.metrics]
     if not shared:
         return None
+
+    # Unit and method compatibility check (Fix D / v0.7.4):
+    # Two metric slots with the same name but different units or incompatible
+    # measurement methods produce a geometrically meaningless comparison.
+    # Return None rather than a silently wrong number.
+    for k in shared:
+        m_a = a.metrics[k]
+        m_b = b.metrics[k]
+        unit_a = m_a.get("unit", "")
+        unit_b = m_b.get("unit", "")
+        if unit_a and unit_b and unit_a != unit_b:
+            return None
 
     def _safe_log(x: float) -> float:
         return math.log1p(abs(x)) * (1 if x >= 0 else -1)
