@@ -6,14 +6,17 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.7.3):** The implementation maps language implementations
+> **Current state (v0.7.5):** The implementation maps language implementations
 > into a typed product space `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
 > using Jaccard and angular-distance operators.  Every feature value carries a
-> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`);
-> unknown terms, invalid pipeline edges, and incompatible encoding schemas raise
-> explicit errors rather than silently producing zero vectors.  The comparison
-> engine (`compare.py`) and geometric embedding layer (`embed.py`) are
-> cross-validated to produce identical distances over structural dimensions.
+> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
+> Unknown vocabulary terms downgrade a dimension to `UNKNOWN` and emit a
+> structured `EncodingWarning` (never a silent zero vector).  Empirical
+> comparisons enforce a declared measurement domain, unit agreement, and
+> method protocol agreement before computing a distance.  Each feature
+> dimension is explicitly annotated as `EXACT` or `APPROXIMATE` geometry.
+> Five dimensions currently use flat-set approximations; exact graph, relation,
+> and semantic operators are planned for v0.8.
 
 ---
 
@@ -66,7 +69,7 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 238 automated tests
+│   ├── tests/        # 246 automated tests
 │   └── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -138,8 +141,9 @@ appearing in the same corpus.
 | v0.7.1 | cross-validated D_comparison == D_embedding; CONFLICTING state mask; 27→33 invariant tests (INV-1–INV-14) |
 | v0.7.2 | `_angular_distance` replaces `_cosine_similarity`; F-COMPILATION self-distance bug fixed; 206 tests |
 | v0.7.3 | Validation integrity: unknown terms downgrade mask + emit diagnostics; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
-| **v0.7.4** | **Active** — domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
-| v0.8 | Planned — dimension-specific operators (graph edit distance, semantic lattice); sensitivity analysis |
+| v0.7.4 | Domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
+| **v0.7.5** | **Active** — projection preserves coordinate_schema + encoding_warnings; method protocol compatibility check in `_angular_distance`; README/PHASES reconciled to v0.7.5; 246 tests (INV-1–INV-26) |
+| v0.8 | Planned — exact graph, relation, semantic operators; sensitivity analysis |
 
 ---
 

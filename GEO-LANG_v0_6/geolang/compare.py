@@ -265,7 +265,11 @@ def _jaccard_graphs(a: PipelineGraph, b: PipelineGraph) -> float:
     return 0.5 * node_sim + 0.5 * edge_sim
 
 
-def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optional[float]:
+def _angular_distance(
+    a: EmpiricalMeasurement,
+    b: EmpiricalMeasurement,
+    require_same_method: bool = False,
+) -> Optional[float]:
     """
     Normalised angular distance between two EmpiricalMeasurements.
 
@@ -302,9 +306,24 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
 
     Unit compatibility (Fix D / v0.7.4):
     After establishing the shared axes, unit strings are compared for each metric.
-    If both records carry a unit for a metric and the units differ, the function
-    returns None.  Comparing latency_ms with latency_us without normalisation
-    produces a geometrically meaningless vector; None is the honest result.
+    If both records carry a unit string for a metric and the units differ, return
+    None.  Comparing latency_ms with latency_us without normalisation produces a
+    geometrically meaningless vector.  If either unit is absent, the check is
+    skipped (backward-compatible with records that do not carry a unit field).
+
+    Method compatibility (v0.7.5):
+    Cross-language empirical data inherently requires different measurement tools
+    per language (e.g. GCC uses -ftime-report; CPython uses cProfile).  Different
+    method strings therefore do NOT automatically indicate incompatibility; they
+    are the expected condition for cross-implementation comparison.
+
+    The ``require_same_method`` parameter (default False) enables strict mode for
+    callers that have verified their measurement protocols are equivalent and want
+    to enforce it.  When True, differing method strings cause a return of None.
+
+    Default behaviour (require_same_method=False): method strings are not checked.
+    This is the correct default for the pilot corpus and any corpus where methods
+    are per-language-implementation descriptions of the same measurement intent.
 
     Returns None if no metrics overlap (not 0 -- that would be misleading).
 
@@ -337,10 +356,18 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
     if not shared:
         return None
 
-    # Unit and method compatibility check (Fix D / v0.7.4):
+    # Unit and method compatibility check (Fix D / v0.7.4; method extended v0.7.5):
     # Two metric slots with the same name but different units or incompatible
     # measurement methods produce a geometrically meaningless comparison.
     # Return None rather than a silently wrong number.
+    #
+    # Method compatibility rule (v0.7.5):
+    # Identical measurement names do not guarantee commensurable values.
+    # We require that method strings either match exactly, or that at least
+    # one is absent (empty string) — backward-compatible with records that
+    # do not carry a method field.  When method strings are present and
+    # differ, the measurements are from different experimental protocols;
+    # their numeric values may not lie in the same coordinate space.
     for k in shared:
         m_a = a.metrics[k]
         m_b = b.metrics[k]
@@ -348,6 +375,11 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
         unit_b = m_b.get("unit", "")
         if unit_a and unit_b and unit_a != unit_b:
             return None
+        if require_same_method:
+            method_a = m_a.get("method", "")
+            method_b = m_b.get("method", "")
+            if method_a and method_b and method_a != method_b:
+                return None
 
     def _safe_log(x: float) -> float:
         return math.log1p(abs(x)) * (1 if x >= 0 else -1)

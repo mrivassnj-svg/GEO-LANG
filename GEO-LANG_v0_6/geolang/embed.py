@@ -707,11 +707,17 @@ def project(
 
     The returned record's vector is the concatenation of sub-vectors for the
     kept dimensions only.  Dimensions not in keep_dimension_ids are dropped.
+
+    coordinate_schema and encoding_warnings are preserved for the retained
+    dimensions.  Dropping them on projection would lose schema-compatibility
+    information needed by distance() and diagnostic traceability needed by
+    research consumers.
     """
     new_vector: FeatureVector = []
     new_offsets: Dict[str, Tuple[int, int]] = {}
     new_mask: StateMask = {}
     new_vocabs: Dict[str, OrderedVocabulary] = {}
+    new_schema: Dict[str, int] = {}
 
     for dim_id in keep_dimension_ids:
         if dim_id not in enc.dim_offsets:
@@ -723,6 +729,15 @@ def project(
         new_mask[dim_id] = enc.mask.get(dim_id, EvidenceState.UNKNOWN)
         if dim_id in enc.vocabularies:
             new_vocabs[dim_id] = enc.vocabularies[dim_id]
+        if dim_id in enc.coordinate_schema:
+            new_schema[dim_id] = enc.coordinate_schema[dim_id]
+
+    # Preserve only warnings that belong to retained dimensions so that
+    # diagnostic output remains accurate for the projected subset.
+    retained_warnings = [
+        w for w in enc.encoding_warnings
+        if w.dim_id in keep_dimension_ids
+    ]
 
     return EncodedRecord(
         impl_id=enc.impl_id,
@@ -730,4 +745,6 @@ def project(
         mask=new_mask,
         dim_offsets=new_offsets,
         vocabularies=new_vocabs,
+        coordinate_schema=new_schema,
+        encoding_warnings=retained_warnings,
     )

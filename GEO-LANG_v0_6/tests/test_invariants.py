@@ -1162,5 +1162,166 @@ class TestFallbackNonMetricMode(unittest.TestCase):
             "Triangle inequality tests must only be run with declared domains.")
 
 
+# ---------------------------------------------------------------------------
+# INV-25 project() preserves coordinate_schema and encoding_warnings
+# ---------------------------------------------------------------------------
+
+class TestProjectionMetadataPreservation(unittest.TestCase):
+    """
+    INV-25: project() must carry forward coordinate_schema (for schema
+    compatibility checks) and encoding_warnings (for diagnostic traceability)
+    for all retained dimensions.  Dropping them on projection would silently
+    break distance() schema enforcement on projected records.
+    """
+
+    def test_projected_record_preserves_schema_for_kept_dims(self):
+        """INV-25: coordinate_schema is preserved for retained dimensions."""
+        from geolang.embed import encode_record, project
+        corpus = Corpus.load(CORPUS_PATH)
+        enc = encode_record(corpus["gcc"])
+        projected = project(enc, ["F-PARADIGM", "F-EXECUTION"])
+        for dim_id in ["F-PARADIGM", "F-EXECUTION"]:
+            self.assertIn(dim_id, projected.coordinate_schema,
+                f"{dim_id} must appear in projected.coordinate_schema")
+            self.assertEqual(
+                projected.coordinate_schema[dim_id],
+                enc.coordinate_schema[dim_id],
+                f"{dim_id} schema length must match the original after projection",
+            )
+
+    def test_projected_record_drops_schema_for_excluded_dims(self):
+        """INV-25: coordinate_schema does not include dropped dimensions."""
+        from geolang.embed import encode_record, project
+        corpus = Corpus.load(CORPUS_PATH)
+        enc = encode_record(corpus["gcc"])
+        projected = project(enc, ["F-PARADIGM"])
+        dropped = [d for d in enc.coordinate_schema if d != "F-PARADIGM"]
+        for dim_id in dropped:
+            self.assertNotIn(dim_id, projected.coordinate_schema,
+                f"{dim_id} must NOT appear in projected.coordinate_schema")
+
+    def test_distance_on_projected_records_uses_schema_check(self):
+        """INV-25: distance() on two projected records with compatible schemas succeeds."""
+        from geolang.embed import encode_record, project, distance
+        corpus = Corpus.load(CORPUS_PATH)
+        enc_a = encode_record(corpus["gcc"])
+        enc_b = encode_record(corpus["cpython"])
+        proj_a = project(enc_a, ["F-PARADIGM", "F-EXECUTION"])
+        proj_b = project(enc_b, ["F-PARADIGM", "F-EXECUTION"])
+        # Must not raise; schema is compatible because same default vocab
+        try:
+            distance(proj_a, proj_b, restrict_to=["F-PARADIGM", "F-EXECUTION"])
+        except ValueError as e:
+            self.fail(f"distance() on projected records raised unexpectedly: {e}")
+
+    def test_projected_record_preserves_warnings_for_kept_dims(self):
+        """INV-25: encoding_warnings are preserved only for retained dimensions."""
+        from geolang.embed import encode_record, project, make_vocabulary
+        # Build a record with an invalid F-EXECUTION term → warning
+        rec = _make_minimal_record("bad_exec",
+            **{"F-EXECUTION": ("completely_unknown_execution_model", EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertTrue(len(enc.encoding_warnings) >= 1,
+            "Pre-condition: encoding must have produced a warning")
+
+        # Project keeping F-EXECUTION (the dim with the warning)
+        proj_with = project(enc, ["F-EXECUTION"])
+        self.assertTrue(any(w.dim_id == "F-EXECUTION" for w in proj_with.encoding_warnings),
+            "Warning for F-EXECUTION must be preserved when F-EXECUTION is retained")
+
+        # Project excluding F-EXECUTION
+        proj_without = project(enc, ["F-PARADIGM"])
+        self.assertFalse(any(w.dim_id == "F-EXECUTION" for w in proj_without.encoding_warnings),
+            "Warning for F-EXECUTION must be dropped when F-EXECUTION is excluded")
+
+
+# ---------------------------------------------------------------------------
+# INV-26 Method protocol compatibility: require_same_method parameter
+# ---------------------------------------------------------------------------
+
+class TestMethodProtocolCompatibility(unittest.TestCase):
+    """
+    INV-26: _angular_distance supports opt-in method compatibility checking
+    via require_same_method=True.
+
+    Default behaviour (require_same_method=False): different method strings
+    do not block comparison.  This is correct for cross-language corpora where
+    each implementation necessarily uses different measurement tooling.
+
+    Strict mode (require_same_method=True): differing method strings cause
+    return of None — for callers who have verified their protocols are
+    equivalent and want to enforce it.
+    """
+
+    def test_default_mode_allows_different_methods(self):
+        """INV-26: Different method strings are permitted by default."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(description="a",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "microbenchmark", "date": "2024-01-01"}})
+        b = EmpiricalMeasurement(description="b",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "production_profiler", "date": "2024-01-01"}})
+        # Default: should NOT return None due to method mismatch
+        sim = _angular_distance(a, b)
+        self.assertIsNotNone(sim,
+            "Different methods must not block comparison in default mode")
+
+    def test_strict_mode_blocks_different_methods(self):
+        """INV-26: Different method strings return None in strict mode."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(description="a",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "microbenchmark", "date": "2024-01-01"}})
+        b = EmpiricalMeasurement(description="b",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "production_profiler", "date": "2024-01-01"}})
+        self.assertIsNone(_angular_distance(a, b, require_same_method=True),
+            "Different methods must return None in strict mode")
+
+    def test_strict_mode_allows_same_methods(self):
+        """INV-26: Identical method strings pass strict mode."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        method = "mimalloc-bench: 10M 64-byte allocs"
+        a = EmpiricalMeasurement(description="a",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": method, "date": "2024-01-01"}})
+        b = EmpiricalMeasurement(description="b",
+            metrics={"x": {"value": 1.0, "unit": "u", "method": method, "date": "2024-01-01"}})
+        sim = _angular_distance(a, b, require_same_method=True)
+        self.assertIsNotNone(sim,
+            "Identical methods must not block comparison in strict mode")
+
+    def test_corpus_empirical_pairs_pass_default_mode(self):
+        """INV-26: All empirical pairs in the pilot empirical corpus compare
+        in default mode (different methods per language are acceptable)."""
+        from geolang.model import EmpiricalMeasurement
+        from geolang.compare import _angular_distance
+        try:
+            empirical_corpus = Corpus.load(
+                CORPUS_PATH.replace("pilot_corpus", "empirical_corpus")
+            )
+        except (FileNotFoundError, KeyError):
+            self.skipTest("empirical_corpus.json not present in this test run")
+
+        ids = list(empirical_corpus.impl_ids)
+        compared = 0
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                for dim_id in ("F-MEMORY", "F-COMPILATION"):
+                    ann_a = empirical_corpus[ids[i]].get(dim_id)
+                    ann_b = empirical_corpus[ids[j]].get(dim_id)
+                    if isinstance(ann_a.value, EmpiricalMeasurement) and \
+                       isinstance(ann_b.value, EmpiricalMeasurement):
+                        sim = _angular_distance(ann_a.value, ann_b.value)
+                        # In default mode, unit-compatible same-metric-name pairs
+                        # must produce a numeric result
+                        if sim is not None:
+                            self.assertGreaterEqual(sim, 0.0)
+                            self.assertLessEqual(sim, 1.0)
+                            compared += 1
+        # Soft assertion: if we found empirical data, at least one pair must compare
+        if compared == 0:
+            self.skipTest("No empirical pairs with shared metrics found in corpus")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

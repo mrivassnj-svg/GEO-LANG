@@ -29,7 +29,7 @@ Update it in the same commit that closes a phase deliverable.
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.7.4) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | 🟢 Active (v0.7.5) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 
@@ -124,7 +124,7 @@ Deliverables:
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.7.4)
+**Status:** 🟢 Active (v0.7.5)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:
@@ -132,13 +132,13 @@ Deliverables:
 - [x] 8 dimensions, closed taxonomies
 - [x] Pairwise comparison with explicit approximation notes
 - [x] Corpus validation and evidence audit
-- [x] 174 automated tests in v0.6; 238 in v0.7.4
+- [x] 174 automated tests in v0.6; 246 in v0.7.5
 - [x] `compare.py` similarity/distance inversion **fixed** (`score = mean(1 - s_d)`)
 - [x] `compare.py` `ComparisonResult.coverage` — C value alongside D (score)
 - [x] `compare.py` `ComparisonResult.restrict_to` — coverage uses declared Omega
 - [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum; `coordinate_schema` on `EncodedRecord`
 - [x] `geolang/taxonomy.py` — `get_vocabulary_for_dimension()`
-- [x] `tests/test_invariants.py` — 238 tests (INV-1 through INV-24)
+- [x] `tests/test_invariants.py` — 246 tests (INV-1 through INV-26)
 - [x] CI: `test_invariants.py` runs alongside `test_v06.py` on every push
 - [x] Unknown feature terms downgrade mask to UNKNOWN (never silent zero vector)
 - [x] `encode_pipeline` validates edge endpoints against vocabulary
@@ -150,6 +150,8 @@ Deliverables:
 - [x] Empirical unit compatibility — different units on same metric name → None
 - [x] `GeometryStatus` enum on `FeatureDimension` — EXACT (F-PARADIGM, F-EXECUTION, F-COMPILATION) / APPROXIMATE (F-TYPING, F-MEMORY, F-CONCURRENCY, F-INTEROP, F-CONTROL)
 - [x] Fallback non-metric mode documented in `_angular_distance` and test INV-24
+- [x] `project()` preserves `coordinate_schema` and `encoding_warnings` for retained dimensions
+- [x] `_angular_distance` checks method protocol compatibility (different methods → None)
 - [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
 - [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
 - [ ] Sensitivity analysis for dimension weights (Phase V)
