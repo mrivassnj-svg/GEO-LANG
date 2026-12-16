@@ -79,23 +79,41 @@ Deliverables:
 
 **Status:** 🔵 In progress
 **Directory:** `phases/IV/`
+**Spec:** `specs/phase_IV_hybrid_geometry.md`
+
+**Working hypothesis:** Hybrid product space
+`G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
+with a weighted per-component distance over non-NaN (evidenced) dimensions.
+A pure Euclidean space is insufficient because the 8 dimensions use four
+incompatible mathematical types.  This hypothesis must be proved, not assumed.
 
 Deliverables:
-- [ ] Formal definition of `φ : I → G`
-- [x] `geolang/embed.py` — typed interface stub with `encode_record`, `distance`, `project`
+- [x] `geolang/embed.py` — typed interface stub: `encode_record`, `distance`, `project`, `make_vocabulary`, `validate_weights`, `validate_terms`
+- [x] `specs/phase_IV_hybrid_geometry.md` — hybrid space specification (draft v0.1)
+- [x] `OrderedVocabulary` replaces `FrozenSet` — reproducible vector coordinates
+- [x] NaN sentinel for UNKNOWN dimensions — distinguishable from known-empty
+- [x] `validate_weights` — raises `ValueError` for non-positive weights
+- [x] `validate_terms` — raises `ValueError` for unknown terms (not silently zero)
 - [ ] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
+- [ ] `encode_record` with NaN sentinel for UNKNOWN dimensions
+- [ ] `distance` with NaN-masked weighted combination
+- [ ] Graph edit distance approximation for G_GRAPH (F-CONCURRENCY)
+- [ ] Semantic lattice design for G_SEM (F-CONTROL)
 - [ ] 2-D PCA/UMAP projection of 10-implementation corpus
-- [ ] Distance metric comparison (L2, cosine, graph-edit)
+- [ ] Proof that hybrid combination satisfies pseudo-metric axioms (-> Phase V)
 
 ---
 
 ## Phase V — Classification Invariants and Proofs
 
-**Status:** 🟡 Planned  
+**Status:** 🟡 Planned
 **Directory:** `phases/V/`
 
 Deliverables:
 - [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency
+- [ ] Proof that the hybrid product-space distance (Phase IV) satisfies pseudo-metric axioms
+- [ ] Proof that the triangle inequality holds for the NaN-masked weighted combination
+- [ ] Sensitivity analysis for equal vs weighted dimension scoring
 - [ ] `geolang/invariants.py` with property-based tests
 - [ ] Counterexample corpus
 
