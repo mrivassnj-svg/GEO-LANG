@@ -76,15 +76,18 @@ class EvidenceState(Enum):
     """
     Evidence state for one dimension's sub-vector in the geometric encoding.
 
-    PRESENT       -- the sub-vector carries meaningful data (comparable)
-    UNKNOWN       -- insufficient evidence; sub-vector is zeros but excluded
-                     from Active(A,B) and all distance computations
-    NOT_APPLICABLE -- the dimension is ill-formed for this implementation;
-                     sub-vector is zeros but semantically distinct from UNKNOWN
+    PRESENT        -- the sub-vector carries meaningful data (comparable)
+    UNKNOWN        -- insufficient evidence; excluded from Active(A,B)
+    NOT_APPLICABLE -- dimension is ill-formed for this implementation;
+                      semantically distinct from UNKNOWN
+    CONFLICTING    -- sources disagree; excluded from Active(A,B);
+                      distinct from UNKNOWN (disagreement is documented,
+                      not merely absent)
     """
     PRESENT        = "PRESENT"
     UNKNOWN        = "UNKNOWN"
     NOT_APPLICABLE = "NOT_APPLICABLE"
+    CONFLICTING    = "CONFLICTING"
 
 
 # StateMask: one EvidenceState per canonical dimension, in DIMENSIONS order.
@@ -95,14 +98,21 @@ def _evidence_level_to_state(
     level: EvidenceLevel,
     include_inferred: bool = False,
 ) -> EvidenceState:
-    """Map an EvidenceLevel to the corresponding EvidenceState."""
+    """
+    Map an EvidenceLevel to the corresponding EvidenceState.
+
+    CONFLICTING maps to EvidenceState.CONFLICTING (not UNKNOWN) so that
+    the distinction is preserved in the geometric representation.
+    """
     if level in (EvidenceLevel.VERIFIED, EvidenceLevel.DERIVED, EvidenceLevel.EMPIRICAL):
         return EvidenceState.PRESENT
     if level == EvidenceLevel.INFERRED:
         return EvidenceState.PRESENT if include_inferred else EvidenceState.UNKNOWN
     if level == EvidenceLevel.NOT_APPLICABLE:
         return EvidenceState.NOT_APPLICABLE
-    # UNKNOWN, CONFLICTING
+    if level == EvidenceLevel.CONFLICTING:
+        return EvidenceState.CONFLICTING
+    # UNKNOWN
     return EvidenceState.UNKNOWN
 
 
@@ -380,6 +390,84 @@ def _encode_dimension(
 # Distance and projection
 # ---------------------------------------------------------------------------
 
+def _jaccard_binary(va: FeatureVector, vb: FeatureVector) -> float:
+    """
+    Jaccard distance between two binary vectors from encode_set / encode_categorical.
+
+    For binary vectors: Jaccard(A, B) = dot(A,B) / (|A| + |B| - dot(A,B))
+    d_Jaccard = 1 - Jaccard
+
+    Edge case: both zero -> Jaccard=1, d=0 (vacuously identical, matches compare.py).
+
+    This matches the _jaccard_sets / _jaccard_graphs operators in compare.py exactly,
+    ensuring D_comparison == D_embedding for set-valued and categorical dimensions.
+    """
+    dot = sum(x * y for x, y in zip(va, vb))
+    sum_a = sum(va)
+    sum_b = sum(vb)
+    union = sum_a + sum_b - dot
+    if union == 0.0:
+        return 0.0   # Both empty -> identical
+    return 1.0 - dot / union
+
+
+def _angular_distance_vecs(va: FeatureVector, vb: FeatureVector) -> float:
+    """
+    Normalised angular distance between two real-valued vectors.
+
+    d_angular(x, y) = arccos(cosine(x, y)) / pi  in [0, 1]
+
+    Matches _angular_distance() in compare.py for EMPIRICAL dimensions.
+    Zero-vector convention: (0,0)->0.0, (0,nonzero)->0.5.
+    """
+    mag_a = math.sqrt(sum(x * x for x in va))
+    mag_b = math.sqrt(sum(x * x for x in vb))
+    if mag_a == 0.0 and mag_b == 0.0:
+        return 0.0
+    if mag_a == 0.0 or mag_b == 0.0:
+        return 0.5
+    cosine = sum(x * y for x, y in zip(va, vb)) / (mag_a * mag_b)
+    cosine = max(-1.0, min(1.0, cosine))
+    return math.acos(cosine) / math.pi
+
+
+def _dim_distance_from_vectors(
+    dim_id: str,
+    va: FeatureVector,
+    vb: FeatureVector,
+) -> float:
+    """
+    Compute d_i from two sub-vectors using the same operator as compare.py.
+
+    F-COMPILATION (directed graph): node vec + edge vec.
+        d_i = 1 - [0.5*Jaccard(nodes) + 0.5*Jaccard(edges)]
+    All other structural dims (binary vector): 1 - Jaccard
+    EMPIRICAL dimensions are not encoded as binary vectors; they are handled
+    separately in compare.py and not reachable here.
+    """
+    if dim_id == "F-COMPILATION":
+        # Split into node and edge portions.
+        # node portion length = n, edge portion = n*n, total = n + n*n = n*(n+1)
+        # Recover n from vector length L: n = floor((-1 + sqrt(1+4*L)) / 2 + 0.5)
+        L = len(va)
+        if L > 0:
+            n = int((-1 + math.sqrt(1 + 4 * L)) / 2 + 0.5)
+            if n * (n + 1) == L:  # sanity check: n + n*n == L
+                node_a, edge_a = va[:n], va[n:]
+                node_b, edge_b = vb[:n], vb[n:]
+                # d_i = 1 - [0.5*Jaccard(nodes) + 0.5*Jaccard(edges)]
+                #      = 0.5*(1-Jaccard_nodes) + 0.5*(1-Jaccard_edges)
+                #      = 0.5*d_node + 0.5*d_edge
+                d_node = _jaccard_binary(node_a, node_b)
+                d_edge = _jaccard_binary(edge_a, edge_b)
+                return 0.5 * d_node + 0.5 * d_edge
+        # Fallback: treat as flat binary
+        return _jaccard_binary(va, vb)
+
+    # All other binary-encoded dims: Jaccard distance
+    return _jaccard_binary(va, vb)
+
+
 def distance(
     enc_a: EncodedRecord,
     enc_b: EncodedRecord,
@@ -389,8 +477,11 @@ def distance(
     """
     Compute D(A, B; Omega) -- the architectural distance between two encoded records.
 
-    Uses L2 distance normalised to [0, 1] within each dimension's sub-vector,
-    then takes the weighted mean over Active(A, B) ∩ Omega.
+    Uses the same per-dimension operators as compare.py so that
+    D_embedding == D_comparison:
+      - Set/graph dimensions: 1 - Jaccard (on binary vectors)
+      - F-COMPILATION: 1 - [0.5*Jac_nodes + 0.5*Jac_edges]
+      - Categorical: 1 - Jaccard (binary one-hot vectors)
 
     Returns None when Active(A, B) ∩ Omega = empty (never 0).
 
@@ -432,14 +523,9 @@ def distance(
     for d in active:
         va = enc_a.sub_vector(d)
         vb = enc_b.sub_vector(d)
-        n = len(va)
-        if n == 0:
+        if not va:
             continue
-        # L2 distance, normalised by sqrt(n) so that the maximum possible
-        # distance is 1.0 (all bits differ in a binary vector of length n).
-        l2 = math.sqrt(sum((x - y) ** 2 for x, y in zip(va, vb)))
-        norm = math.sqrt(n) if n > 0 else 1.0
-        d_i = min(l2 / norm, 1.0)
+        d_i = _dim_distance_from_vectors(d, va, vb)
         weighted_dist += _w(d) * d_i
 
     return weighted_dist / total_w

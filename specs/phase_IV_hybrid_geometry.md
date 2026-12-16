@@ -71,8 +71,11 @@ phi(I) = (phi_SET(I), phi_CAT(I), phi_REL(I), phi_DGRAPH(I), phi_GRAPH(I), phi_S
 ```
 
 Each component function uses the OrderedVocabulary for its dimension to
-produce a fixed-length vector.  UNKNOWN evidence produces NaN, not zero,
-in every component.
+produce a fixed-length vector.  UNKNOWN evidence produces a zero sub-vector
+paired with `EvidenceState.UNKNOWN` in the `StateMask` — never a NaN sentinel.
+Known-empty evidence (VERIFIED empty set) also produces a zero sub-vector but
+with `EvidenceState.PRESENT`.  The mask is the sole distinguisher; numeric
+values never encode evidence state (see `specs/phase_I_missing_data.md §4`).
 
 ### 2.3 Distance and coverage — (D, C) pair
 
@@ -135,7 +138,7 @@ must be proved for the specific combination chosen:
 | d(x, y) = d(y, x) | Pseudo-metric | True for Jaccard; must verify for graph edit |
 | d(x, z) <= d(x,y) + d(y,z) | Pseudo-metric | True for Jaccard (convex combination of pseudo-metrics); requires proof for graph edit and lattice components |
 | d(x,y) = 0 => x = y | Full metric | False in general (two different sets can have Jaccard distance 0 only if equal); holds if vocabularies are closed |
-| NaN exclusion preserves triangle inequality | NaN-masked sub-space | Open question — Phase V deliverable |
+| State-mask exclusion preserves triangle inequality | State-masked sub-space | Open question — Phase V deliverable |
 
 ---
 
@@ -184,8 +187,8 @@ justification, the component distances or weights require revision.
 |------|------|-------------|
 | 1 | Formalise vocabulary generation: `make_vocabulary` using `taxonomy.py` | Phase II taxonomy frozen |
 | 2 | Implement `encode_set`, `encode_categorical`, `encode_pipeline` | Step 1 |
-| 3 | Implement `encode_record` with NaN sentinel for UNKNOWN | Step 2 |
-| 4 | Implement `distance` with NaN-masked weighted combination | Step 3 |
+| 3 | Implement `encode_record` with `EvidenceState` mask for UNKNOWN/CONFLICTING ✅ | Step 2 |
+| 4 | Implement `distance` with state-mask weighted combination (Jaccard/angular) ✅ | Step 3 |
 | 5 | Implement `project` | Step 3 |
 | 6 | Prove pseudo-metric properties for Jaccard + discrete combination | Step 4 |
 | 7 | Implement graph edit distance approximation for G_GRAPH | Step 4 |
@@ -213,10 +216,12 @@ justification, the component distances or weights require revision.
    normalisation?**  This would simplify the implementation and enable standard
    ML tools.  Test after Step 10.
 
-4. **How does evidence level interact with the hybrid metric?**  Should
-   DERIVED evidence inflate the per-component distance slightly compared to
-   VERIFIED evidence for the same value?  This would model epistemic uncertainty
-   geometrically.
+4. **How does evidence level interact with the hybrid metric?**  The current
+   model is binary: PRESENT (VERIFIED/DERIVED/EMPIRICAL/INFERRED) or excluded
+   (UNKNOWN/NOT_APPLICABLE/CONFLICTING).  A graded approach — where DERIVED
+   evidence inflates per-component distance slightly compared to VERIFIED — would
+   model epistemic uncertainty geometrically but requires a formal justification
+   before adoption.  Deferred to Phase I formal foundation.
 
 ---
 

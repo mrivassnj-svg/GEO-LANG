@@ -740,7 +740,7 @@ class TestEmpiricalComparison(unittest.TestCase):
     def setUpClass(cls):
         cls.empirical = Corpus.load(EMPIRICAL_PATH)
 
-    def test_cosine_similarity_identical_metrics(self):
+    def test_angular_distance_identical_metrics(self):
         em = EmpiricalMeasurement(
             description="test",
             metrics={
@@ -748,21 +748,21 @@ class TestEmpiricalComparison(unittest.TestCase):
                 "y": {"value": 4.0, "unit": "ratio", "method": "m", "date": "2024-01-01"},
             },
         )
-        from geolang.compare import _cosine_similarity
-        sim = _cosine_similarity(em, em)
+        from geolang.compare import _angular_distance
+        sim = _angular_distance(em, em)
         self.assertAlmostEqual(sim, 1.0, places=5)
 
-    def test_cosine_similarity_no_shared_metrics_returns_none(self):
+    def test_angular_distance_no_shared_metrics_returns_none(self):
         a = EmpiricalMeasurement(
             description="a", metrics={"x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
         )
         b = EmpiricalMeasurement(
             description="b", metrics={"y": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
         )
-        from geolang.compare import _cosine_similarity
-        self.assertIsNone(_cosine_similarity(a, b))
+        from geolang.compare import _angular_distance
+        self.assertIsNone(_angular_distance(a, b))
 
-    def test_cosine_similarity_between_0_and_1(self):
+    def test_angular_distance_between_0_and_1(self):
         pairs = []
         recs = list(self.empirical)
         for i in range(len(recs)):
@@ -772,8 +772,8 @@ class TestEmpiricalComparison(unittest.TestCase):
                     ann_b = recs[j].get(dim_id)
                     if (isinstance(ann_a.value, EmpiricalMeasurement)
                             and isinstance(ann_b.value, EmpiricalMeasurement)):
-                        from geolang.compare import _cosine_similarity
-                        sim = _cosine_similarity(ann_a.value, ann_b.value)
+                        from geolang.compare import _angular_distance
+                        sim = _angular_distance(ann_a.value, ann_b.value)
                         if sim is not None:
                             self.assertGreaterEqual(sim, 0.0)
                             self.assertLessEqual(sim, 1.0)

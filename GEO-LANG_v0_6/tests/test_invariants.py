@@ -422,5 +422,133 @@ class TestDistanceSimilarityConversion(unittest.TestCase):
                 msg=f"{r.impl_id_a}/{r.impl_id_b}: score mismatch")
 
 
+# ---------------------------------------------------------------------------
+# INV-13 Cross-validation: D_comparison == D_embedding for the same pair
+# ---------------------------------------------------------------------------
+
+class TestCrossValidation(unittest.TestCase):
+    """
+    INV-13: D_comparison (compare.py) and D_embedding (embed.py) must agree.
+
+    Both modules use the same per-dimension operators:
+      SET / RELATION / GRAPH / SEMANTIC : 1 - Jaccard
+      F-COMPILATION                     : 1 - [0.5*Jac_nodes + 0.5*Jac_edges]
+      CATEGORICAL                       : 1 - Jaccard (one-hot)
+      EMPIRICAL                         : angular distance (compare.py only;
+                                          not encoded into binary vectors)
+
+    For non-EMPIRICAL dimensions the results must be identical.
+    """
+
+    def setUp(self):
+        self.corpus = Corpus.load(CORPUS_PATH)
+
+    def test_compare_and_embed_agree_on_structural_dims(self):
+        """INV-13: D_comparison == D_embedding for structural (non-EMPIRICAL) pairs."""
+        from geolang.model import EmpiricalMeasurement
+        ids = list(self.corpus.impl_ids)
+        encoded = {iid: encode_record(self.corpus[iid]) for iid in ids}
+
+        mismatches = []
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = ids[i], ids[j]
+                r = compare(self.corpus[a], self.corpus[b])
+
+                # Collect structural active dims (exclude EMPIRICAL)
+                structural_dims = [
+                    dc.dimension_id for dc in r.compared_dimensions
+                    if not isinstance(dc.value_a, EmpiricalMeasurement)
+                    and not isinstance(dc.value_b, EmpiricalMeasurement)
+                ]
+                if not structural_dims:
+                    continue
+
+                d_cmp = compare(
+                    self.corpus[a], self.corpus[b],
+                    restrict_to=structural_dims,
+                ).score
+                d_emb = distance(
+                    encoded[a], encoded[b],
+                    restrict_to=structural_dims,
+                )
+
+                if d_cmp is None and d_emb is None:
+                    continue
+                if d_cmp is None or d_emb is None:
+                    mismatches.append(
+                        f"{a}/{b}: compare={d_cmp} embed={d_emb} (one None)"
+                    )
+                    continue
+                if abs(d_cmp - d_emb) > 1e-8:
+                    mismatches.append(
+                        f"{a}/{b}: compare={d_cmp:.8f} embed={d_emb:.8f} "
+                        f"delta={abs(d_cmp-d_emb):.2e} dims={structural_dims}"
+                    )
+
+        self.assertEqual(mismatches, [],
+            "D_comparison != D_embedding for structural dims:\n" +
+            "\n".join(mismatches))
+
+
+# ---------------------------------------------------------------------------
+# INV-14 CONFLICTING state is preserved in the mask (distinct from UNKNOWN)
+# ---------------------------------------------------------------------------
+
+class TestConflictingState(unittest.TestCase):
+    """
+    INV-14: EvidenceLevel.CONFLICTING must map to EvidenceState.CONFLICTING
+    in encode_record, not to UNKNOWN.  It must be excluded from Active(A,B).
+    """
+
+    def _make_conflicting_record(self, impl_id: str) -> FeatureRecord:
+        """Build a record where F-PARADIGM has CONFLICTING evidence."""
+        from geolang.evidence import Annotated
+        features = {}
+        for dim_id in DIMENSIONS:
+            features[dim_id] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+        # CONFLICTING dimension: value is None (sources disagree)
+        features["F-PARADIGM"] = Annotated(
+            value=None,
+            level=EvidenceLevel.CONFLICTING,
+        )
+        return FeatureRecord(
+            impl_id=impl_id, name=impl_id,
+            research_focus="invariant test",
+            features=features,
+        )
+
+    def test_conflicting_maps_to_conflicting_state(self):
+        """INV-14: CONFLICTING evidence -> EvidenceState.CONFLICTING in mask."""
+        from geolang.embed import _evidence_level_to_state
+        state = _evidence_level_to_state(EvidenceLevel.CONFLICTING)
+        self.assertEqual(state, EvidenceState.CONFLICTING,
+            "CONFLICTING evidence should map to EvidenceState.CONFLICTING, not UNKNOWN")
+
+    def test_conflicting_state_is_distinct_from_unknown(self):
+        """INV-14: EvidenceState.CONFLICTING != EvidenceState.UNKNOWN."""
+        self.assertNotEqual(EvidenceState.CONFLICTING, EvidenceState.UNKNOWN)
+
+    def test_conflicting_dim_excluded_from_active(self):
+        """INV-14: A dimension with CONFLICTING mask is excluded from Active(A,B)."""
+        rec = self._make_conflicting_record("conflicting_impl")
+        enc = encode_record(rec)
+        self.assertEqual(enc.mask["F-PARADIGM"], EvidenceState.CONFLICTING,
+            "F-PARADIGM should be CONFLICTING in the mask")
+        self.assertNotIn("F-PARADIGM", enc.active_dims(),
+            "CONFLICTING dimension should not appear in active_dims()")
+
+    def test_conflicting_pair_has_no_distance(self):
+        """INV-14: Two records with only CONFLICTING dims produce distance=None."""
+        rec_a = self._make_conflicting_record("cf_a")
+        rec_b = self._make_conflicting_record("cf_b")
+        enc_a = encode_record(rec_a)
+        enc_b = encode_record(rec_b)
+        d = distance(enc_a, enc_b)
+        self.assertIsNone(d,
+            "distance() must return None when Active(A,B) is empty "
+            "(both dims are CONFLICTING)")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

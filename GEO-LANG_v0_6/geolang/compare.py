@@ -259,13 +259,32 @@ def _jaccard_graphs(a: PipelineGraph, b: PipelineGraph) -> float:
     return 0.5 * node_sim + 0.5 * edge_sim
 
 
-def _cosine_similarity(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optional[float]:
+def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optional[float]:
     """
-    Cosine similarity between two EmpiricalMeasurements over shared metrics.
+    Normalised angular distance between two EmpiricalMeasurements.
 
-    Only metrics present in both measurements contribute.
-    Returns None if no metrics overlap (not 0 — that would be misleading).
-    Uses log-normalisation to handle metrics spanning different orders of magnitude.
+    d_angular(x, y) = arccos(cosine(x, y)) / pi  in [0, 1]
+
+    This is a proper metric for non-zero real vectors (Proposition 1 of
+    Ghojogh et al. 2021; also follows from the triangle inequality for arccosine
+    on the unit sphere after L2-normalisation).
+
+    Properties:
+      - d(x, x) = 0  (arccos(1) = 0)
+      - d(x, y) = d(y, x)  (cosine is symmetric)
+      - triangle inequality: holds on the unit sphere (geodesic distance)
+      - d(x, y) = 1  only when vectors are anti-parallel (arccos(-1) = pi)
+
+    Uses log-normalisation before computing cosine to handle metrics spanning
+    different orders of magnitude.  Zero-vector handling: two zero vectors
+    are identical (d=0); a zero vector vs a non-zero vector yields d=0.5
+    (orthogonal by convention -- neither identical nor anti-parallel).
+
+    Returns None if no metrics overlap (not 0 -- that would be misleading).
+
+    Note: returns a *similarity* value s = 1 - d_angular so that it fits the
+    existing _dim_similarity contract (s=1 means identical, s=0 means maximally
+    distant).  The score property in ComparisonResult converts s -> (1-s) = d.
     """
     shared = [k for k in a.metric_names() if k in b.metrics]
     if not shared:
@@ -277,15 +296,19 @@ def _cosine_similarity(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Opti
     va = [_safe_log(a.metrics[k]["value"]) for k in shared]
     vb = [_safe_log(b.metrics[k]["value"]) for k in shared]
 
-    dot = sum(x * y for x, y in zip(va, vb))
     mag_a = math.sqrt(sum(x * x for x in va))
     mag_b = math.sqrt(sum(x * x for x in vb))
 
+    if mag_a == 0 and mag_b == 0:
+        return 1.0   # Both zero -> identical
     if mag_a == 0 or mag_b == 0:
-        return 1.0 if va == vb else 0.0
+        return 0.5   # One zero -> orthogonal by convention
 
-    # Cosine similarity is in [-1, 1]; scale to [0, 1]
-    return (dot / (mag_a * mag_b) + 1.0) / 2.0
+    cosine = sum(x * y for x, y in zip(va, vb)) / (mag_a * mag_b)
+    # Clamp to [-1, 1] to guard against floating-point drift
+    cosine = max(-1.0, min(1.0, cosine))
+    angular_dist = math.acos(cosine) / math.pi  # in [0, 1]
+    return 1.0 - angular_dist  # return as similarity for _dim_similarity contract
 
 
 def _dim_similarity(
@@ -295,10 +318,27 @@ def _dim_similarity(
     compare_mixed_evidence: bool = False,
 ) -> Optional[float]:
     """
-    Compute per-dimension similarity between two annotated values.
+    Compute per-dimension similarity s_d in [0, 1] between two annotated values.
 
-    Returns None when value types are incompatible (e.g. VERIFIED set vs
-    EMPIRICAL measurement) unless compare_mixed_evidence=True.
+    Returns 1.0 for identical values, 0.0 for maximally distinct.
+    Returns None when value types are incompatible or values cannot be compared.
+
+    The caller (ComparisonResult.score) converts s_d -> (1 - s_d) for distance.
+
+    Operators used (see specs/phase_IV_component_spaces.md):
+      SET / SET_OR_RELATION / RELATION / GRAPH / SEMANTIC
+          s_d = Jaccard(S_a, S_b) = |S_a ∩ S_b| / |S_a ∪ S_b|
+          d_i = 1 - Jaccard  (this is the canonical distance; proved to be a metric)
+      DIRECTED_GRAPH (F-COMPILATION)
+          s_d = 0.5*Jaccard(nodes) + 0.5*Jaccard(edges)
+          d_i = 1 - s_d
+      CATEGORICAL
+          s_d = 1 if equal else 0  (discrete metric)
+      EMPIRICAL
+          s_d = 1 - d_angular  where d_angular = arccos(cosine) / pi
+          d_angular is a metric on the unit sphere (proved)
+
+    embed.py distance() uses the same operators so that D_comparison == D_embedding.
     """
     dim = DIMENSIONS[dim_id]
     va, vb = ann_a.value, ann_b.value
@@ -313,9 +353,9 @@ def _dim_similarity(
         # Mixed mode: treat the structural side as having no metrics
         return None   # Still None — no sensible numeric comparison possible
 
-    # Both EMPIRICAL → cosine similarity on shared metrics
+    # Both EMPIRICAL → angular distance (a proper metric)
     if a_empirical and b_empirical:
-        return _cosine_similarity(va, vb)
+        return _angular_distance(va, vb)
 
     if dim.math_repr == MathRepr.CATEGORICAL:
         return 1.0 if va == vb else 0.0
@@ -376,7 +416,16 @@ def compare(
     Returns
     -------
     ComparisonResult with per-dimension breakdown and aggregate score.
+
+    Raises
+    ------
+    ValueError
+        If any weight is <= 0 (see embed.validate_weights).
     """
+    from .embed import validate_weights as _validate_weights
+    if weights is not None:
+        _validate_weights(weights)
+
     result = ComparisonResult(
         impl_id_a=record_a.impl_id,
         impl_id_b=record_b.impl_id,

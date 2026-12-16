@@ -89,15 +89,15 @@ A pure Euclidean space is insufficient because the 8 dimensions use four
 incompatible mathematical types.  This hypothesis must be proved, not assumed.
 
 Deliverables:
-- [x] `geolang/embed.py` — typed interface stub: `encode_record`, `distance`, `project`, `make_vocabulary`, `validate_weights`, `validate_terms`
+- [x] `geolang/embed.py` — functional: `encode_record`, `distance`, `coverage`, `project`, `make_vocabulary`, `validate_weights`, `validate_terms`
 - [x] `specs/phase_IV_hybrid_geometry.md` — hybrid space specification (draft v0.1)
 - [x] `OrderedVocabulary` replaces `FrozenSet` — reproducible vector coordinates
-- [x] NaN sentinel for UNKNOWN dimensions — distinguishable from known-empty
+- [x] `EvidenceState` mask enum (PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING) — replaces NaN sentinel
 - [x] `validate_weights` — raises `ValueError` for non-positive weights
 - [x] `validate_terms` — raises `ValueError` for unknown terms (not silently zero)
-- [ ] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
-- [ ] `encode_record` with NaN sentinel for UNKNOWN dimensions
-- [ ] `distance` with NaN-masked weighted combination
+- [x] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
+- [x] `encode_record` with `EvidenceState` mask for UNKNOWN/CONFLICTING dimensions
+- [x] `distance` with state-mask weighted combination (Jaccard / angular operators)
 - [ ] Graph edit distance approximation for G_GRAPH (F-CONCURRENCY)
 - [ ] Semantic lattice design for G_SEM (F-CONTROL)
 - [ ] 2-D PCA/UMAP projection of 10-implementation corpus
@@ -117,7 +117,7 @@ Deliverables:
 - [x] `compare.py` `ComparisonResult.coverage` — C value now returned alongside D (score)
 - [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency
 - [ ] Sensitivity analysis for equal vs weighted dimension scoring
-- [ ] `geolang/invariants.py` — property-based tests: triangle inequality over Omega* only, coverage reporting, Defs 10.1 and 11.1
+- [x] `tests/test_invariants.py` — INV-1–INV-14: triangle inequality (Omega*), coverage, cross-validation D_comparison == D_embedding, CONFLICTING mask tests
 - [ ] Counterexample corpus for edge cases
 
 ---
@@ -138,7 +138,7 @@ Deliverables:
 - [x] `compare.py` `ComparisonResult.restrict_to` — coverage uses declared Omega
 - [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum
 - [x] `geolang/taxonomy.py` — `get_vocabulary_for_dimension()`
-- [x] `tests/test_invariants.py` — 27 invariant tests (INV-1 through INV-12)
+- [x] `tests/test_invariants.py` — 33 invariant tests (INV-1 through INV-14; cross-validation + CONFLICTING mask added in v0.7.2)
 - [x] CI: `test_invariants.py` runs alongside `test_v06.py` on every push
 - [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
 - [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
