@@ -6,11 +6,12 @@ This directory contains the formal specification documents for GEO-LANG.
 
 | File | Phase | Status | Description |
 |------|-------|--------|-------------|
-| [`phase_I_missing_data.md`](phase_I_missing_data.md) | I | Draft v0.1 | Formal treatment of UNKNOWN, NOT_APPLICABLE, CONFLICTING, and known-empty features |
-| [`phase_III_identity.md`](phase_III_identity.md) | III | Draft v0.1 | Implementation identity: identical, equivalent, architecturally distinct |
-| [`phase_IV_hybrid_geometry.md`](phase_IV_hybrid_geometry.md) | IV | Draft v0.1 | Hybrid product space hypothesis `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM` |
-| [`phase_IV_component_spaces.md`](phase_IV_component_spaces.md) | IV | Draft v0.1 | Formal domain, encoding, distance function, and properties for each component |
-| [`phase_V_metric_proof.md`](phase_V_metric_proof.md) | V | Draft v0.1 | Proof of M1/M3/M4 (equal-weight, shared domain); pseudo-metric result; NaN-masked triangle inequality open |
+| [`phase_I_missing_data.md`](phase_I_missing_data.md) | I | Draft v0.1 rev2 | Six data states; state-mask encoding; (D,C) pair definitions; Active-domain via mask |
+| [`phase_III_identity.md`](phase_III_identity.md) | III | Draft v0.1 rev2 | Identity/incomparable-pair distinction; non-vacuous value-equivalence |
+| [`phase_IV_hybrid_geometry.md`](phase_IV_hybrid_geometry.md) | IV | Draft v0.1 rev2 | Hybrid space; (D,C) pair; Conjecture 8.3 refuted pointer |
+| [`phase_IV_component_spaces.md`](phase_IV_component_spaces.md) | IV | Draft v0.1 | Formal domain, encoding, distance, and proved properties per component |
+| [`phase_V_metric_proof.md`](phase_V_metric_proof.md) | V | Draft v0.1 rev2 | M1/M3/M4 (shared domain) proved; Conjecture 8.3 REFUTED; (D,C) conclusion |
+| [`phase_V_missing_data_counterexamples.md`](phase_V_missing_data_counterexamples.md) | V | Draft v0.1 | Concrete counterexample; (D,C) pair proposal; state-mask; non-vacuous equivalence; 13 required changes |
 
 ## Dependency order
 

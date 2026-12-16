@@ -65,9 +65,19 @@ A.impl_id = B.impl_id
                       ∧ F(A)(d).level = F(B)(d).level
 ```
 
-Identical records satisfy `dist(A, B) = 0` by construction, since every
-per-dimension distance `d_i(φ_i(A), φ_i(B)) = 0` when values are equal and
-each `d_i` satisfies `d_i(x, x) = 0`.
+**Revised** (see `phase_V_missing_data_counterexamples.md §10`):
+
+Identical records satisfy `D(A, B; Omega) = 0` when `Active(A, B) ≠ ∅`,
+since every per-dimension distance is 0 for equal values.
+
+When all dimensions are UNKNOWN (or NOT_APPLICABLE), `Active(A, B) = ∅`
+and `D(A, B; Omega) = None` — not 0. This is correct: we cannot measure
+distance between two records when neither has any comparable evidence,
+even if they are syntactically identical.
+
+**Rule:** Identity is determined by syntactic equality of values and evidence
+levels, not by distance. Distance is undefined (None) when there is nothing
+to compare.
 
 **Note:** identity requires equal evidence levels, not just equal values.
 A VERIFIED frozenset `{"functional"}` and a DERIVED frozenset `{"functional"}`
@@ -78,23 +88,23 @@ records. This is intentional: upgrading evidence is a meaningful change.
 
 ## 4. Equivalence relation (Def-EQ)
 
-**Definition 4.1 (Value-equivalent records).**  
+**Definition 4.1 (Value-equivalent records).**
+**Revised** (see `phase_V_missing_data_counterexamples.md §11`):
 Two feature records `F(A)` and `F(B)` are *value-equivalent* iff:
 
 ```
-∀ d ∈ DimensionID :
-    (comparable(F(A)(d)) ∧ comparable(F(B)(d)))
-    → F(A)(d).value = F(B)(d).value
+Active(A, B) ≠ ∅
+∧ ∀ d ∈ Active(A, B) : F(A)(d).value = F(B)(d).value
 ```
 
-That is: on every dimension where both records have comparable evidence,
-the values agree. Dimensions where either record is UNKNOWN or NOT_APPLICABLE
-are excluded from the check.
+The non-empty active set requirement prevents vacuous equivalence: two records
+with no comparable dimensions are **incomparable**, not equivalent. Completely
+UNKNOWN records cannot be called value-equivalent regardless of their
+syntactic structure.
 
-**Corollary 4.2.**  
-Value-equivalent records satisfy `dist(A, B) = 0` over their shared
-comparison domain. If their comparison domains differ (one has more UNKNOWN
-dimensions), dist may still be 0 over the intersection.
+**Corollary 4.2.**
+Value-equivalent records satisfy `D(A, B; Omega) = 0` over `Active(A, B)`.
+Coverage `C` reflects what fraction of the declared domain was active.
 
 **Definition 4.3 (Corpus equivalence).**  
 Two distinct `impl_id` values should not appear in the same corpus as

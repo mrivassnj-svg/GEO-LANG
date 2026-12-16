@@ -114,7 +114,7 @@ class ComparisonResult:
     @property
     def score(self) -> Optional[float]:
         """
-        Weighted mean similarity over compared dimensions.
+        Architectural distance D(A, B; Omega) — weighted mean over active dimensions.
 
         When ``weights`` is None (the default) all compared dimensions
         contribute equally -- this is a first-order approximation that
@@ -123,6 +123,10 @@ class ComparisonResult:
         for Phase V.
 
         Returns None when no dimensions are comparable (never 0).
+
+        Note: this value must always be reported alongside ``coverage``.
+        A score of 0.0 with coverage 0.2 is not equivalent to a score of
+        0.0 with coverage 1.0.  See specs/phase_V_missing_data_counterexamples.md.
         """
         c = self.compared_dimensions
         if not c:
@@ -138,14 +142,41 @@ class ComparisonResult:
             d.similarity * self.weights.get(d.dimension_id, 1.0) for d in c
         ) / total_w
 
+    @property
+    def coverage(self) -> float:
+        """
+        Evidence coverage C(A, B; Omega) — fraction of eligible dimensions that
+        were actually comparable.
+
+        C = 1.0  means all 8 dimensions (or all restricted dimensions) had
+                 comparable evidence on both sides.
+        C = 0.0  means no dimensions were comparable (score will be None).
+        C = 0.5  means half the eligible dimensions were active.
+
+        A score must never be presented without its coverage.
+        See specs/phase_V_missing_data_counterexamples.md §4 (Definition 4.2).
+        """
+        eligible = list(DIMENSIONS.keys()) if self.weights is None else list(self.weights.keys())
+        if not eligible:
+            eligible = list(DIMENSIONS.keys())
+        total_w = sum(self.weights.get(d, 1.0) if self.weights else 1.0 for d in eligible)
+        if total_w == 0.0:
+            return 0.0
+        active_w = sum(
+            self.weights.get(d.dimension_id, 1.0) if self.weights else 1.0
+            for d in self.compared_dimensions
+            if d.dimension_id in eligible
+        )
+        return active_w / total_w
+
     def print_report(self) -> None:
         a, b = self.impl_id_a, self.impl_id_b
         score_str = f"{self.score:.4f}" if self.score is not None else "N/A"
         inferred_str = "included" if self.include_inferred else "excluded"
         weight_str = "equal" if self.weights is None else "weighted"
         print(f"=== Comparison: {a}  vs  {b} ===")
-        print(f"    Overall score : {score_str}  (INFERRED {inferred_str}, {weight_str} dims)")
-        print(f"    Compared dims : {len(self.compared_dimensions)}/{len(DIMENSIONS)}")
+        print(f"    Distance (D)  : {score_str}  (INFERRED {inferred_str}, {weight_str} dims)")
+        print(f"    Coverage (C)  : {self.coverage:.3f}  ({len(self.compared_dimensions)}/{len(DIMENSIONS)} dims active)")
         print()
         for dc in self.dimensions:
             w = "" if self.weights is None else f"  w={self.weights.get(dc.dimension_id, 1.0):.2f}"

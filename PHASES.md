@@ -111,12 +111,13 @@ Deliverables:
 **Directory:** `phases/V/`
 
 Deliverables:
-- [x] `specs/phase_V_metric_proof.md` — M1/M3 proved; M2 (pseudo-metric result); M4 proved for equal-weight shared-domain case; NaN-masked triangle inequality open (Conjecture 8.3)
-- [x] `specs/phase_IV_component_spaces.md` — metric properties proved per component (all v0.6 components are metrics)
-- [ ] Formal proof of Conjecture 8.3 (NaN-masked triangle inequality) or counterexample
-- [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency (see phase_V_metric_proof.md §10)
+- [x] `specs/phase_V_metric_proof.md` — M1/M3/M4 (shared domain) proved; pseudo-metric result; Conjecture 8.3 REFUTED
+- [x] `specs/phase_V_missing_data_counterexamples.md` — concrete counterexample; (D,C) pair proposal; state-mask encoding; non-vacuous value-equivalence; identity/incomparable contradiction resolved; 13-item change table
+- [x] `specs/phase_IV_component_spaces.md` — metric properties proved per component
+- [x] `compare.py` `ComparisonResult.coverage` — C value now returned alongside D (score)
+- [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency
 - [ ] Sensitivity analysis for equal vs weighted dimension scoring
-- [ ] `geolang/invariants.py` with property-based tests for all 7 invariants in phase_V_metric_proof.md §10
+- [ ] `geolang/invariants.py` — property-based tests: triangle inequality over Omega* only, coverage reporting, Defs 10.1 and 11.1
 - [ ] Counterexample corpus for edge cases
 
 ---

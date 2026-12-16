@@ -159,48 +159,42 @@ dist(A, C) ≤ dist(A, B) + dist(B, C)
 
 ---
 
-## 8. Triangle inequality — NaN-masked case (open problem)
+## 8. Triangle inequality — NaN-masked case  ⚠️ CONJECTURE REFUTED
 
-**Problem 8.1 (Active domain mismatch).**  
-When `Active(A, C) ≠ Active(A, B) ∩ Active(B, C)`, the equal-weight proof
-above does not apply directly.
+**Conjecture 8.3 — REFUTED.**
+See `specs/phase_V_missing_data_counterexamples.md §2` for the full
+counterexample and analysis. Summary:
 
-**Scenario:** Suppose `Active(A, B) = {d1, d2}`, `Active(B, C) = {d2, d3}`,
-`Active(A, C) = {d1, d3}`. Then `d2` contributes to both `dist(A, B)` and
-`dist(B, C)` but not to `dist(A, C)`. Whether the triangle inequality holds
-depends on the specific values.
+Three implementations A, B, C with three dimensions D1, D2, D3:
 
-**Counterexample attempt 8.2.**  
-Let `d_d(A, B) = 0`, `d_d(B, C) = 0` for `d ∈ {d1, d2, d3}`.
-Then `dist(A, B) = 0`, `dist(B, C) = 0`, `dist(A, C) = 0 ≤ 0 + 0`. ✓
-
-Let `d1(A, B) = 0.9`, `d2(A, B) = 0.1`, `d2(B, C) = 0.1`, `d3(B, C) = 0.9`,
-`d1(A, C) = 0.9`, `d3(A, C) = 0.9`.
+| Dimension | A | B | C |
+|-----------|---|---|---|
+| D1 | Known: X | UNKNOWN | Known: Y |
+| D2 | Known: X | Known: X | Known: X |
+| D3 | Known: X | UNKNOWN | Known: Y |
 
 ```
-dist(A, B) = (0.9 + 0.1) / 2 = 0.5
-dist(B, C) = (0.1 + 0.9) / 2 = 0.5
-dist(A, C) = (0.9 + 0.9) / 2 = 0.9
+Active(A,B) = {D2}  =>  D(A,B) = 0
+Active(B,C) = {D2}  =>  D(B,C) = 0
+Active(A,C) = {D1,D2,D3}  =>  D(A,C) = 2/3
+
+Triangle inequality: 2/3 <= 0 + 0  VIOLATED
 ```
 
-Triangle: `0.9 ≤ 0.5 + 0.5 = 1.0` ✓
+The NaN-masked weighted mean is **not a pseudo-metric** over the full set
+of partially-observed records. B acts as a "phantom intermediary": it appears
+equidistant from both A and C solely because it cannot be shown to be far
+from either.
 
-**Current status:** No counterexample has been found.  
-The triangle inequality appears to hold empirically on the pilot corpus.  
-A formal proof for the general case (arbitrary domain mismatch with arbitrary
-weights) remains **open**.
+**Revised position (see `phase_V_missing_data_counterexamples.md §4–5`):**
+The triangle inequality holds only over a *fixed shared domain*
+`Omega*(A,B,C) = Active(A,B) ∩ Active(B,C) ∩ Active(A,C)`.
+The correct output of a comparison is a **(D, C) pair**:
+- `D(A,B; Omega)` — architectural distance over the declared domain
+- `C(A,B; Omega)` — evidence coverage (fraction of domain that was active)
 
-**Conjecture 8.3.**  
-The NaN-masked weighted mean distance satisfies the triangle inequality whenever
-each component distance is a metric and all weights are positive.
-
-**Proof sketch (incomplete).**  
-The key insight needed: the NaN-masked mean is equivalent to computing the mean
-over a randomly sampled subset of dimensions. If the component distances satisfy
-the triangle inequality pairwise, and the sampling is consistent (B uses the same
-subset for the A–B and B–C terms), the inequality transfers. When the subsets
-differ across the three pairs, an additional boundedness argument is needed.
-Formalising this is a Phase V deliverable.
+A distance of 0 with coverage 0.2 is not equivalent to a distance of 0
+with coverage 1.0. Both values must be reported.
 
 ---
 
@@ -209,16 +203,19 @@ Formalising this is a Phase V deliverable.
 | Axiom | Status | Note |
 |-------|--------|------|
 | M1. Non-negativity | ✅ Proved (§3) | Requires `w_d > 0` — enforced by `validate_weights` |
-| M2. Forward: `x=y ⟹ d=0` | ✅ Proved (§5) | For identical records |
-| M2. Converse: `d=0 ⟹ x=y` | ❌ Does not hold in general | GEO-LANG achieves a pseudo-metric (§6) |
+| M2. Forward: `x=y ⟹ d=0` | ✅ Proved (§5) | For identical records with Active != ∅ |
+| M2. For identical with Active = ∅ | dist = None, not 0 | Correct per Def 10.1 of counterexamples.md |
+| M2. Converse: `d=0 ⟹ x=y` | ❌ Does not hold | GEO-LANG is a pseudo-metric (§6) |
 | M3. Symmetry | ✅ Proved (§4) | Requires symmetric component distances |
-| M4. Triangle (equal-weight, shared domain) | ✅ Proved (§7) | Requires each `d_i` to be a metric |
-| M4. Triangle (NaN-masked, mismatched domains) | 🔵 Open (§8, Conjecture 8.3) | No counterexample found; formal proof needed |
+| M4. Triangle (fixed shared domain Omega*) | ✅ Proved (§7, counterexamples.md §5) | |
+| M4. Triangle (NaN-masked, mismatched domains) | ❌ REFUTED (§8, counterexamples.md §2) | Conjecture 8.3 false |
 
-**Conclusion:** The GEO-LANG hybrid distance is a **pseudo-metric** in the
-sense that M1, M3, and M4 (under shared domain) hold, and `d(x,x) = 0`.
-It is not a full metric because `d(x,y) = 0` does not imply `x = y`.
-The NaN-masked triangle inequality is conjectured but not yet proved.
+**Conclusion:** The GEO-LANG hybrid distance `D(A,B; Omega)` is a
+**pseudo-metric over a fixed comparison domain Omega**.
+It is **not** a pseudo-metric over the full set of partially-observed records
+when active domains differ across pairs.
+The correct output of `compare()` is a **(D, C) pair** where C is the
+evidence coverage. See `specs/phase_V_missing_data_counterexamples.md`.
 
 ---
 
@@ -241,12 +238,12 @@ Beyond the metric axioms, GEO-LANG requires these additional invariants
 
 ## 11. Next steps
 
-1. **Formalise Conjecture 8.3** — either prove the triangle inequality for the
-   NaN-masked weighted case, or construct a counterexample.
-2. **Implement `geolang/invariants.py`** — property-based tests for the
-   testable invariants above, using hypothesis or a hand-crafted corpus.
-3. **Validate the partial order for G_SEM** — the lattice proposed in
-   `phase_IV_component_spaces.md §9.2` requires expert review before it can
-   be used in a proof.
-4. **Calibrate the threshold `δ`** (Definition 5.1 of `phase_III_identity.md`)
-   using Phase VII experimental validation results.
+1. **Conjecture 8.3 is refuted** — do not pursue this proof. The resolution
+   is to adopt the (D, C) pair output defined in `phase_V_missing_data_counterexamples.md §4`.
+2. **Replace state mask with explicit enum** — `encode_record` returns
+   `(FeatureVector, StateMask)`. NaN sentinels eliminated. See counterexamples.md §7.
+3. **Add `coverage` to `ComparisonResult`** — `compare()` returns both D and C.
+4. **Implement `geolang/invariants.py`** — property-based tests including:
+   triangle inequality over Omega* only; coverage reporting; Def 10.1 and 11.1.
+5. **Validate G_SEM partial order** — requires expert review (Phase VII).
+6. **Calibrate threshold `delta`** (phase_III_identity.md Def 5.1) using Phase VII results.

@@ -13,13 +13,13 @@ is not useful for real language corpora. Evidence is always partial:
 implementations are under-documented, sources disagree, or a feature genuinely
 does not apply. Any metric that ignores this produces false precision.
 
-GEO-LANG therefore distinguishes **five distinct data states** for every
+GEO-LANG therefore distinguishes **six distinct data states** for every
 feature value. These states are not interchangeable. Conflating them produces
 measurement errors that propagate silently through downstream comparisons.
 
 ---
 
-## 2. The five data states
+## 2. The six data states
 
 | State | `EvidenceLevel` | Stored value | Comparable by default |
 |-------|----------------|-------------|----------------------|
@@ -126,64 +126,89 @@ The aggregate score is computed only over dimensions in the comparison domain.
 
 ## 4. Encoding rules for the geometric embedding
 
-These rules apply to `encode_record` in `embed.py` (Phase IV implementation):
+These rules apply to `encode_record` in `embed.py` (Phase IV implementation).
 
-| State | Encoding | Rationale |
-|-------|----------|-----------|
-| Comparable (VERIFIED, DERIVED, EMPIRICAL) | Appropriate per-dimension encoding (§ component spaces) | Standard |
-| INFERRED (default excluded) | NaN sub-vector | Treat as UNKNOWN by default |
-| INFERRED (include_inferred=True) | Appropriate per-dimension encoding | Caller accepts epistemic risk |
-| UNKNOWN | NaN sub-vector | No information; must not pollute distance |
-| NOT_APPLICABLE | Dedicated sentinel sub-vector distinct from NaN | Different semantics from UNKNOWN |
-| CONFLICTING | NaN sub-vector | No resolved value to encode |
-| Known empty (VERIFIED ∅) | Zero sub-vector | Substantive claim: nothing present |
+**Revised rule (see `specs/phase_V_missing_data_counterexamples.md §7`):**
+Evidence state must be tracked through an explicit *state mask*, not numeric
+sentinel values. `encode_record` returns a `(FeatureVector, StateMask)` pair.
+The `StateMask` is an enum-valued parallel structure — not a float — so that
+`Active(A, B)` is determined entirely by the mask, never by the numeric value.
 
-**Critical rule:** NaN ≠ zero in the encoding.  
-Any distance function that treats NaN as zero conflates "no evidence" with
-"nothing present" — the fundamental error this model is designed to prevent.
+```
+phi(I)   : DimensionID -> FeatureVector   (numeric encoding, zeros everywhere)
+mask(I)  : DimensionID -> EvidenceState   (PRESENT | UNKNOWN | NOT_APPLICABLE)
 
-**NOT_APPLICABLE vs UNKNOWN in encoding:**  
-Both are non-comparable, but they have different downstream meanings.
-Using a distinct sentinel (e.g. a sub-vector of −1 or a separate boolean mask)
-preserves the distinction for future analyses. The exact representation is a
-Phase IV implementation decision; this document requires only that the two
-states produce different encodings.
+Active(A, B) := { d : mask(A)[d] = PRESENT and mask(B)[d] = PRESENT }
+```
+
+| State | phi(I)[d] | mask(I)[d] | Enters Active(A,B)? |
+|-------|-----------|-----------|---------------------|
+| VERIFIED / DERIVED / EMPIRICAL (non-empty) | Appropriate encoding | PRESENT | Yes |
+| VERIFIED known-empty | Zero sub-vector | PRESENT | Yes |
+| INFERRED (default excluded) | Zero sub-vector | UNKNOWN | No |
+| INFERRED (include_inferred=True) | Appropriate encoding | PRESENT | Yes |
+| UNKNOWN | Zero sub-vector | UNKNOWN | No |
+| NOT_APPLICABLE | Zero sub-vector | NOT_APPLICABLE | No |
+| CONFLICTING | Zero sub-vector | UNKNOWN | No |
+
+**Critical invariant:** `Active(A, B)` is determined by the mask only.
+No numeric value in `phi(I)` distinguishes PRESENT from UNKNOWN.
+A known-empty feature (zero vector, PRESENT) is distinguishable from
+UNKNOWN (zero vector, UNKNOWN) because the mask differs, not the vector.
 
 ---
 
-## 5. Distance over partial evidence
+## 5. Distance over partial evidence — revised definitions
 
-**Definition 5.1 (NaN-masked distance).**  
-Let `φ(I)` be the encoding of implementation `I`. Define the *active
-sub-space* for a pair (A, B) as:
+**Revised definitions (see `specs/phase_V_missing_data_counterexamples.md §4–5`):**
+The NaN-masked single distance is not a pseudo-metric when active domains
+differ across pairs (counterexample in `phase_V_missing_data_counterexamples.md §2`).
+The correct output is a **(D, C) pair**.
 
-```
-Active(A, B) := { d : encoding of d in φ(A) is non-NaN
-                        ∧ encoding of d in φ(B) is non-NaN }
-```
-
-The GEO-LANG distance is defined only over `Active(A, B)`:
+**Definition 5.1 (State-mask active domain).**
+Using the `(phi, mask)` pair from §4:
 
 ```
-dist(A, B) := d_hybrid( φ(A)|_Active , φ(B)|_Active )
+Active(A, B) := { d : mask(A)[d] = PRESENT and mask(B)[d] = PRESENT }
 ```
 
-where `|_Active` denotes restriction to the active sub-space.
+**Definition 5.2 (Architectural distance D).**
+Given a declared comparison domain Omega:
 
-**Definition 5.2 (Incomparable pair).**  
-If `Active(A, B) = ∅` then `dist(A, B) := None`.  
-`None` is not `0`. Zero would assert total dissimilarity; `None` asserts
-insufficient evidence to measure similarity at all.
+```
+D(A, B; Omega) = sum_{d in Active(A,B) ∩ Omega} w_d * d_i(A_d, B_d)
+                 ─────────────────────────────────────────────────────
+                           sum_{d in Active(A,B) ∩ Omega} w_d
+```
 
-**Theorem 5.3 (NaN-masking preserves symmetry).**  
-`Active(A, B) = Active(B, A)` by definition, so `dist(A, B) = dist(B, A)`
-whenever the underlying component distances are symmetric.  ∎
+`D(A, B; Omega) = None` when `Active(A, B) ∩ Omega = ∅`.
 
-**Open question (Phase V):**  
-Does NaN-masking preserve the triangle inequality? Specifically: if
-`Active(A, C) ⊂ Active(A, B) ∩ Active(B, C)`, can the standard proof be
-adapted? This requires careful analysis when A and C share fewer known
-dimensions than A–B or B–C.
+**Definition 5.3 (Evidence coverage C).**
+
+```
+C(A, B; Omega) = sum_{d in Active(A,B) ∩ Omega} w_d
+                 ─────────────────────────────────────
+                           sum_{d in Omega} w_d
+```
+
+`C(A, B; Omega) ∈ [0, 1]`. `C = 1` means the full domain was active.
+
+**Definition 5.4 (Comparison result).**
+Every `compare(A, B)` returns `(D, C)`. A result with `D = 0, C = 0.2`
+is not equivalent to `D = 0, C = 1.0`.
+
+**Theorem 5.5 (Symmetry).**
+`Active(A, B) = Active(B, A)` by definition (mask comparison is symmetric),
+so `D(A, B; Omega) = D(B, A; Omega)` and `C(A, B; Omega) = C(B, A; Omega)`. ∎
+
+**Theorem 5.6 (Triangle inequality — fixed domain).**
+When `Active(A, B) = Active(B, C) = Active(A, C) = Omega` (shared full domain),
+`D(A, C; Omega) ≤ D(A, B; Omega) + D(B, C; Omega)`. Proved in
+`phase_V_metric_proof.md §7` and `phase_V_missing_data_counterexamples.md §5`. ∎
+
+**Non-theorem.**
+The triangle inequality does **not** hold in general when active domains
+differ. See counterexample in `phase_V_missing_data_counterexamples.md §2`.
 
 ---
 

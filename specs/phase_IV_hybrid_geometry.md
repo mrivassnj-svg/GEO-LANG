@@ -74,26 +74,30 @@ Each component function uses the OrderedVocabulary for its dimension to
 produce a fixed-length vector.  UNKNOWN evidence produces NaN, not zero,
 in every component.
 
-### 2.3 Distance function d
+### 2.3 Distance and coverage — (D, C) pair
 
-The distance between two encoded implementations is a **weighted combination
-of per-component distances**:
+**Revised** (see `phase_V_missing_data_counterexamples.md §2–4`):
+A single NaN-masked distance is not a pseudo-metric when active domains differ
+across pairs. The comparison output is a **(D, C) pair**:
 
 ```
-d(phi(A), phi(B)) = sum_i [ w_i * d_i(phi_i(A), phi_i(B)) ]  /  sum_i [ w_i ]
+D(A, B; Omega) = architectural distance over declared domain Omega
+C(A, B; Omega) = evidence coverage (fraction of Omega that was active)
 ```
 
-where the sum runs only over components where both A and B have non-NaN
-(i.e. VERIFIED, DERIVED, or EMPIRICAL) evidence.
+A result with `D = 0, C = 0.2` is not equivalent to `D = 0, C = 1.0`.
 
-Per-component distances:
+The triangle inequality holds only over a fixed metric-valid domain
+`Omega*(A,B,C) = Active(A,B) ∩ Active(B,C) ∩ Active(A,C)`.
+
+Per-component distances (unchanged):
 
 | Component | d_i | Properties |
 |-----------|-----|-----------|
-| G_SET | 1 - Jaccard | Pseudo-metric (equals 0 iff equal) |
+| G_SET | 1 - Jaccard | Metric |
 | G_CAT | Discrete (0/1) | Metric |
-| G_REL | 1 - Jaccard on pairs | Pseudo-metric |
-| G_DGRAPH | 1 - (0.5 * Jaccard_nodes + 0.5 * Jaccard_edges) | Pseudo-metric (v0.6 approximation) |
+| G_REL | 1 - Jaccard on pairs | Metric |
+| G_DGRAPH | 1 - (0.5 * Jaccard_nodes + 0.5 * Jaccard_edges) | Metric |
 | G_GRAPH | Graph edit distance (normalised) | Metric (NP-hard exact; approx planned) |
 | G_SEM | Lattice distance | Metric if lattice is well-defined |
 
