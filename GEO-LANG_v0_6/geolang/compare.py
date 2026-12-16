@@ -1,5 +1,5 @@
 """
-compare.py — Scoped pairwise comparison for GEO-LANG v0.6.
+compare.py -- Scoped pairwise comparison for GEO-LANG v0.6.
 
 Design rules
 ------------
@@ -10,20 +10,49 @@ Design rules
 4. The result carries both a numeric score and a per-dimension breakdown
    so that the user can inspect exactly what was matched or not.
 
-Similarity score (Jaccard-like)
---------------------------------
-For each comparable dimension, the per-dimension similarity is computed
-according to the dimension's MathRepr:
+Similarity operators (v0.6)
+----------------------------
+Each dimension's MathRepr governs the operator used:
 
-  SET / SET_OR_RELATION  → Jaccard index   |A ∩ B| / |A ∪ B|
-  CATEGORICAL            → 1 if equal else 0
-  DIRECTED_GRAPH / GRAPH → Jaccard on node sets  (stage names)
-  RELATION               → Jaccard on element sets
-  SEMANTIC               → Jaccard on element sets
+  SET / SET_OR_RELATION
+      Jaccard index: |A n B| / |A u B| over canonical term sets.
 
-The final score is the mean of per-dimension similarities over the
-intersection of comparable dimensions.  When the intersection is empty the
-score is None (not 0 — that would be a false claim of total dissimilarity).
+  CATEGORICAL (F-EXECUTION)
+      Exact match: 1.0 if equal, 0.0 otherwise.
+
+  DIRECTED_GRAPH (F-COMPILATION)
+      0.5 x Jaccard(nodes) + 0.5 x Jaccard(edges).
+      Captures both pipeline vocabulary and topology.
+
+  GRAPH (F-CONCURRENCY) -- v0.6 approximation
+      Jaccard on element sets (flat).
+      NOTE: F-CONCURRENCY is declared as Graph but corpus values are stored
+      as flat sets of concurrency primitives, not as (nodes, edges) structures.
+      A proper graph-edit or subgraph-isomorphism operator is planned for v0.7.
+
+  RELATION (F-INTEROP, F-TYPING, F-MEMORY)
+      Jaccard on element sets.
+      NOTE: F-TYPING and F-MEMORY are declared as Set/Relation or Relation but
+      stored as flat sets.  Relational operators (Jaccard on pairs) are planned
+      for v0.7 when corpus entries carry explicit relation structure.
+
+  SEMANTIC (F-CONTROL) -- v0.6 approximation
+      Jaccard on element sets (flat).
+      NOTE: F-CONTROL is declared as SemanticStructure but corpus values are
+      flat sets of control-mechanism names.  A structural semantic operator
+      (lattice-based or graph-reachability-based) is planned for v0.7.
+
+  EMPIRICAL measurements
+      Log-normalised cosine similarity over shared metric names.
+
+Aggregate score
+---------------
+The final score is the equal-weight mean over all compared dimensions.
+Equal weighting is a first-order approximation: it assumes all 8 dimensions
+contribute equally to architectural similarity.  This assumption requires
+experimental justification (Phase V sensitivity analysis).
+When the intersection of comparable dimensions is empty the score is None
+(not 0 -- that would be a false claim of total dissimilarity).
 """
 
 from __future__ import annotations
@@ -72,6 +101,7 @@ class ComparisonResult:
     impl_id_b: str
     include_inferred: bool
     dimensions: List[DimensionComparison] = field(default_factory=list)
+    weights: Optional[Dict[str, float]] = None  # None -> equal weighting
 
     @property
     def compared_dimensions(self) -> List[DimensionComparison]:
@@ -83,22 +113,43 @@ class ComparisonResult:
 
     @property
     def score(self) -> Optional[float]:
-        """Mean similarity over compared dimensions; None if none comparable."""
+        """
+        Weighted mean similarity over compared dimensions.
+
+        When ``weights`` is None (the default) all compared dimensions
+        contribute equally -- this is a first-order approximation that
+        assumes uniform architectural importance across dimensions.
+        Sensitivity analysis and principled weight assignment are planned
+        for Phase V.
+
+        Returns None when no dimensions are comparable (never 0).
+        """
         c = self.compared_dimensions
         if not c:
             return None
-        return sum(d.similarity for d in c) / len(c)
+        if self.weights is None:
+            # Equal-weight mean (v0.6 default)
+            return sum(d.similarity for d in c) / len(c)
+        # Weighted mean: missing weights default to 1.0
+        total_w = sum(self.weights.get(d.dimension_id, 1.0) for d in c)
+        if total_w == 0.0:
+            return None
+        return sum(
+            d.similarity * self.weights.get(d.dimension_id, 1.0) for d in c
+        ) / total_w
 
     def print_report(self) -> None:
         a, b = self.impl_id_a, self.impl_id_b
         score_str = f"{self.score:.4f}" if self.score is not None else "N/A"
         inferred_str = "included" if self.include_inferred else "excluded"
+        weight_str = "equal" if self.weights is None else "weighted"
         print(f"=== Comparison: {a}  vs  {b} ===")
-        print(f"    Overall score : {score_str}  (INFERRED {inferred_str})")
+        print(f"    Overall score : {score_str}  (INFERRED {inferred_str}, {weight_str} dims)")
         print(f"    Compared dims : {len(self.compared_dimensions)}/{len(DIMENSIONS)}")
         print()
         for dc in self.dimensions:
-            print(dc)
+            w = "" if self.weights is None else f"  w={self.weights.get(dc.dimension_id, 1.0):.2f}"
+            print(str(dc) + w)
         print()
 
 
@@ -211,7 +262,12 @@ def _dim_similarity(
         # Fallback for legacy flat lists (before migration)
         return _jaccard_sets(va, vb)
 
-    # All other set/relation dimensions: Jaccard on element sets.
+    # F-CONCURRENCY (Graph), F-CONTROL (Semantic), F-TYPING (Set/Relation),
+    # F-MEMORY (Set/Relation), F-INTEROP (Relation): all use Jaccard on flat
+    # element sets in v0.6.  This is an approximation -- corpus values for
+    # these dimensions are stored as frozensets of canonical term strings,
+    # not as explicit graph or relation structures.  Richer operators are
+    # planned for v0.7.
     return _jaccard_sets(va, vb)
 
 
@@ -225,6 +281,7 @@ def compare(
     include_inferred: bool = False,
     compare_mixed_evidence: bool = False,
     restrict_to: Optional[List[str]] = None,
+    weights: Optional[Dict[str, float]] = None,
 ) -> ComparisonResult:
     """
     Compare two FeatureRecords across all (or a subset of) dimensions.
@@ -235,14 +292,21 @@ def compare(
         The two implementations to compare.
     include_inferred:
         If True, INFERRED values are treated as comparable.
-        Default is False — INFERRED is excluded.
+        Default is False -- INFERRED is excluded.
     compare_mixed_evidence:
         If True, allows comparison between a VERIFIED set-value and an
-        EMPIRICAL measurement on the same dimension.  Default is False —
+        EMPIRICAL measurement on the same dimension.  Default is False --
         mixed evidence types are epistemically incompatible and are skipped.
     restrict_to:
         Optional list of dimension IDs to restrict the comparison.
         If None, all eight dimensions are considered.
+    weights:
+        Optional dict mapping dimension ID -> float weight for the aggregate
+        score.  Dimensions absent from the dict default to weight 1.0.
+        When None (default) all dimensions are weighted equally.
+        Note: equal weighting is a first-order approximation -- see the
+        module docstring and Phase V (phases/V/README.md) for the planned
+        sensitivity analysis.
 
     Returns
     -------
@@ -252,6 +316,7 @@ def compare(
         impl_id_a=record_a.impl_id,
         impl_id_b=record_b.impl_id,
         include_inferred=include_inferred,
+        weights=weights,
     )
 
     dim_ids = restrict_to if restrict_to is not None else list(DIMENSIONS.keys())
@@ -333,8 +398,17 @@ def compare_all_pairs(
     records,
     include_inferred: bool = False,
     compare_mixed_evidence: bool = False,
+    weights: Optional[Dict[str, float]] = None,
 ) -> List[ComparisonResult]:
-    """Return ComparisonResult for every unique pair in an iterable of records."""
+    """
+    Return ComparisonResult for every unique pair in an iterable of records.
+
+    Parameters
+    ----------
+    weights:
+        Optional dimension weights forwarded to each ``compare()`` call.
+        See ``compare()`` for details.  When None, equal weighting is used.
+    """
     recs = list(records)
     results: List[ComparisonResult] = []
     for i in range(len(recs)):
@@ -343,5 +417,6 @@ def compare_all_pairs(
                 recs[i], recs[j],
                 include_inferred=include_inferred,
                 compare_mixed_evidence=compare_mixed_evidence,
+                weights=weights,
             ))
     return results

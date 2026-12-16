@@ -6,6 +6,11 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
+> **Current state (v0.6):** The implementation calculates feature similarity
+> using Jaccard and cosine operators over an 8-dimension ontology.
+> A formal geometric embedding function (`φ : I → G`), a proven distance
+> metric, and geometric transformations are planned for v0.7 (Phase IV).
+
 ---
 
 ## Research Phases
@@ -66,7 +71,7 @@ GEO-LANG/
 
 ---
 
-## Pilot Corpus (v0.6)
+## Corpus (v0.6 — 10 implementations)
 
 | Implementation | Primary research focus |
 |----------------|------------------------|
@@ -74,21 +79,35 @@ GEO-LANG/
 | CPython        | Bytecode and virtual-machine execution |
 | GHC            | Functional compilation and type systems |
 | SWI-Prolog     | Logic execution, unification, and search |
+| LuaJIT         | Trace JIT and embeddable scripting |
+| Coq            | Proof assistant and dependent types |
+| OCaml          | Functional + multi-core parallelism |
+| Rust (rustc)   | Ownership model and zero-cost abstractions |
+| Java HotSpot   | Tiered AOT/JIT and managed runtime |
+| Erlang/OTP     | Actor model and fault-tolerant concurrency |
 
-Pilot pairwise similarity scores (8 dimensions, VERIFIED evidence only):
+Selected pairwise similarity scores (8 dimensions, VERIFIED evidence only,
+equal-weight mean — see Issue 4 notes in [PHASES.md](PHASES.md)):
 
 | Pair | Score |
 |------|-------|
-| gcc / ghc | 0.172 |
-| gcc / cpython | 0.093 |
-| cpython / ghc | 0.040 |
-| cpython / swi_prolog | 0.029 |
-| gcc / swi_prolog | 0.000 |
-| ghc / swi_prolog | 0.000 |
-| **Average** | **0.056** |
+| gcc / rustc | 0.443 |
+| rustc / hotspot | 0.443 |
+| ocaml / rustc | 0.442 |
+| gcc / cpython | 0.140 |
+| gcc / ghc | 0.113 |
+| cpython / ghc | 0.103 |
+| cpython / swi_prolog | 0.098 |
+| swi_prolog / erlang_otp | 0.139 |
+| gcc / swi_prolog | 0.046 |
+| ghc / swi_prolog | 0.046 |
+| **Average (45 pairs)** | **0.196** |
 
-The low average confirms the ontology preserves — rather than erases —
-architectural differences.
+Higher scores among the new implementations reflect genuine shared
+architectural properties (e.g. gcc/rustc both AOT-compile to native ELF,
+share C ABI and similar pipeline stages).  The ontology continues to preserve
+rather than erase differences — swi_prolog/gcc scores 0.046 despite both
+appearing in the same corpus.
 
 ---
 
@@ -110,8 +129,8 @@ architectural differences.
 | Version | Notes |
 |---------|-------|
 | v0.5 | Initial prototype — basic feature records, no evidence system |
-| v0.6 | Evidence system, corpus validation, Jaccard/graph similarity, 37 tests |
-| v0.7 | Planned — richer F-EXECUTION sub-taxonomy, label normalisation |
+| v0.6 | Evidence system, 10-implementation corpus, Jaccard/graph similarity, 174 tests |
+| v0.7 | Planned — formal geometric embedding `φ`, dimension-specific operators, weighted scoring |
 
 ---
 

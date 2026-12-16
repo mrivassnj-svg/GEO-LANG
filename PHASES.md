@@ -5,6 +5,21 @@ Update it in the same commit that closes a phase deliverable.
 
 ---
 
+## Open issues tracked here
+
+| # | Issue | Priority | Phase |
+|---|-------|----------|-------|
+| 1 | Documentation lag (corpus count, test count) | High | — |
+| 2 | No geometric embedding function defined | Critical | IV |
+| 3 | F-CONCURRENCY / F-CONTROL use flat-set approximation | High | IV/V |
+| 4 | Equal dimension weighting is unjustified | High | V |
+| 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — |
+
+Issues 1, 3, 4, 5 addressed in v0.6 patch.
+Issue 2 addressed by `embed.py` interface stub; full implementation deferred to v0.7.
+
+---
+
 ## Overview
 
 | Phase | Objective | Status | Lead deliverable |
@@ -12,7 +27,7 @@ Update it in the same commit that closes a phase deliverable.
 | I | Formal mathematical foundation | 🔵 In progress | `specs/phase_I_foundation.tex` |
 | II | Universal computational feature ontology | 🔵 In progress | `taxonomy.py` + ontology doc |
 | III | Implementation identity specification | 🔵 In progress | JSON Schema for `FeatureRecord` |
-| IV | Geometric encoding and transformations | 🟡 Planned | `geolang/embed.py` |
+| IV | Geometric encoding and transformations | 🔵 In progress | `geolang/embed.py` (interface stub) |
 | V | Classification invariants and proofs | 🟡 Planned | `geolang/invariants.py` |
 | VI | Reference implementation | 🟢 Active (v0.6) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
@@ -62,14 +77,15 @@ Deliverables:
 
 ## Phase IV — Geometric Encoding and Transformations
 
-**Status:** 🟡 Planned  
+**Status:** 🔵 In progress
 **Directory:** `phases/IV/`
 
 Deliverables:
-- [ ] Formal definition of `φ : I → 𝔽`
-- [ ] `geolang/embed.py` — numerical encoding
-- [ ] 2-D PCA/UMAP projection of pilot corpus
-- [ ] Distance metric comparison
+- [ ] Formal definition of `φ : I → G`
+- [x] `geolang/embed.py` — typed interface stub with `encode_record`, `distance`, `project`
+- [ ] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
+- [ ] 2-D PCA/UMAP projection of 10-implementation corpus
+- [ ] Distance metric comparison (L2, cosine, graph-edit)
 
 ---
 
@@ -87,16 +103,18 @@ Deliverables:
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.6)  
+**Status:** 🟢 Active (v0.6)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:
 - [x] Evidence system (7 levels)
 - [x] 8 dimensions, closed taxonomies
-- [x] Pairwise Jaccard + graph similarity
+- [x] Pairwise Jaccard + graph similarity (with explicit approximation notes)
 - [x] Corpus validation and evidence audit
-- [x] 37 automated tests
-- [ ] `geolang/embed.py` (Phase IV)
+- [x] 174 automated tests (10 implementations)
+- [x] `geolang/embed.py` — Phase IV interface stub
+- [x] Optional dimension weights in `compare()` and `compare_all_pairs()`
+- [ ] `geolang/embed.py` — numerical implementation (Phase IV)
 - [ ] `geolang/invariants.py` (Phase V)
 
 ---

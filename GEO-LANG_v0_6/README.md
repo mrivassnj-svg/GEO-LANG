@@ -2,6 +2,10 @@
 
 **Geometric Extensible Ontology for Language ANalysis — version 0.6**
 
+> **Scope note:** v0.6 computes feature similarity via Jaccard and cosine
+> operators.  A formal geometric embedding (`φ : I → G`), proven distance
+> metric, and geometric transformations are deferred to v0.7 (Phase IV).
+
 ---
 
 ## Overview
@@ -14,7 +18,7 @@ misleading similarity claims from unverified assumptions.
 
 ---
 
-## Pilot corpus
+## Corpus (10 implementations)
 
 | Implementation | Primary research focus |
 |---|---|
@@ -22,6 +26,12 @@ misleading similarity claims from unverified assumptions.
 | CPython | Bytecode and virtual-machine execution |
 | GHC | Functional compilation and type systems |
 | SWI-Prolog | Logic execution, unification, and search |
+| LuaJIT | Trace JIT and embeddable scripting |
+| Coq | Proof assistant and dependent types |
+| OCaml | Functional + multi-core parallelism |
+| Rust (rustc) | Ownership model and zero-cost abstractions |
+| Java HotSpot | Tiered AOT/JIT and managed runtime |
+| Erlang/OTP | Actor model and fault-tolerant concurrency |
 
 ---
 
@@ -77,7 +87,7 @@ GEO-LANG_v0_6/
 │   ├── export.py                  # Deterministic JSON export
 │   └── demo.py                    # End-to-end demonstration
 └── tests/
-    └── test_v06.py                # 37 automated tests
+    └── test_v06.py                # 174 automated tests
 ```
 
 ---
@@ -115,7 +125,7 @@ for summary in summarise_corpus(corpus):
 result = compare(corpus["gcc"], corpus["cpython"])
 result.print_report()
 
-# All six pairs
+# All 45 pairs (10 implementations)
 all_results = compare_all_pairs(corpus)
 
 # Export
@@ -129,54 +139,70 @@ export_comparisons(all_results, "out/comparisons.json")
 
 For each comparable dimension pair the per-dimension similarity is:
 
-- **SET / SET_OR_RELATION / RELATION / DIRECTED_GRAPH / GRAPH / SEMANTIC**  
+- **SET / SET_OR_RELATION / RELATION / GRAPH / SEMANTIC**
   Jaccard index: `|A ∩ B| / |A ∪ B|`
+  *(F-CONCURRENCY and F-CONTROL use this approximation; their declared
+  Graph/SemanticStructure types warrant richer operators — planned for v0.7)*
 
-- **CATEGORICAL**  
+- **DIRECTED_GRAPH (F-COMPILATION)**
+  `0.5 × Jaccard(nodes) + 0.5 × Jaccard(edges)` — node vocabulary and
+  edge structure weighted equally
+
+- **CATEGORICAL (F-EXECUTION)**
   Exact match: `1.0` if equal, `0.0` otherwise
 
-The aggregate score is the **mean** over all compared dimensions.  When no
-dimensions are comparable the score is `None` — the framework never substitutes
-`0` for missing data.
+- **EMPIRICAL measurements**
+  Log-normalised cosine similarity over shared metric names
+
+The aggregate score is the **equal-weight mean** over all compared dimensions.
+Equal weighting is a first-order approximation; sensitivity analysis and
+dimension-weight justification are planned for v0.7 (Phase IV/V).
+When no dimensions are comparable the score is `None` — the framework never
+substitutes `0` for missing data.
 
 ---
 
-## Research objective (v0.6 pilot)
+## Research objective (v0.6)
 
-> Can four materially different programming language implementations be
+> Can ten materially different programming language implementations be
 > represented using one extensible mathematical ontology without erasing their
 > architectural differences?
 
-The pilot corpus answer (all dimensions VERIFIED, INFERRED excluded):
+Selected scores (all dimensions VERIFIED, INFERRED excluded, equal-weight mean):
 
 | Pair | Score |
 |---|---|
-| gcc / ghc | 0.172 |
-| gcc / cpython | 0.093 |
-| cpython / ghc | 0.040 |
-| cpython / swi_prolog | 0.029 |
-| gcc / swi_prolog | 0.000 |
-| ghc / swi_prolog | 0.000 |
-| **Average** | **0.056** |
+| gcc / rustc | 0.443 |
+| rustc / hotspot | 0.443 |
+| ocaml / rustc | 0.442 |
+| gcc / cpython | 0.140 |
+| gcc / ghc | 0.113 |
+| cpython / ghc | 0.103 |
+| cpython / swi_prolog | 0.098 |
+| swi_prolog / erlang_otp | 0.139 |
+| gcc / swi_prolog | 0.046 |
+| ghc / swi_prolog | 0.046 |
+| **Average (45 pairs)** | **0.196** |
 
-The low average similarity and the zero scores for the most architecturally
-distant pairs confirm that the ontology preserves rather than erases
-architectural differences.  The notable exception — `gcc / ghc` scoring 1.0
-on `F-EXECUTION` (both are ahead-of-time compilers) — is a **correct**
-observation, not a conflation.
+High scores reflect genuine architectural overlap (gcc/rustc: both AOT-compile
+to native ELF via C ABI with similar pipeline stages).  Low scores reflect
+genuine divergence.  The ontology preserves rather than erases differences.
 
 ---
 
-## Limitations and next steps
+## Known limitations (v0.6)
 
-- The pilot corpus covers only four implementations; broader coverage is needed
-  to validate universality claims.
-- SET-based Jaccard similarity is sensitive to vocabulary choice; a future
-  version should normalise element labels across implementations.
-- `F-EXECUTION` categorical equality may be too coarse; a richer sub-taxonomy
-  of execution models is planned for v0.7.
-- Directed-graph structure for `F-COMPILATION` is currently represented as a
-  flat list of stage names; edge relationships are not yet encoded.
+- **No geometric embedding:** similarity is computed directly over feature
+  sets; a formal `φ : I → G` mapping is not yet defined (Phase IV).
+- **Simplified operators for F-CONCURRENCY and F-CONTROL:** both are
+  declared as Graph/SemanticStructure but use Jaccard on flat sets.
+  Proper graph and semantic operators are planned for v0.7.
+- **Equal dimension weighting:** the aggregate score weights all 8 dimensions
+  equally; this assumption requires experimental justification (Phase V).
+- **Vocabulary sensitivity:** Jaccard similarity is sensitive to term
+  granularity; label normalisation is planned for v0.7.
+- **F-EXECUTION coarseness:** categorical equality may be too coarse for
+  implementations with multiple execution modes (e.g. tiered JIT).
 
 ---
 
