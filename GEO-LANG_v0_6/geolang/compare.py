@@ -1,5 +1,5 @@
 """
-compare.py -- Scoped pairwise comparison for GEO-LANG v0.6.
+compare.py -- Scoped pairwise comparison for GEO-LANG v0.7.3.
 
 Design rules
 ------------
@@ -10,44 +10,44 @@ Design rules
 4. The result carries both a numeric score and a per-dimension breakdown
    so that the user can inspect exactly what was matched or not.
 
-Similarity operators (v0.6)
-----------------------------
+Similarity operators (v0.7.3)
+------------------------------
 Each dimension's MathRepr governs the operator used:
 
   SET / SET_OR_RELATION
-      Jaccard index: |A n B| / |A u B| over canonical term sets.
+      Jaccard index: |A ∩ B| / |A ∪ B| over canonical term sets.
 
   CATEGORICAL (F-EXECUTION)
       Exact match: 1.0 if equal, 0.0 otherwise.
 
   DIRECTED_GRAPH (F-COMPILATION)
-      0.5 x Jaccard(nodes) + 0.5 x Jaccard(edges).
+      0.5 × Jaccard(nodes) + 0.5 × Jaccard(edges).
       Captures both pipeline vocabulary and topology.
 
-  GRAPH (F-CONCURRENCY) -- v0.6 approximation
+  GRAPH (F-CONCURRENCY) -- v0.7 approximation
       Jaccard on element sets (flat).
-      NOTE: F-CONCURRENCY is declared as Graph but corpus values are stored
-      as flat sets of concurrency primitives, not as (nodes, edges) structures.
-      A proper graph-edit or subgraph-isomorphism operator is planned for v0.7.
+      NOTE: F-CONCURRENCY corpus values are stored as flat sets of concurrency
+      primitives.  A proper graph-edit operator is planned for v0.8.
 
   RELATION (F-INTEROP, F-TYPING, F-MEMORY)
       Jaccard on element sets.
-      NOTE: F-TYPING and F-MEMORY are declared as Set/Relation or Relation but
-      stored as flat sets.  Relational operators (Jaccard on pairs) are planned
-      for v0.7 when corpus entries carry explicit relation structure.
+      NOTE: Relational operators (Jaccard on pairs) are planned for v0.8 when
+      corpus entries carry explicit relation structure.
 
-  SEMANTIC (F-CONTROL) -- v0.6 approximation
+  SEMANTIC (F-CONTROL) -- v0.7 approximation
       Jaccard on element sets (flat).
-      NOTE: F-CONTROL is declared as SemanticStructure but corpus values are
-      flat sets of control-mechanism names.  A structural semantic operator
-      (lattice-based or graph-reachability-based) is planned for v0.7.
+      NOTE: A structural semantic operator (lattice-based) is planned for v0.8.
 
   EMPIRICAL measurements
-      Log-normalised cosine similarity over shared metric names.
+      Normalised angular distance: s_d = 1 - arccos(cosine) / π.
+      When both measurements declare a domain, only domain metrics are compared
+      (see EmpiricalMeasurement.domain in model.py and Fix 3 / v0.7.3).
+      Mismatched declared domains return None (epistemically incompatible).
+      This is a proven metric on the unit sphere (Ghojogh et al. 2021).
 
 Aggregate distance D(A, B; Omega)
 ----------------------------------
-Per-dimension helpers (_jaccard_sets, _jaccard_graphs, _cosine_similarity,
+Per-dimension helpers (_jaccard_sets, _jaccard_graphs, _angular_distance,
 _dim_similarity) return a *similarity* s_d ∈ [0, 1] where 1 means identical.
 
 The aggregate score property converts to *distance*:
@@ -64,6 +64,12 @@ The aggregate is None when no dimensions are comparable (never 0).
 The comparison always returns a (D, C) pair: score (D) + coverage (C).
 Coverage uses the declared Omega (restrict_to if given, else all 8 dimensions)
 as the denominator -- not just the active subset.
+
+embed.py cross-validation
+--------------------------
+distance() in embed.py uses identical operators to this module for all
+structural (non-EMPIRICAL) dimensions.  The invariant D_comparison ==
+D_embedding is enforced by INV-13 (tests/test_invariants.py).
 """
 
 from __future__ import annotations
@@ -280,13 +286,33 @@ def _angular_distance(a: EmpiricalMeasurement, b: EmpiricalMeasurement) -> Optio
     are identical (d=0); a zero vector vs a non-zero vector yields d=0.5
     (orthogonal by convention -- neither identical nor anti-parallel).
 
+    Domain handling (Fix 3 / v0.7.3):
+    When both measurements declare a domain, the comparison is restricted to
+    the domain metric names.  This ensures that all pairs using the same domain
+    are compared in an identical coordinate space, which is a necessary condition
+    for the triangle inequality to hold across different pairs.
+
+    When only one (or neither) measurement has a domain, the comparison falls
+    back to the intersection of their available metric names (backward-compatible
+    with pre-domain records).
+
     Returns None if no metrics overlap (not 0 -- that would be misleading).
 
     Note: returns a *similarity* value s = 1 - d_angular so that it fits the
     existing _dim_similarity contract (s=1 means identical, s=0 means maximally
     distant).  The score property in ComparisonResult converts s -> (1-s) = d.
     """
-    shared = [k for k in a.metric_names() if k in b.metrics]
+    # Determine comparison axes: declared domain takes priority over intersection.
+    if a.domain is not None and b.domain is not None:
+        if a.domain != b.domain:
+            # Different declared domains are epistemically incompatible.
+            # Return None rather than a misleading numeric value.
+            return None
+        # Use declared domain filtered to metrics actually present in both.
+        shared = [k for k in sorted(a.domain) if k in a.metrics and k in b.metrics]
+    else:
+        # Fallback: intersection of available metric names (pre-domain records).
+        shared = [k for k in a.metric_names() if k in b.metrics]
     if not shared:
         return None
 

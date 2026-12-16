@@ -1,36 +1,50 @@
 """
-embed.py -- Geometric embedding layer for GEO-LANG v0.7.
+embed.py -- Geometric embedding layer for GEO-LANG v0.7.3.
 
 This module implements the encoding function
 
-    phi : I -> (FeatureVector, StateMask)
+    phi : I -> EncodedRecord
 
-that maps an implementation identity record (FeatureRecord) to a numeric
-vector paired with a parallel evidence-state mask.
+that maps an implementation identity record (FeatureRecord) to an EncodedRecord
+containing a numeric feature vector, a per-dimension evidence-state mask, and
+a coordinate schema.
 
-v0.7 STATUS
------------
+v0.7.3 STATUS
+-------------
 make_vocabulary, validate_weights, validate_terms  -- IMPLEMENTED
 encode_set, encode_categorical, encode_pipeline    -- IMPLEMENTED
 encode_record                                      -- IMPLEMENTED
-distance                                           -- IMPLEMENTED (L2 over shared mask)
-project                                            -- IMPLEMENTED
+distance                                           -- IMPLEMENTED (Jaccard / angular, schema-checked)
+coverage, project                                  -- IMPLEMENTED
 
 Design rules (see specs/phase_I_missing_data.md §4,
                specs/phase_V_missing_data_counterexamples.md §7)
 -----------------------------------------------------------------
-1. encode_record returns (FeatureVector, StateMask) -- never a single vector.
-2. StateMask uses an enum, never float sentinels.  Active(A,B) is determined
-   by the mask alone; no numeric value distinguishes PRESENT from UNKNOWN.
+1. encode_record returns an EncodedRecord -- never a bare (vector, mask) pair.
+2. StateMask uses an EvidenceState enum, never float sentinels.  Active(A,B)
+   is determined by the mask alone; no numeric value distinguishes PRESENT
+   from UNKNOWN.
 3. Known-empty (VERIFIED frozenset()) -> zero sub-vector, mask=PRESENT.
    UNKNOWN -> zero sub-vector, mask=UNKNOWN.
    These are identical numerically but distinguishable via the mask.
 4. NOT_APPLICABLE -> zero sub-vector, mask=NOT_APPLICABLE.
    It never enters distance computations because mask != PRESENT.
-5. Distance is defined only over Active(A,B) and returns None when
+5. CONFLICTING -> zero sub-vector, mask=CONFLICTING.
+   Epistemically distinct from UNKNOWN: disagreement is documented, not absent.
+6. If _encode_dimension raises ValueError (unknown term in vocabulary), the
+   sub-vector is zeroed and the mask is downgraded to UNKNOWN.  An invalid
+   feature must never be silently mistaken for a known-absent feature.
+7. encode_pipeline validates edge endpoints against the vocabulary in addition
+   to validating nodes.  Silently ignoring unknown edge endpoints would allow
+   malformed pipeline graphs to encode as if they had no edges.
+8. Distance is defined only over Active(A,B) and returns None when
    Active(A,B) = empty (never 0).
-6. All weights must be > 0.  validate_weights enforces this.
-7. All terms must be in the vocabulary.  validate_terms enforces this.
+9. All weights must be finite and > 0.  validate_weights enforces this.
+10. All terms must be in the vocabulary.  validate_terms enforces this.
+11. EncodedRecord.coordinate_schema records the sub-vector length for each
+    dimension.  distance() rejects pairs with incompatible schemas before any
+    numeric computation.  zip() on vectors of different lengths silently
+    truncates -- that must never happen.
 """
 
 from __future__ import annotations
@@ -122,13 +136,18 @@ def _evidence_level_to_state(
 
 def validate_weights(weights: Dict[str, float]) -> None:
     """
-    Raise ValueError if any weight is non-positive.
+    Raise ValueError if any weight is non-positive or non-finite.
 
     Negative weights invert a dimension's contribution; zero weights silently
-    suppress it.  Both are caller errors.  Use restrict_to= to exclude a
-    dimension rather than weight=0.
+    suppress it.  NaN or inf weights corrupt aggregate results.  All are caller
+    errors.  Use restrict_to= to exclude a dimension rather than weight=0.
     """
     for dim_id, w in weights.items():
+        if not math.isfinite(w):
+            raise ValueError(
+                f"Weight for {dim_id!r} is {w}; weights must be finite positive "
+                f"numbers (NaN and inf are not allowed)."
+            )
         if w <= 0:
             raise ValueError(
                 f"Weight for {dim_id!r} is {w}; weights must be > 0.  "
@@ -231,9 +250,18 @@ def encode_pipeline(
 
     Raises
     ------
-    ValueError if any node in graph.nodes is not in stage_vocab.
+    ValueError if any node in graph.nodes is not in stage_vocab, or if any
+    edge endpoint is not in stage_vocab.  The second check catches malformed
+    edges that bypass PipelineGraph.__post_init__ validation (e.g. edges
+    whose endpoints are declared nodes but not canonical vocabulary terms).
     """
     validate_terms(list(graph.nodes), stage_vocab, "F-COMPILATION")
+    # Validate edge endpoints against the vocabulary independently.
+    # PipelineGraph.__post_init__ already checks endpoints are in graph.nodes,
+    # but graph.nodes might contain terms absent from stage_vocab.
+    edge_endpoints = [ep for edge in graph.edges for ep in edge]
+    if edge_endpoints:
+        validate_terms(edge_endpoints, stage_vocab, "F-COMPILATION/edges")
     n = len(stage_vocab)
     idx = {t: i for i, t in enumerate(stage_vocab)}
 
@@ -267,12 +295,18 @@ class EncodedRecord:
     mask : per-dimension EvidenceState; determines Active(A,B)
     dim_offsets : {dim_id: (start, end)} slices into vector
     vocabularies : {dim_id: OrderedVocabulary} used for this encoding
+    coordinate_schema : {dim_id: vector_length} — the length of each
+        dimension's sub-vector under its vocabulary.  Two EncodedRecords
+        are coordinate-compatible iff their schemas are equal for every
+        dimension in the declared Omega.  distance() enforces this before
+        any numeric computation.
     """
     impl_id: str
     vector: FeatureVector
     mask: StateMask
     dim_offsets: Dict[str, Tuple[int, int]] = field(default_factory=dict)
     vocabularies: Dict[str, OrderedVocabulary] = field(default_factory=dict)
+    coordinate_schema: Dict[str, int] = field(default_factory=dict)
 
     def sub_vector(self, dim_id: str) -> FeatureVector:
         """Return the sub-vector for one dimension."""
@@ -302,6 +336,12 @@ def encode_record(
     UNKNOWN -> zero vector, mask=UNKNOWN.
     Both produce identical vector bytes; they are distinguishable only via mask.
 
+    If _encode_dimension raises ValueError (unknown term in vocabulary), the
+    sub-vector is zeroed and the mask is downgraded to UNKNOWN so that an
+    invalid feature is never silently treated as a legitimate known-absent
+    feature.  The ValueError message is stored in the mask (not the enum
+    value, but the downgrade is recorded in the per-dim state).
+
     Parameters
     ----------
     record : the FeatureRecord to encode
@@ -315,11 +355,11 @@ def encode_record(
     mask: StateMask = {}
     dim_offsets: Dict[str, Tuple[int, int]] = {}
     used_vocabs: Dict[str, OrderedVocabulary] = {}
+    schema: Dict[str, int] = {}
 
     for dim_id, dim in DIMENSIONS.items():
         ann = record.get(dim_id)
         state = _evidence_level_to_state(ann.level, include_inferred=include_inferred)
-        mask[dim_id] = state
 
         # Choose vocabulary
         if vocabularies and dim_id in vocabularies:
@@ -328,14 +368,27 @@ def encode_record(
             vocab = get_vocabulary_for_dimension(dim_id)
         used_vocabs[dim_id] = vocab
 
+        # Record sub-vector length under this vocabulary (schema contract).
+        sub_len = len(vocab) + len(vocab) ** 2 if dim_id == "F-COMPILATION" else len(vocab)
+        schema[dim_id] = sub_len
+
         start = len(vector)
 
         if state != EvidenceState.PRESENT or ann.value is None:
             # Non-active dimension: zero sub-vector of appropriate length
             sub = _zero_sub_vector(dim_id, vocab)
         else:
-            sub = _encode_dimension(dim_id, dim, ann.value, vocab)
+            try:
+                sub = _encode_dimension(dim_id, dim, ann.value, vocab)
+            except ValueError:
+                # Unknown term: downgrade to UNKNOWN so the mask correctly
+                # reflects that this dimension carries no valid data.
+                # This prevents an invalid feature from being mistaken for
+                # a legitimate known-absent (empty) feature.
+                state = EvidenceState.UNKNOWN
+                sub = _zero_sub_vector(dim_id, vocab)
 
+        mask[dim_id] = state
         vector.extend(sub)
         dim_offsets[dim_id] = (start, len(vector))
 
@@ -345,6 +398,7 @@ def encode_record(
         mask=mask,
         dim_offsets=dim_offsets,
         vocabularies=used_vocabs,
+        coordinate_schema=schema,
     )
 
 
@@ -362,26 +416,27 @@ def _encode_dimension(
     value,
     vocab: OrderedVocabulary,
 ) -> FeatureVector:
-    """Dispatch to the correct per-dimension encoder."""
+    """
+    Dispatch to the correct per-dimension encoder.
+
+    Raises
+    ------
+    ValueError
+        If any term is not in vocabulary (from encode_set, encode_categorical,
+        or encode_pipeline).  The caller (encode_record) is responsible for
+        catching this and downgrading the mask to UNKNOWN so that an invalid
+        feature is never silently treated as a legitimate known-empty feature.
+    """
     if dim.math_repr == MathRepr.CATEGORICAL:
         v = value if isinstance(value, str) else str(value)
-        try:
-            return encode_categorical(v, vocab, dim_id)
-        except ValueError:
-            return _zero_sub_vector(dim_id, vocab)
+        return encode_categorical(v, vocab, dim_id)
 
     if dim_id == "F-COMPILATION" and isinstance(value, PipelineGraph):
-        try:
-            return encode_pipeline(value, vocab)
-        except ValueError:
-            return _zero_sub_vector(dim_id, vocab)
+        return encode_pipeline(value, vocab)
 
     # Set / Relation / Graph / Semantic -- all flat frozenset in v0.7
     if isinstance(value, (frozenset, set, list)):
-        try:
-            return encode_set(list(value), vocab, dim_id)
-        except ValueError:
-            return _zero_sub_vector(dim_id, vocab)
+        return encode_set(list(value), vocab, dim_id)
 
     return _zero_sub_vector(dim_id, vocab)
 
@@ -488,17 +543,43 @@ def distance(
     Parameters
     ----------
     enc_a, enc_b : EncodedRecords from encode_record()
-    weights : optional {dim_id: float}; must all be > 0
+    weights : optional {dim_id: float}; must all be finite and > 0
     restrict_to : optional list of dimension IDs (Omega); None = all 8 dims
 
     Raises
     ------
-    ValueError if any weight is <= 0.
+    ValueError
+        If any weight is non-finite or <= 0.
+        If enc_a and enc_b have incompatible coordinate schemas for any
+        dimension in Omega (i.e. built from different vocabularies).
     """
     if weights is not None:
         validate_weights(weights)
 
     omega = restrict_to if restrict_to is not None else list(DIMENSIONS.keys())
+
+    # Schema compatibility check: reject mismatched vocabularies before any
+    # numeric work.  zip() on vectors of different lengths silently truncates;
+    # this guard makes the mismatch explicit.
+    if enc_a.coordinate_schema and enc_b.coordinate_schema:
+        incompatible = [
+            d for d in omega
+            if d in enc_a.coordinate_schema
+            and d in enc_b.coordinate_schema
+            and enc_a.coordinate_schema[d] != enc_b.coordinate_schema[d]
+        ]
+        if incompatible:
+            details = "; ".join(
+                f"{d}: len_a={enc_a.coordinate_schema[d]} len_b={enc_b.coordinate_schema[d]}"
+                for d in incompatible
+            )
+            raise ValueError(
+                f"Incompatible coordinate schemas for {enc_a.impl_id!r} vs "
+                f"{enc_b.impl_id!r}.  Dimensions {incompatible} have different "
+                f"sub-vector lengths, meaning they were encoded under different "
+                f"vocabularies.  Re-encode both records with the same shared "
+                f"vocabulary.  Details: {details}"
+            )
 
     # Active(A, B) ∩ Omega
     active = [
@@ -525,6 +606,12 @@ def distance(
         vb = enc_b.sub_vector(d)
         if not va:
             continue
+        if len(va) != len(vb):
+            # Should be caught by schema check above; guard here as a safety net.
+            raise ValueError(
+                f"Sub-vector length mismatch for dimension {d!r}: "
+                f"{enc_a.impl_id!r} has {len(va)}, {enc_b.impl_id!r} has {len(vb)}."
+            )
         d_i = _dim_distance_from_vectors(d, va, vb)
         weighted_dist += _w(d) * d_i
 

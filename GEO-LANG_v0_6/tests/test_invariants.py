@@ -550,5 +550,270 @@ class TestConflictingState(unittest.TestCase):
             "(both dims are CONFLICTING)")
 
 
+# ---------------------------------------------------------------------------
+# INV-15 Unknown terms must NOT silently produce valid-looking zero vectors
+# ---------------------------------------------------------------------------
+
+class TestUnknownTermDowngradesNotSilent(unittest.TestCase):
+    """
+    INV-15: If _encode_dimension is called with a term not in the vocabulary,
+    the result must be mask=UNKNOWN (not mask=PRESENT with a zero vector).
+
+    This prevents an invalid feature from being mistaken for a known-empty
+    (legitimate empty-set) feature — which would be a silent data corruption.
+    """
+
+    def test_unknown_categorical_term_downgrades_mask(self):
+        """INV-15: A VERIFIED F-EXECUTION value with an out-of-vocabulary term
+        must result in mask=UNKNOWN after encode_record, not mask=PRESENT."""
+        from geolang.embed import encode_record
+        # Build a record with an impossible execution model term
+        rec = _make_minimal_record("bad_exec",
+            **{"F-EXECUTION": ("completely_unknown_execution_model", EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertEqual(
+            enc.mask["F-EXECUTION"], EvidenceState.UNKNOWN,
+            "An unknown categorical term must downgrade mask to UNKNOWN, not PRESENT"
+        )
+
+    def test_unknown_set_term_downgrades_mask(self):
+        """INV-15: A VERIFIED F-PARADIGM with an out-of-vocabulary term
+        must result in mask=UNKNOWN after encode_record."""
+        from geolang.embed import encode_record
+        rec = _make_minimal_record("bad_paradigm",
+            **{"F-PARADIGM": (frozenset({"nonexistent_paradigm_xyz"}), EvidenceLevel.VERIFIED)})
+        enc = encode_record(rec)
+        self.assertEqual(
+            enc.mask["F-PARADIGM"], EvidenceState.UNKNOWN,
+            "An unknown set term must downgrade mask to UNKNOWN"
+        )
+
+    def test_unknown_term_is_excluded_from_distance(self):
+        """INV-15: A dimension with an unknown term is excluded from distance().
+        It must not contribute a zero to the aggregate, misleading the result."""
+        from geolang.embed import encode_record, distance
+        # Record with invalid F-EXECUTION term
+        rec_bad = _make_minimal_record("bad_exec",
+            **{"F-EXECUTION": ("completely_unknown_execution_model", EvidenceLevel.VERIFIED)})
+        # Record with valid F-EXECUTION term
+        rec_good = _make_minimal_record("good_exec",
+            **{"F-EXECUTION": ("interpreter", EvidenceLevel.VERIFIED)})
+        enc_bad = encode_record(rec_bad)
+        enc_good = encode_record(rec_good)
+        # F-EXECUTION should be excluded (mask=UNKNOWN for bad_exec)
+        # With only F-EXECUTION restricted, distance must be None
+        d = distance(enc_bad, enc_good, restrict_to=["F-EXECUTION"])
+        self.assertIsNone(d,
+            "distance() must return None when only compared dim has mask=UNKNOWN "
+            "(unknown term must not produce a zero that looks like known-identical)")
+
+
+# ---------------------------------------------------------------------------
+# INV-16 Pipeline edge endpoints must be validated against the vocabulary
+# ---------------------------------------------------------------------------
+
+class TestPipelineEdgeValidation(unittest.TestCase):
+    """
+    INV-16: encode_pipeline must reject graphs whose edge endpoints contain
+    terms not in the stage vocabulary, not silently ignore them.
+    """
+
+    def test_edge_with_out_of_vocab_endpoint_raises(self):
+        """INV-16: encode_pipeline raises ValueError for edges with unknown endpoints."""
+        from geolang.model import PipelineGraph
+        from geolang.embed import encode_pipeline, make_vocabulary
+        # Build a valid PipelineGraph (endpoints are declared nodes)...
+        graph = PipelineGraph(
+            nodes=frozenset({"tokenizer", "parser"}),
+            edges=frozenset({("tokenizer", "parser")}),
+        )
+        # ...but use a vocabulary that is missing "tokenizer"
+        vocab = make_vocabulary(["parser", "AST"])
+        with self.assertRaises(ValueError,
+                msg="encode_pipeline must raise for edge endpoints not in vocabulary"):
+            encode_pipeline(graph, vocab)
+
+    def test_valid_pipeline_encodes_correctly(self):
+        """INV-16: A pipeline whose edges are fully in-vocabulary encodes without error."""
+        from geolang.model import PipelineGraph
+        from geolang.embed import encode_pipeline, make_vocabulary
+        graph = PipelineGraph(
+            nodes=frozenset({"tokenizer", "parser"}),
+            edges=frozenset({("tokenizer", "parser")}),
+        )
+        vocab = make_vocabulary(["tokenizer", "parser"])
+        result = encode_pipeline(graph, vocab)
+        # Length = |vocab| + |vocab|^2 = 2 + 4 = 6
+        self.assertEqual(len(result), 6)
+
+
+# ---------------------------------------------------------------------------
+# INV-17 Empirical domain enforcement
+# ---------------------------------------------------------------------------
+
+class TestEmpiricalDomainEnforcement(unittest.TestCase):
+    """
+    INV-17: When both EmpiricalMeasurements declare a domain, _angular_distance
+    must use that domain (not the intersection of available metrics), and must
+    return None for mismatched domains.
+    """
+
+    def test_same_domain_uses_domain_metrics(self):
+        """INV-17: Two measurements with the same domain compare on domain axes."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        # Both share domain {"x"} but each has an extra metric not in the domain
+        a = EmpiricalMeasurement(
+            description="a",
+            domain=frozenset({"x"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "y": {"value": 999.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            domain=frozenset({"x"}),
+            metrics={
+                "x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"},
+                "z": {"value": 0.001, "unit": "u", "method": "m", "date": "2024-01-01"},
+            },
+        )
+        # Same value on the declared domain axis -> similarity = 1.0
+        sim = _angular_distance(a, b)
+        self.assertIsNotNone(sim)
+        self.assertAlmostEqual(sim, 1.0, places=5,
+            msg="Same value on declared domain axis must give similarity=1.0")
+
+    def test_mismatched_domains_return_none(self):
+        """INV-17: Two measurements with different declared domains return None."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            domain=frozenset({"x"}),
+            metrics={"x": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            domain=frozenset({"y"}),
+            metrics={"y": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
+        )
+        self.assertIsNone(_angular_distance(a, b),
+            "Measurements with incompatible declared domains must return None")
+
+    def test_no_domain_falls_back_to_intersection(self):
+        """INV-17: When neither measurement has a domain, intersection is used (backward compat)."""
+        from geolang.compare import _angular_distance
+        from geolang.model import EmpiricalMeasurement
+        a = EmpiricalMeasurement(
+            description="a",
+            metrics={"x": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
+        )
+        b = EmpiricalMeasurement(
+            description="b",
+            metrics={"x": {"value": 2.0, "unit": "u", "method": "m", "date": "2024-01-01"}},
+        )
+        sim = _angular_distance(a, b)
+        self.assertIsNotNone(sim)
+        self.assertAlmostEqual(sim, 1.0, places=5,
+            msg="Identical values without domain should still give similarity=1.0")
+
+
+# ---------------------------------------------------------------------------
+# INV-18 Coordinate schema compatibility enforced in distance()
+# ---------------------------------------------------------------------------
+
+class TestCoordinateSchemaCompatibility(unittest.TestCase):
+    """
+    INV-18: distance() must reject two EncodedRecords whose coordinate schemas
+    differ for any dimension in the declared Omega, rather than silently
+    truncating vectors via zip().
+    """
+
+    def test_incompatible_schemas_raise(self):
+        """INV-18: distance() raises ValueError for mismatched sub-vector lengths."""
+        from geolang.embed import encode_record, distance, make_vocabulary, EncodedRecord, EvidenceState
+        # Build two records with the same feature value but encode them under
+        # different vocabularies to produce incompatible schemas.
+        rec_a = _make_minimal_record("schema_a",
+            **{"F-PARADIGM": (frozenset({"functional"}), EvidenceLevel.VERIFIED)})
+        rec_b = _make_minimal_record("schema_b",
+            **{"F-PARADIGM": (frozenset({"functional"}), EvidenceLevel.VERIFIED)})
+        # Encode with incompatible F-PARADIGM vocabularies (different sizes)
+        vocab_small = make_vocabulary(["functional", "imperative"])
+        vocab_large  = make_vocabulary(["functional", "imperative", "object_oriented"])
+        enc_a = encode_record(rec_a, vocabularies={"F-PARADIGM": vocab_small})
+        enc_b = encode_record(rec_b, vocabularies={"F-PARADIGM": vocab_large})
+        with self.assertRaises(ValueError,
+                msg="distance() must raise for incompatible coordinate schemas"):
+            distance(enc_a, enc_b, restrict_to=["F-PARADIGM"])
+
+    def test_compatible_schemas_do_not_raise(self):
+        """INV-18: distance() succeeds when schemas match."""
+        from geolang.embed import encode_record, distance, make_vocabulary
+        rec_a = _make_minimal_record("compat_a",
+            **{"F-PARADIGM": (frozenset({"functional"}), EvidenceLevel.VERIFIED)})
+        rec_b = _make_minimal_record("compat_b",
+            **{"F-PARADIGM": (frozenset({"imperative"}), EvidenceLevel.VERIFIED)})
+        vocab = make_vocabulary(["functional", "imperative"])
+        enc_a = encode_record(rec_a, vocabularies={"F-PARADIGM": vocab})
+        enc_b = encode_record(rec_b, vocabularies={"F-PARADIGM": vocab})
+        # Must not raise; value should be 1.0 (Jaccard distance: no overlap)
+        d = distance(enc_a, enc_b, restrict_to=["F-PARADIGM"])
+        self.assertIsNotNone(d)
+        self.assertAlmostEqual(d, 1.0, places=10)
+
+    def test_corpus_records_have_consistent_schemas(self):
+        """INV-18: All 45 corpus pairs encode with matching schemas under default vocab."""
+        corpus = Corpus.load(CORPUS_PATH)
+        ids = list(corpus.impl_ids)
+        encoded = {iid: encode_record(corpus[iid]) for iid in ids}
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = ids[i], ids[j]
+                # Must not raise
+                try:
+                    distance(encoded[a], encoded[b])
+                except ValueError as e:
+                    self.fail(f"Schema incompatibility for {a}/{b}: {e}")
+
+
+# ---------------------------------------------------------------------------
+# INV-19 Weights must be finite positive numbers
+# ---------------------------------------------------------------------------
+
+class TestWeightFiniteness(unittest.TestCase):
+    """
+    INV-19: validate_weights must reject non-finite values (NaN, +inf, -inf).
+    Non-finite weights corrupt aggregate distance calculations silently.
+    """
+
+    def test_nan_weight_raises(self):
+        """INV-19: validate_weights raises ValueError for NaN weight."""
+        with self.assertRaises(ValueError):
+            validate_weights({"F-PARADIGM": float("nan")})
+
+    def test_positive_inf_weight_raises(self):
+        """INV-19: validate_weights raises ValueError for +inf weight."""
+        with self.assertRaises(ValueError):
+            validate_weights({"F-PARADIGM": float("inf")})
+
+    def test_negative_inf_weight_raises(self):
+        """INV-19: validate_weights raises ValueError for -inf weight."""
+        with self.assertRaises(ValueError):
+            validate_weights({"F-PARADIGM": float("-inf")})
+
+    def test_finite_positive_weights_pass(self):
+        """INV-19: Finite positive weights are accepted."""
+        validate_weights({"F-PARADIGM": 1e-10, "F-EXECUTION": 1e10})
+
+    def test_compare_rejects_nan_weight(self):
+        """INV-19: compare() propagates weight validation and rejects NaN weights."""
+        corpus = Corpus.load(CORPUS_PATH)
+        with self.assertRaises(ValueError):
+            compare(corpus["gcc"], corpus["cpython"], weights={"F-PARADIGM": float("nan")})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

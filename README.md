@@ -6,10 +6,14 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.6):** The implementation calculates feature similarity
-> using Jaccard and cosine operators over an 8-dimension ontology.
-> A formal geometric embedding function (`φ : I → G`), a proven distance
-> metric, and geometric transformations are planned for v0.7 (Phase IV).
+> **Current state (v0.7.3):** The implementation maps language implementations
+> into a typed product space `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
+> using Jaccard and angular-distance operators.  Every feature value carries a
+> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`);
+> unknown terms, invalid pipeline edges, and incompatible encoding schemas raise
+> explicit errors rather than silently producing zero vectors.  The comparison
+> engine (`compare.py`) and geometric embedding layer (`embed.py`) are
+> cross-validated to produce identical distances over structural dimensions.
 
 ---
 
@@ -62,7 +66,7 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 206 automated tests
+│   ├── tests/        # 222 automated tests
 │   └── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -130,7 +134,10 @@ appearing in the same corpus.
 |---------|-------|
 | v0.5 | Initial prototype — basic feature records, no evidence system |
 | v0.6 | Evidence system, 10-implementation corpus, Jaccard/graph similarity, 174 tests |
-| **v0.7** | **Active** — (D,C) pair output; similarity/distance inversion fixed; `embed.py` functional (`EncodedRecord`, `StateMask`); unified Jaccard/angular-distance operators; cross-validated D_comparison == D_embedding; CONFLICTING state mask; 33 invariant tests (INV-1–INV-14); Conjecture 8.3 refuted |
+| v0.7 | (D,C) pair output; similarity/distance inversion fixed; `embed.py` functional (`EncodedRecord`, `StateMask`); unified Jaccard/angular-distance operators; Conjecture 8.3 refuted |
+| v0.7.1 | cross-validated D_comparison == D_embedding; CONFLICTING state mask; 27→33 invariant tests (INV-1–INV-14) |
+| v0.7.2 | `_angular_distance` replaces `_cosine_similarity`; F-COMPILATION self-distance bug fixed; 206 tests |
+| **v0.7.3** | **Active** — validation integrity: unknown terms downgrade mask; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
 | v0.8 | Planned — dimension-specific operators (graph edit distance, semantic lattice); sensitivity analysis |
 
 ---

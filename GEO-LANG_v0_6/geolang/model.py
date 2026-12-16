@@ -107,11 +107,26 @@ class EmpiricalMeasurement:
           "source" : str   (optional citation or URL)
     description:
         One-line summary of what this measurement characterises.
+    domain:
+        Optional declared measurement domain — the canonical set of metric
+        names that define the coordinate space for this measurement.  When
+        both measurements in a comparison declare a domain, only domain
+        metrics are compared (not the arbitrary intersection of their metric
+        sets).  This prevents the triangle inequality from being violated by
+        shifting comparison domains across different pairs.
+
+        When domain is None, the comparison falls back to the shared-metric
+        intersection (backward-compatible with pre-domain records).
+
+        Example: domain=frozenset({"throughput_mb_s", "latency_p99_us"})
+        means this measurement always projects onto those two axes regardless
+        of what other metrics it may carry.
 
     Example
     -------
     EmpiricalMeasurement(
         description="GC overhead ratio vs raw mmap allocation",
+        domain=frozenset({"alloc_overhead_ratio"}),
         metrics={
             "alloc_overhead_ratio": {
                 "value": 2.1,
@@ -126,6 +141,7 @@ class EmpiricalMeasurement:
 
     description: str
     metrics: Dict[str, Any]
+    domain: Optional[FrozenSet[str]] = None
 
     def metric_names(self) -> List[str]:
         return list(self.metrics.keys())
@@ -135,16 +151,21 @@ class EmpiricalMeasurement:
         return m["value"] if m else None
 
     def to_dict(self) -> dict:
-        return {
+        d: dict = {
             "description": self.description,
             "metrics": self.metrics,
         }
+        if self.domain is not None:
+            d["domain"] = sorted(self.domain)
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "EmpiricalMeasurement":
+        raw_domain = d.get("domain")
         return cls(
             description=d.get("description", ""),
             metrics=d.get("metrics", {}),
+            domain=frozenset(raw_domain) if raw_domain is not None else None,
         )
 
     def __repr__(self) -> str:

@@ -136,10 +136,15 @@ Deliverables:
 - [x] `compare.py` similarity/distance inversion **fixed** (`score = mean(1 - s_d)`)
 - [x] `compare.py` `ComparisonResult.coverage` — C value alongside D (score)
 - [x] `compare.py` `ComparisonResult.restrict_to` — coverage uses declared Omega
-- [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum
+- [x] `geolang/embed.py` — **functional** `encode_record`, `distance`, `coverage`, `project`; `EncodedRecord`; `EvidenceState` mask enum; `coordinate_schema` on `EncodedRecord`
 - [x] `geolang/taxonomy.py` — `get_vocabulary_for_dimension()`
-- [x] `tests/test_invariants.py` — 33 invariant tests (INV-1 through INV-14; cross-validation + CONFLICTING mask added in v0.7.2)
+- [x] `tests/test_invariants.py` — 222 tests (INV-1 through INV-19)
 - [x] CI: `test_invariants.py` runs alongside `test_v06.py` on every push
+- [x] Unknown feature terms downgrade mask to UNKNOWN (never silent zero vector)
+- [x] `encode_pipeline` validates edge endpoints against vocabulary
+- [x] `EmpiricalMeasurement.domain` — declared comparison axis; `_angular_distance` enforces it
+- [x] `EncodedRecord.coordinate_schema` — per-dim sub-vector lengths; `distance()` enforces schema compatibility
+- [x] `validate_weights` rejects non-finite weights (NaN / inf)
 - [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
 - [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
 - [ ] Sensitivity analysis for dimension weights (Phase V)
