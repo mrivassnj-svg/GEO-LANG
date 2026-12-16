@@ -1,22 +1,46 @@
 # GEO-LANG — Formal Specifications
 
-This directory will contain the formal specification documents for GEO-LANG.
+This directory contains the formal specification documents for GEO-LANG.
+
+## Specification documents
+
+| File | Phase | Status | Description |
+|------|-------|--------|-------------|
+| [`phase_I_missing_data.md`](phase_I_missing_data.md) | I | Draft v0.1 | Formal treatment of UNKNOWN, NOT_APPLICABLE, CONFLICTING, and known-empty features |
+| [`phase_III_identity.md`](phase_III_identity.md) | III | Draft v0.1 | Implementation identity: identical, equivalent, architecturally distinct |
+| [`phase_IV_hybrid_geometry.md`](phase_IV_hybrid_geometry.md) | IV | Draft v0.1 | Hybrid product space hypothesis `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM` |
+| [`phase_IV_component_spaces.md`](phase_IV_component_spaces.md) | IV | Draft v0.1 | Formal domain, encoding, distance function, and properties for each component |
+| [`phase_V_metric_proof.md`](phase_V_metric_proof.md) | V | Draft v0.1 | Proof of M1/M3/M4 (equal-weight, shared domain); pseudo-metric result; NaN-masked triangle inequality open |
+
+## Dependency order
+
+```
+phase_I_missing_data.md
+        │
+        ├─→ phase_III_identity.md
+        │
+        └─→ phase_IV_hybrid_geometry.md
+                    │
+                    └─→ phase_IV_component_spaces.md
+                                    │
+                                    └─→ phase_V_metric_proof.md
+```
 
 ## Planned files
 
 | File | Phase | Description |
 |------|-------|-------------|
-| `phase_I_foundation.tex` | I | Formal mathematical foundation (feature space, evidence functor, pseudo-metric) |
-| `phase_II_ontology.tex` | II | Feature ontology — dimension definitions, taxonomy governance |
-| `phase_III_identity.tex` | III | Implementation identity schema and provenance model |
-| `phase_IV_embedding.tex` | IV | Geometric encoding function φ and transformation proofs |
-| `phase_V_invariants.tex` | V | Classification invariants and formal proofs |
-| `geolang_spec_v1.0.pdf` | VIII | Complete self-contained specification (compiled from above) |
+| `phase_I_foundation.tex` | I | LaTeX version of the formal foundation (from phase_I_missing_data.md) |
+| `phase_II_ontology.md` | II | Feature ontology — dimension definitions, taxonomy governance |
+| `phase_V_invariants.md` | V | Full list of testable classification invariants for `geolang/invariants.py` |
+| `geolang_spec_v1.0.pdf` | VIII | Complete self-contained specification (compiled from all phases) |
 | `geolang_paper.tex` | VIII | Research paper manuscript |
 
-## Status
+## Status legend
 
-No specification files have been written yet.  This directory is a placeholder
-tracking the Phase I–VIII deliverable structure.
-
-Add `.tex` sources here as each phase matures.
+| Symbol | Meaning |
+|--------|---------|
+| Draft v0.1 | Written, not yet reviewed or validated against corpus |
+| Review | Circulated for expert review |
+| Validated | Claims checked against corpus and Phase VII results |
+| Final | Incorporated into the v1.0 specification |

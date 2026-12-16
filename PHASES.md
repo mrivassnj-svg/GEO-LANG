@@ -24,11 +24,11 @@ Issue 2 addressed by `embed.py` interface stub; full implementation deferred to 
 
 | Phase | Objective | Status | Lead deliverable |
 |-------|-----------|--------|-----------------|
-| I | Formal mathematical foundation | 🔵 In progress | `specs/phase_I_foundation.tex` |
+| I | Formal mathematical foundation | 🔵 In progress | `specs/phase_I_missing_data.md` |
 | II | Universal computational feature ontology | 🔵 In progress | `taxonomy.py` + ontology doc |
-| III | Implementation identity specification | 🔵 In progress | JSON Schema for `FeatureRecord` |
-| IV | Geometric encoding and transformations | 🔵 In progress | `geolang/embed.py` (interface stub) |
-| V | Classification invariants and proofs | 🟡 Planned | `geolang/invariants.py` |
+| III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
+| IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
+| V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
 | VI | Reference implementation | 🟢 Active (v0.6) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
@@ -37,14 +37,14 @@ Issue 2 addressed by `embed.py` interface stub; full implementation deferred to 
 
 ## Phase I — Formal Mathematical Foundation
 
-**Status:** 🔵 In progress  
+**Status:** 🔵 In progress
 **Directory:** `phases/I/`
 
 Deliverables:
-- [ ] Formal definition of feature space `𝔽` as a typed product structure
-- [ ] Proof that evidence-filtered similarity satisfies pseudo-metric axioms
-- [ ] Category-theoretic formulation of encoding and projection maps
-- [ ] `specs/phase_I_foundation.tex`
+- [x] `specs/phase_I_missing_data.md` — formal treatment of UNKNOWN, NOT_APPLICABLE, CONFLICTING, known-empty; NaN sentinel rule; 5 testable invariants
+- [ ] `specs/phase_I_foundation.tex` — LaTeX version; category-theoretic formulation
+- [ ] Formal definition of feature space as typed product (drafted informally in phase_IV_hybrid_geometry.md)
+- [ ] Proof that evidence-filtered similarity satisfies pseudo-metric axioms (see phase_V_metric_proof.md §9)
 
 ---
 
@@ -64,12 +64,13 @@ Deliverables:
 
 ## Phase III — Implementation Identity Specification
 
-**Status:** 🔵 In progress  
+**Status:** 🔵 In progress
 **Directory:** `phases/III/`
 
 Deliverables:
 - [x] `FeatureRecord` with provenance tracing (`provenance.py`)
-- [x] Pilot corpus: 4 implementations with VERIFIED evidence
+- [x] Pilot corpus: 10 implementations with VERIFIED evidence
+- [x] `specs/phase_III_identity.md` — formal definitions of identical, value-equivalent, architecturally distinct; version identity rules; impl_id uniqueness constraints
 - [ ] JSON Schema for the full identity record
 - [ ] Corpus entry template
 
@@ -106,16 +107,17 @@ Deliverables:
 
 ## Phase V — Classification Invariants and Proofs
 
-**Status:** 🟡 Planned
+**Status:** 🔵 In progress
 **Directory:** `phases/V/`
 
 Deliverables:
-- [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency
-- [ ] Proof that the hybrid product-space distance (Phase IV) satisfies pseudo-metric axioms
-- [ ] Proof that the triangle inequality holds for the NaN-masked weighted combination
+- [x] `specs/phase_V_metric_proof.md` — M1/M3 proved; M2 (pseudo-metric result); M4 proved for equal-weight shared-domain case; NaN-masked triangle inequality open (Conjecture 8.3)
+- [x] `specs/phase_IV_component_spaces.md` — metric properties proved per component (all v0.6 components are metrics)
+- [ ] Formal proof of Conjecture 8.3 (NaN-masked triangle inequality) or counterexample
+- [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency (see phase_V_metric_proof.md §10)
 - [ ] Sensitivity analysis for equal vs weighted dimension scoring
-- [ ] `geolang/invariants.py` with property-based tests
-- [ ] Counterexample corpus
+- [ ] `geolang/invariants.py` with property-based tests for all 7 invariants in phase_V_metric_proof.md §10
+- [ ] Counterexample corpus for edge cases
 
 ---
 
