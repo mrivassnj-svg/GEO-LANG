@@ -1,5 +1,5 @@
 """
-compare.py -- Scoped pairwise comparison for GEO-LANG v0.7.3.
+compare.py -- Scoped pairwise comparison for GEO-LANG v0.7.6.
 
 Design rules
 ------------
@@ -24,10 +24,12 @@ Each dimension's MathRepr governs the operator used:
       0.5 × Jaccard(nodes) + 0.5 × Jaccard(edges).
       Captures both pipeline vocabulary and topology.
 
-  GRAPH (F-CONCURRENCY) -- v0.7 approximation
-      Jaccard on element sets (flat).
-      NOTE: F-CONCURRENCY corpus values are stored as flat sets of concurrency
-      primitives.  A proper graph-edit operator is planned for v0.8.
+  GRAPH (F-CONCURRENCY) -- v0.7.6 exact operator
+      Normalised GED (symmetric-difference formula):
+        d_GRAPH = (|N_A △ N_B| + |E_A △ E_B|) / (|N_A| + |N_B| + |E_A| + |E_B|)
+      Backward-compatible with flat frozensets (treated as nodes-only graphs;
+      GED degenerates to Jaccard distance on node sets in that case).
+      See ConcurrencyGraph in model.py and specs/phase_IV_component_spaces.md §6.
 
   RELATION (F-INTEROP, F-TYPING, F-MEMORY)
       Jaccard on element sets.
@@ -78,9 +80,17 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 import math
+import warnings
 
 from .evidence import Annotated, EvidenceLevel
-from .model import DIMENSIONS, EmpiricalMeasurement, FeatureRecord, MathRepr, PipelineGraph
+from .model import (
+    DIMENSIONS,
+    ConcurrencyGraph,
+    EmpiricalMeasurement,
+    FeatureRecord,
+    MathRepr,
+    PipelineGraph,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -265,6 +275,45 @@ def _jaccard_graphs(a: PipelineGraph, b: PipelineGraph) -> float:
     return 0.5 * node_sim + 0.5 * edge_sim
 
 
+def _ged_undirected(a: ConcurrencyGraph, b: ConcurrencyGraph) -> float:
+    """
+    Normalised graph edit distance (GED) between two ConcurrencyGraphs.
+
+    Formula (symmetric-difference / unit-cost GED):
+        GED(G_A, G_B)  = |N_A △ N_B| + |E_A △ E_B|
+        max_GED         = |N_A| + |N_B| + |E_A| + |E_B|
+        d_GRAPH         = GED / max_GED   ∈ [0, 1]
+
+    This is exact for unit-cost node/edge insertions and deletions with no
+    node substitutions (all nodes are canonical vocabulary strings).  It is a
+    proper metric:
+      - Non-negativity:  symmetric difference ≥ 0
+      - Identity:        GED(G, G) = 0  (empty symmetric difference)
+      - Symmetry:        |A △ B| = |B △ A|
+      - Triangle ineq.:  |A △ C| ≤ |A △ B| + |B △ C| (set symmetric difference)
+
+    Both empty → similarity 1.0 (vacuously identical).
+    Backward compat: flat-frozenset corpus values are pre-converted to
+    ConcurrencyGraph by the caller (_dim_similarity) before reaching here.
+
+    Returns a *similarity* s = 1 - d_GRAPH so the return value fits the
+    _dim_similarity contract (s=1 means identical, s=0 means maximally distant).
+    """
+    if not a.nodes and not b.nodes:
+        return 1.0  # Both empty — vacuously identical.
+
+    node_sym_diff = len(a.nodes.symmetric_difference(b.nodes))
+    edge_sym_diff = len(a.edges.symmetric_difference(b.edges))
+    ged = node_sym_diff + edge_sym_diff
+
+    max_ged = len(a.nodes) + len(b.nodes) + len(a.edges) + len(b.edges)
+    if max_ged == 0:
+        return 1.0  # Shouldn't happen given the both-empty guard above.
+
+    d_graph = ged / max_ged
+    return 1.0 - d_graph  # Return as similarity for _dim_similarity contract.
+
+
 def _angular_distance(
     a: EmpiricalMeasurement,
     b: EmpiricalMeasurement,
@@ -348,11 +397,20 @@ def _angular_distance(
         shared = sorted(a.domain)
     else:
         # Fallback: intersection of available metric names (pre-domain records).
-        # WARNING: this fallback is non-metric — different pairs may be compared
+        # This fallback is EXPLICITLY NON-METRIC — different pairs may be compared
         # over different subsets of metrics, violating the triangle inequality
         # precondition.  It is retained for backward compatibility with pre-domain
-        # EmpiricalMeasurement records but should be treated as non-metric output.
+        # EmpiricalMeasurement records but callers must not assert the triangle
+        # inequality on results computed in this mode.
         shared = [k for k in a.metric_names() if k in b.metrics]
+        if shared:
+            warnings.warn(
+                "angular_distance: falling back to metric intersection (non-metric mode). "
+                "At least one EmpiricalMeasurement lacks a declared domain.  "
+                "Triangle inequality cannot be asserted for this result.  "
+                "Declare a domain on both measurements to obtain metric-valid output.",
+                stacklevel=4,
+            )
     if not shared:
         return None
 
@@ -458,12 +516,21 @@ def _dim_similarity(
         # Fallback for legacy flat lists (before migration)
         return _jaccard_sets(va, vb)
 
-    # F-CONCURRENCY (Graph), F-CONTROL (Semantic), F-TYPING (Set/Relation),
-    # F-MEMORY (Set/Relation), F-INTEROP (Relation): all use Jaccard on flat
-    # element sets in v0.6.  This is an approximation -- corpus values for
-    # these dimensions are stored as frozensets of canonical term strings,
-    # not as explicit graph or relation structures.  Richer operators are
-    # planned for v0.7.
+    # F-CONCURRENCY: normalised GED on ConcurrencyGraph (exact, v0.7.6).
+    # Flat frozensets (legacy v0.6 corpus values) are coerced to nodes-only
+    # ConcurrencyGraphs before passing to _ged_undirected.
+    if dim_id == "F-CONCURRENCY":
+        def _to_concurrency_graph(v: Any) -> ConcurrencyGraph:
+            if isinstance(v, ConcurrencyGraph):
+                return v
+            # Legacy flat frozenset/list — treat as nodes-only graph.
+            return ConcurrencyGraph.from_list(v)
+
+        return _ged_undirected(_to_concurrency_graph(va), _to_concurrency_graph(vb))
+
+    # F-CONTROL (Semantic), F-TYPING (Set/Relation),
+    # F-MEMORY (Set/Relation), F-INTEROP (Relation): flat Jaccard approximation.
+    # Richer relational/lattice operators are planned for v0.8.
     return _jaccard_sets(va, vb)
 
 

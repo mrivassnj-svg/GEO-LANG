@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
 from .evidence import EvidenceLevel
-from .model import DIMENSIONS, EmpiricalMeasurement, FeatureRecord, PipelineGraph
+from .model import DIMENSIONS, ConcurrencyGraph, EmpiricalMeasurement, FeatureRecord, PipelineGraph
 from .provenance import ProvenanceIndex, TermMapping
 from .taxonomy import TAXONOMY, unknown_terms
 
@@ -350,6 +350,14 @@ def _check_taxonomy(
         else:
             # Legacy flat list — check each stage name
             bad = unknown_terms(dim_id, value if isinstance(value, list) else [value])
+    # F-CONCURRENCY uses ConcurrencyGraph — check node names
+    elif dim_id == "F-CONCURRENCY":
+        if isinstance(value, ConcurrencyGraph):
+            bad = [n for n in value.nodes if n not in vocab]
+        elif isinstance(value, dict) and "nodes" in value:
+            bad = [n for n in value["nodes"] if n not in vocab]
+        else:
+            bad = unknown_terms(dim_id, value if isinstance(value, (list, frozenset, set)) else [value])
     elif isinstance(value, (list, set, frozenset)):
         bad = unknown_terms(dim_id, value)
     elif isinstance(value, str):
@@ -389,7 +397,7 @@ def _check_term_maps(
             actual_terms = set(val)
         elif isinstance(val, str):
             actual_terms = {val}
-        elif isinstance(val, PipelineGraph):
+        elif isinstance(val, (PipelineGraph, ConcurrencyGraph)):
             actual_terms = set(val.nodes)
         elif ann.level is EvidenceLevel.CONFLICTING and ann.conflicting_values:
             for cv in ann.conflicting_values:

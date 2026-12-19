@@ -1,5 +1,5 @@
 """
-embed.py -- Geometric embedding layer for GEO-LANG v0.7.3.
+embed.py -- Geometric embedding layer for GEO-LANG v0.7.6.
 
 This module implements the encoding function
 
@@ -9,12 +9,13 @@ that maps an implementation identity record (FeatureRecord) to an EncodedRecord
 containing a numeric feature vector, a per-dimension evidence-state mask, and
 a coordinate schema.
 
-v0.7.3 STATUS
+v0.7.6 STATUS
 -------------
 make_vocabulary, validate_weights, validate_terms  -- IMPLEMENTED
 encode_set, encode_categorical, encode_pipeline    -- IMPLEMENTED
+encode_concurrency                                 -- IMPLEMENTED (normalised GED, v0.7.6)
 encode_record                                      -- IMPLEMENTED
-distance                                           -- IMPLEMENTED (Jaccard / angular, schema-checked)
+distance                                           -- IMPLEMENTED (Jaccard / GED / angular, schema-checked)
 coverage, project                                  -- IMPLEMENTED
 
 Design rules (see specs/phase_I_missing_data.md §4,
@@ -55,7 +56,7 @@ from enum import Enum
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .evidence import EvidenceLevel
-from .model import DIMENSIONS, FeatureRecord, MathRepr, PipelineGraph
+from .model import DIMENSIONS, ConcurrencyGraph, FeatureRecord, MathRepr, PipelineGraph
 
 
 # ---------------------------------------------------------------------------
@@ -272,6 +273,49 @@ def encode_categorical(
     return [1.0 if t == value else 0.0 for t in vocabulary]
 
 
+def encode_concurrency(
+    graph: ConcurrencyGraph,
+    prim_vocab: OrderedVocabulary,
+) -> FeatureVector:
+    """
+    Encode a F-CONCURRENCY ConcurrencyGraph as a flattened node+edge vector.
+
+    Returns the concatenation of:
+    - Node membership: binary, length |prim_vocab|
+    - Adjacency: binary, length |prim_vocab|^2 (row-major, symmetric: both
+      (i,j) and (j,i) are set for each undirected edge {i, j})
+
+    Total length: |prim_vocab| + |prim_vocab|^2.
+
+    Raises
+    ------
+    ValueError if any node in graph.nodes is not in prim_vocab, or if any
+    edge endpoint is not in prim_vocab.
+    """
+    validate_terms(list(graph.nodes), prim_vocab, "F-CONCURRENCY")
+    edge_endpoints = [ep for edge in graph.edges for ep in edge]
+    if edge_endpoints:
+        validate_terms(edge_endpoints, prim_vocab, "F-CONCURRENCY/edges")
+
+    n = len(prim_vocab)
+    idx = {t: i for i, t in enumerate(prim_vocab)}
+
+    # Node membership
+    node_vec = [1.0 if t in graph.nodes else 0.0 for t in prim_vocab]
+
+    # Adjacency (symmetric: set both (i,j) and (j,i) for each undirected edge)
+    edge_vec = [0.0] * (n * n)
+    for edge in graph.edges:
+        edge_list = list(edge)
+        if len(edge_list) == 2:
+            i, j = idx.get(edge_list[0]), idx.get(edge_list[1])
+            if i is not None and j is not None:
+                edge_vec[i * n + j] = 1.0
+                edge_vec[j * n + i] = 1.0
+
+    return node_vec + edge_vec
+
+
 def encode_pipeline(
     graph: PipelineGraph,
     stage_vocab: OrderedVocabulary,
@@ -408,7 +452,11 @@ def encode_record(
         used_vocabs[dim_id] = vocab
 
         # Record sub-vector length under this vocabulary (schema contract).
-        sub_len = len(vocab) + len(vocab) ** 2 if dim_id == "F-COMPILATION" else len(vocab)
+        sub_len = (
+            len(vocab) + len(vocab) ** 2
+            if dim_id in ("F-COMPILATION", "F-CONCURRENCY")
+            else len(vocab)
+        )
         schema[dim_id] = sub_len
 
         start = len(vector)
@@ -453,7 +501,7 @@ def encode_record(
 def _zero_sub_vector(dim_id: str, vocab: OrderedVocabulary) -> FeatureVector:
     """Return a zero sub-vector of the correct length for this dimension."""
     n = len(vocab)
-    if dim_id == "F-COMPILATION":
+    if dim_id in ("F-COMPILATION", "F-CONCURRENCY"):
         return [0.0] * (n + n * n)
     return [0.0] * n
 
@@ -482,7 +530,15 @@ def _encode_dimension(
     if dim_id == "F-COMPILATION" and isinstance(value, PipelineGraph):
         return encode_pipeline(value, vocab)
 
-    # Set / Relation / Graph / Semantic -- all flat frozenset in v0.7
+    # F-CONCURRENCY: encode as node+edge binary vector (exact GED, v0.7.6).
+    # Flat frozensets (legacy v0.6) are coerced to nodes-only ConcurrencyGraphs.
+    if dim_id == "F-CONCURRENCY":
+        if isinstance(value, ConcurrencyGraph):
+            return encode_concurrency(value, vocab)
+        if isinstance(value, (frozenset, set, list)):
+            return encode_concurrency(ConcurrencyGraph.from_list(value), vocab)
+
+    # Set / Relation / Semantic -- flat frozenset in v0.7
     if isinstance(value, (frozenset, set, list)):
         return encode_set(list(value), vocab, dim_id)
 
@@ -564,6 +620,36 @@ def _dim_distance_from_vectors(
                 d_node = _jaccard_binary(node_a, node_b)
                 d_edge = _jaccard_binary(edge_a, edge_b)
                 return 0.5 * d_node + 0.5 * d_edge
+        # Fallback: treat as flat binary
+        return _jaccard_binary(va, vb)
+
+    if dim_id == "F-CONCURRENCY":
+        # Split into node and edge portions (same layout as F-COMPILATION).
+        # node portion length = n, edge portion = n*n, total = n*(n+1).
+        #
+        # Normalised GED (matches _ged_undirected in compare.py):
+        #   GED      = |sym_diff(nodes)| + |sym_diff(edges)|
+        #            = popcount(node_a XOR node_b) + popcount(edge_a XOR edge_b)
+        #   max_GED  = |N_A| + |N_B| + |E_A| + |E_B|
+        #            = popcount(node_a) + popcount(node_b)
+        #            + popcount(edge_a) + popcount(edge_b)
+        #   d_GRAPH  = GED / max_GED   ∈ [0, 1]
+        #
+        # Both-empty → d = 0.0 (vacuously identical).
+        L = len(va)
+        if L > 0:
+            n = int((-1 + math.sqrt(1 + 4 * L)) / 2 + 0.5)
+            if n * (n + 1) == L:
+                node_a, edge_a = va[:n], va[n:]
+                node_b, edge_b = vb[:n], vb[n:]
+                node_sym_diff = sum(1 for x, y in zip(node_a, node_b) if x != y)
+                edge_sym_diff = sum(1 for x, y in zip(edge_a, edge_b) if x != y)
+                ged = node_sym_diff + edge_sym_diff
+                # max_GED = sum of all 1-bits across both vectors (deletion + insertion)
+                max_ged = (sum(node_a) + sum(node_b) + sum(edge_a) + sum(edge_b))
+                if max_ged == 0:
+                    return 0.0  # Both empty — identical (d=0)
+                return ged / max_ged
         # Fallback: treat as flat binary
         return _jaccard_binary(va, vb)
 

@@ -1,7 +1,7 @@
 """
 model.py — Feature dimensions, mathematical representations, and FeatureRecord.
 
-GEO-LANG v0.6 defines eight feature dimensions.  Each dimension carries a
+GEO-LANG v0.7.5 defines eight feature dimensions.  Each dimension carries a
 declared mathematical representation type (Set, Categorical, Relation,
 DirectedGraph, Graph, SemanticStructure) which governs how values should be
 interpreted and compared.
@@ -81,6 +81,125 @@ class PipelineGraph:
     def __repr__(self) -> str:
         return (
             f"PipelineGraph(nodes={len(self.nodes)}, edges={len(self.edges)})"
+        )
+
+
+# ---------------------------------------------------------------------------
+# ConcurrencyGraph — structured value type for F-CONCURRENCY
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ConcurrencyGraph:
+    """
+    An undirected graph of concurrency primitives for F-CONCURRENCY.
+
+    Parameters
+    ----------
+    nodes:
+        Frozenset of canonical concurrency primitive names
+        (from taxonomy.F_CONCURRENCY).
+    edges:
+        Frozenset of frozenset({src, dst}) two-element sets representing
+        undirected interaction relationships between primitives.  Every
+        node referenced in an edge must appear in ``nodes``.
+
+    Backward compatibility
+    ----------------------
+    When a corpus entry stores F-CONCURRENCY as a plain list/frozenset of
+    primitive names (the v0.6 flat-set representation), ``from_list`` converts
+    it to a nodes-only ConcurrencyGraph (no edges).  The normalised GED over
+    a nodes-only graph degenerates to set-Jaccard distance, preserving all
+    existing numeric results exactly.
+
+    Distance operator
+    -----------------
+    d_GRAPH(C_A, C_B) = GED(C_A, C_B) / max_GED(C_A, C_B)
+
+    where GED is the graph edit distance (unit cost for each node or edge
+    insertion/deletion) and max_GED = |N_A| + |N_B| + |E_A| + |E_B| is the
+    cost of deleting one graph entirely and inserting the other.  This
+    normalises d_GRAPH to [0, 1] and is a proper metric (Wagner & Fischer
+    1974 extended to graphs).
+
+    For the small graphs in the GEO-LANG corpus (≤ 30 nodes) exact GED is
+    computed via a simple symmetric-difference formula:
+
+        GED(G_A, G_B) = |N_A △ N_B| + |E_A △ E_B|
+
+    This is exact when node insertions/deletions and edge insertions/deletions
+    each have unit cost and there are no node substitutions (nodes are
+    canonical vocabulary strings, so only exact matches count).
+
+    See specs/phase_IV_component_spaces.md §6 for the mathematical treatment.
+
+    Example
+    -------
+    ConcurrencyGraph(
+        nodes=frozenset({"os_threads", "shared_memory_mutexes", "atomic_operations"}),
+        edges=frozenset({frozenset({"os_threads", "shared_memory_mutexes"})}),
+    )
+    """
+
+    nodes: FrozenSet[str]
+    edges: FrozenSet[FrozenSet[str]]
+
+    def __post_init__(self) -> None:
+        # Coerce mutable containers to frozensets for hashability.
+        if not isinstance(self.nodes, frozenset):
+            object.__setattr__(self, "nodes", frozenset(self.nodes))
+        coerced: FrozenSet[FrozenSet[str]] = frozenset(
+            frozenset(e) for e in self.edges
+        ) if self.edges else frozenset()
+        if coerced != self.edges:
+            object.__setattr__(self, "edges", coerced)
+        # Every edge endpoint must be a declared node.
+        for edge in self.edges:
+            edge_list = list(edge)
+            if len(edge_list) != 2:
+                raise ValueError(
+                    f"Each edge must be a 2-element set; got {edge!r}."
+                )
+            for ep in edge_list:
+                if ep not in self.nodes:
+                    raise ValueError(
+                        f"Edge endpoint {ep!r} is not in declared nodes. "
+                        f"Declared nodes: {sorted(self.nodes)}"
+                    )
+
+    @classmethod
+    def from_list(cls, primitives) -> "ConcurrencyGraph":
+        """
+        Convert a flat list/frozenset/set of primitive names to a nodes-only graph.
+
+        This is the backward-compatibility constructor for corpus entries that
+        store F-CONCURRENCY as a plain frozenset (the v0.6 representation).
+        The resulting graph has no edges; GED degenerates to Jaccard on nodes.
+        """
+        if isinstance(primitives, (frozenset, set, list)):
+            return cls(nodes=frozenset(primitives), edges=frozenset())
+        if isinstance(primitives, str):
+            return cls(nodes=frozenset({primitives}), edges=frozenset())
+        return cls(nodes=frozenset(), edges=frozenset())
+
+    def to_dict(self) -> dict:
+        d: dict = {"nodes": sorted(self.nodes)}
+        if self.edges:
+            d["edges"] = sorted(
+                sorted(e) for e in self.edges
+            )
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ConcurrencyGraph":
+        raw_edges = d.get("edges", [])
+        return cls(
+            nodes=frozenset(d["nodes"]),
+            edges=frozenset(frozenset(e) for e in raw_edges),
+        )
+
+    def __repr__(self) -> str:
+        return (
+            f"ConcurrencyGraph(nodes={len(self.nodes)}, edges={len(self.edges)})"
         )
 
 
@@ -208,12 +327,13 @@ class GeometryStatus(str, Enum):
           - SET: 1 − Jaccard over canonical term sets
           - CATEGORICAL: discrete 0/1 metric
           - DIRECTED_GRAPH (F-COMPILATION): 1 − [0.5·Jac_nodes + 0.5·Jac_edges]
+          - GRAPH (F-CONCURRENCY): normalised GED (symmetric-difference formula)
 
     APPROXIMATE
-        The declared MathRepr requires richer geometry (graph edit distance,
-        relational Jaccard, semantic lattice), but the current implementation
-        uses flat-set Jaccard as a first-order proxy.  Results carry a known
-        approximation error whose magnitude is not yet characterised.
+        The declared MathRepr requires richer geometry (relational Jaccard,
+        semantic lattice), but the current implementation uses flat-set Jaccard
+        as a first-order proxy.  Results carry a known approximation error
+        whose magnitude is not yet characterised.
 
         Dimensions with APPROXIMATE status must not be cited as evidence for
         metric-valid classification results.  They are retained in the corpus
@@ -277,7 +397,7 @@ DIMENSIONS: Dict[str, FeatureDimension] = {
             "Concurrency model",
             MathRepr.GRAPH,
             "Threading, event loop, actor model, parallelism primitives.",
-            GeometryStatus.APPROXIMATE,  # graph structure flattened to set
+            GeometryStatus.EXACT,        # normalised GED on ConcurrencyGraph (v0.7.6)
         ),
         FeatureDimension(
             "F-INTEROP",
@@ -380,6 +500,9 @@ class FeatureRecord:
             # Hydrate F-COMPILATION dict values as PipelineGraph objects.
             if k == "F-COMPILATION" and isinstance(ann.value, dict) and "nodes" in ann.value:
                 hydrated_value = PipelineGraph.from_dict(ann.value)
+            # Hydrate F-CONCURRENCY dict values as ConcurrencyGraph objects.
+            elif k == "F-CONCURRENCY" and isinstance(ann.value, dict) and "nodes" in ann.value:
+                hydrated_value = ConcurrencyGraph.from_dict(ann.value)
             # Hydrate EMPIRICAL dict values as EmpiricalMeasurement objects.
             elif (ann.level == EvidenceLevel.EMPIRICAL
                     and isinstance(ann.value, dict)

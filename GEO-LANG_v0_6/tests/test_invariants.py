@@ -1059,9 +1059,10 @@ class TestGeometryStatusAnnotations(unittest.TestCase):
     F-INTEROP, F-CONTROL.
     """
 
-    EXPECTED_EXACT = {"F-PARADIGM", "F-EXECUTION", "F-COMPILATION"}
+    # v0.7.6: F-CONCURRENCY promoted to EXACT (normalised GED on ConcurrencyGraph).
+    EXPECTED_EXACT = {"F-PARADIGM", "F-EXECUTION", "F-COMPILATION", "F-CONCURRENCY"}
     EXPECTED_APPROXIMATE = {
-        "F-TYPING", "F-MEMORY", "F-CONCURRENCY", "F-INTEROP", "F-CONTROL"
+        "F-TYPING", "F-MEMORY", "F-INTEROP", "F-CONTROL"
     }
 
     def test_all_dimensions_have_geometry_status(self):
@@ -1086,7 +1087,7 @@ class TestGeometryStatusAnnotations(unittest.TestCase):
                 f"{dim_id} should be APPROXIMATE")
 
     def test_coverage_all_eight_dimensions(self):
-        """INV-23: All 8 dimensions are covered (5 approximate + 3 exact)."""
+        """INV-23: All 8 dimensions are covered (4 approximate + 4 exact)."""
         from geolang.model import DIMENSIONS, GeometryStatus
         exact = {d for d, dim in DIMENSIONS.items()
                  if dim.geometry_status == GeometryStatus.EXACT}
@@ -1117,6 +1118,7 @@ class TestFallbackNonMetricMode(unittest.TestCase):
 
     def test_fallback_mode_produces_valid_similarity_range(self):
         """INV-24: Fallback (no domain) comparisons return values in [0,1] or None."""
+        import warnings
         from geolang.compare import _angular_distance
         from geolang.model import EmpiricalMeasurement
         # A and B share "x"; B and C share "y"; A and C share neither
@@ -1130,21 +1132,30 @@ class TestFallbackNonMetricMode(unittest.TestCase):
         C = EmpiricalMeasurement(description="C",
             metrics={"y": {"value": 1.0, "unit": "u", "method": "m", "date": "2024-01-01"}})
 
-        d_ab = _angular_distance(A, B)
-        d_bc = _angular_distance(B, C)
-        d_ac = _angular_distance(A, C)
-
-        # A and B share "x" → comparison defined
+        # A and B share "x" → comparison defined; must emit non-metric warning
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            d_ab = _angular_distance(A, B)
         self.assertIsNotNone(d_ab)
         self.assertGreaterEqual(d_ab, 0.0)
         self.assertLessEqual(d_ab, 1.0)
+        self.assertTrue(any("non-metric mode" in str(w.message) for w in caught),
+            "Fallback mode must emit a non-metric warning when domain is absent")
 
-        # B and C share "y" → comparison defined
+        # B and C share "y" → comparison defined; must emit non-metric warning
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            d_bc = _angular_distance(B, C)
         self.assertIsNotNone(d_bc)
         self.assertGreaterEqual(d_bc, 0.0)
         self.assertLessEqual(d_bc, 1.0)
+        self.assertTrue(any("non-metric mode" in str(w.message) for w in caught),
+            "Fallback mode must emit a non-metric warning when domain is absent")
 
-        # A and C share nothing → None (correct non-metric behaviour)
+        # A and C share nothing → None (no warning; nothing to compare)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            d_ac = _angular_distance(A, C)
         self.assertIsNone(d_ac,
             "A and C share no metrics — fallback must return None, not a spurious 0")
 

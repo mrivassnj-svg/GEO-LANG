@@ -1,9 +1,9 @@
 """
-GEO-LANG v0.6 — Geometric Extensible Ontology for Language ANalysis.
+GEO-LANG v0.7.6 — Geometric Extensible Ontology for Language ANalysis.
 
 Public surface area:
     from geolang.evidence     import Annotated, EvidenceLevel
-    from geolang.model        import FeatureRecord, DIMENSIONS, PipelineGraph, EmpiricalMeasurement
+    from geolang.model        import FeatureRecord, DIMENSIONS, PipelineGraph, ConcurrencyGraph, EmpiricalMeasurement
     from geolang.taxonomy     import TAXONOMY, unknown_terms
     from geolang.corpus       import Corpus
     from geolang.classify     import ClassificationSummary, summarise_corpus
@@ -15,10 +15,10 @@ Public surface area:
     from geolang.downloader   import Downloader, DownloadReport
 """
 
-__version__ = "0.6.0"
+__version__ = "0.7.6"
 __all__ = [
     "Annotated", "EvidenceLevel",
-    "FeatureRecord", "DIMENSIONS", "PipelineGraph", "EmpiricalMeasurement",
+    "FeatureRecord", "DIMENSIONS", "PipelineGraph", "ConcurrencyGraph", "EmpiricalMeasurement",
     "TAXONOMY", "unknown_terms",
     "Corpus",
     "ClassificationSummary", "summarise_corpus",
