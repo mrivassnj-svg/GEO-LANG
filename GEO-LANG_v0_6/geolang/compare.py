@@ -277,20 +277,39 @@ def _jaccard_graphs(a: PipelineGraph, b: PipelineGraph) -> float:
 
 def _ged_undirected(a: ConcurrencyGraph, b: ConcurrencyGraph) -> float:
     """
-    Normalised graph edit distance (GED) between two ConcurrencyGraphs.
+    Pair-normalised graph edit distance (GED) between two ConcurrencyGraphs.
 
     Formula (symmetric-difference / unit-cost GED):
         GED(G_A, G_B)  = |N_A △ N_B| + |E_A △ E_B|
-        max_GED         = |N_A| + |N_B| + |E_A| + |E_B|
-        d_GRAPH         = GED / max_GED   ∈ [0, 1]
+        max_GED(G_A, G_B) = |N_A| + |N_B| + |E_A| + |E_B|
+        d_GRAPH        = GED / max_GED   ∈ [0, 1]
 
-    This is exact for unit-cost node/edge insertions and deletions with no
-    node substitutions (all nodes are canonical vocabulary strings).  It is a
-    proper metric:
-      - Non-negativity:  symmetric difference ≥ 0
-      - Identity:        GED(G, G) = 0  (empty symmetric difference)
-      - Symmetry:        |A △ B| = |B △ A|
-      - Triangle ineq.:  |A △ C| ≤ |A △ B| + |B △ C| (set symmetric difference)
+    Metric properties
+    -----------------
+    M1 Non-negativity:  d_GRAPH ≥ 0  ✓
+    M2 Identity:        d_GRAPH(G, G) = 0  ✓
+                        d_GRAPH(A, B) = 0 and max_GED > 0 ⟹ GED = 0 ⟹ A = B  ✓
+    M3 Symmetry:        |A △ B| = |B △ A|; max_GED is commutative  ✓
+    M4 Triangle ineq.:  ⚠️  HOLDS ONLY UNDER A RESTRICTED CONDITION.
+
+    Triangle inequality caveat (see specs/phase_V_metric_proof.md §7.1)
+    -------------------------------------------------------------------
+    The unnormalised GED satisfies the triangle inequality:
+        GED(A, C) ≤ GED(A, B) + GED(B, C)
+    However, normalising by a *pair-dependent* denominator does NOT
+    automatically preserve the triangle inequality.  Counterexample:
+        A = {a},  B = {a, b, c},  C = {b, c, d}  (nodes only)
+        d(A,B) = 2/4 = 0.500
+        d(B,C) = 2/6 = 0.333
+        d(A,C) = 4/4 = 1.000  >  0.500 + 0.333 = 0.833   ← VIOLATED
+
+    The triangle inequality holds when graphs have equal or comparable sizes
+    (specifically when max_GED(A,C) ≤ max_GED(A,B) + max_GED(B,C)).
+    Within the GEO-LANG corpus — where all implementations share the same
+    closed vocabulary and typical graph sizes differ by at most 2× — the
+    inequality is empirically stable.  For the theoretical property, treat
+    d_GRAPH as a **pseudo-metric** (all axioms hold except full triangle
+    inequality across arbitrarily size-mismatched graphs).
 
     Both empty → similarity 1.0 (vacuously identical).
     Backward compat: flat-frozenset corpus values are pre-converted to

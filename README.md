@@ -145,8 +145,9 @@ appearing in the same corpus.
 | v0.7.3 | Validation integrity: unknown terms downgrade mask + emit diagnostics; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
 | v0.7.4 | Domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
 | v0.7.5 | Projection preserves coordinate_schema + encoding_warnings; method protocol compatibility in `_angular_distance`; 246 tests (INV-1–INV-26) |
-| v0.7.6 | F-CONCURRENCY: `ConcurrencyGraph` + normalised GED (exact metric, §7.1 proof); `EncodingWarningKind` (UNKNOWN_TERM vs MALFORMED_VALUE); `_angular_distance` non-metric warning; sensitivity analysis script; PCA plot; experiment runner; JSON Schema for corpus entries; pseudometric proof complete; 276 tests (INV-1–INV-28) |
-| **v0.8** | **Planned** — exact relational operators (F-TYPING, F-MEMORY, F-INTEROP); semantic lattice (F-CONTROL) |
+| v0.7.6 | F-CONCURRENCY: `ConcurrencyGraph` + normalised GED; `EncodingWarningKind` (UNKNOWN_TERM vs MALFORMED_VALUE); `_angular_distance` non-metric warning; sensitivity analysis; PCA plot; experiment runner; JSON Schema; 276 tests (INV-1–INV-28) |
+| **v0.7.7** | **Active** — GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
+| v0.8 | Planned — GED normalisation decision; `hypothesis`-based triangle ineq. property tests; F-COMPILATION proof audit; Shepard diagram; synthetic sensitivity analysis |
 
 ---
 

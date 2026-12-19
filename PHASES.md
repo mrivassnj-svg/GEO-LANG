@@ -11,9 +11,10 @@ Update it in the same commit that closes a phase deliverable.
 |---|-------|----------|-------|--------|
 | 1 | Documentation lag (corpus count, test count) | High | — | ✅ Closed v0.7.4 |
 | 2 | No geometric embedding function defined | Critical | IV | ✅ Closed v0.7 (`embed.py` functional) |
-| 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Closed v0.7.6 — `ConcurrencyGraph` + normalised GED; `GeometryStatus.EXACT`; pseudo-metric proof in `specs/phase_V_metric_proof.md §7.1` |
+| 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Partially closed v0.7.6 — `ConcurrencyGraph` + normalised GED; `GeometryStatus.APPROXIMATE` (pair-normalised GED violates triangle ineq. for size-mismatched graphs; retracted full-metric claim v0.7.7) |
 | 3b | F-CONTROL / F-TYPING / F-MEMORY / F-INTEROP use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact relational/lattice operators deferred to v0.8 |
 | 4 | Equal dimension weighting is unjustified | High | V | ✅ Closed v0.7.6 — OAT sensitivity analysis run; all 8 dims show HIGH influence; equal weighting defensible but F-CONCURRENCY and F-EXECUTION most rank-shifting; `scripts/sensitivity_analysis.py` |
+| 9 | d_GRAPH full-metric claim incorrect | Critical | V | ✅ Closed v0.7.7 — §7.1 retracted; counterexample added to specs; INV-29 adversarial tests; GED normalisation decision deferred to v0.8 |
 | 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — | ✅ Closed v0.6 |
 | 6 | Empirical variable-domain problem | Critical | V | ✅ Closed v0.7.4 (complete domain required; partial → None) |
 | 7 | Encoding validation errors discarded silently | High | VI | ✅ Closed v0.7.4 (`EncodingWarning` diagnostic report) |
@@ -30,7 +31,7 @@ Update it in the same commit that closes a phase deliverable.
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.7.6) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | 🟢 Active (v0.7.7) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 

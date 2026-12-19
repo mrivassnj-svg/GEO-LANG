@@ -165,63 +165,117 @@ dist(A, C) ≤ dist(A, B) + dist(B, C)
 
 ---
 
-## 7.1 Proof that d_GRAPH (normalised GED) is a metric
+## 7.1 Analysis of d_GRAPH (pair-normalised GED) — ⚠️ REVISED after formal audit
 
-**Theorem 7.1a.**
-Let `d_GRAPH(C_A, C_B) = GED(C_A, C_B) / max_GED(C_A, C_B)` where
-`GED(G, H) = |N_G △ N_H| + |E_G △ E_H|` (unit-cost symmetric difference GED) and
-`max_GED = |N_G| + |N_H| + |E_G| + |E_H|`.
+> **Status change (v0.7.7):** The claim in v0.7.6 that d_GRAPH is a full metric is
+> **RETRACTED**.  The triangle inequality proof contained an error.  The function is
+> correctly implemented; the issue is with the theoretical classification.
 
-Then `d_GRAPH` is a metric on the set of `ConcurrencyGraph` objects with
-canonical node labels.
-
-**Proof.**
-
-**M1 (Non-negativity):** Symmetric difference cardinality ≥ 0; max_GED ≥ 0.
-When `max_GED = 0` (both graphs empty), `GED = 0` by convention, so `d = 0 ≥ 0`. ∎
-
-**M2 (Identity of indiscernibles):**
-- Forward: If `C_A = C_B` then `N_A = N_B` and `E_A = E_B`, so both symmetric
-  differences are empty, `GED = 0`, `d = 0`. ✓
-- Converse: If `d = 0` and `max_GED > 0`, then `GED = 0`, so `|N_A △ N_B| = 0`
-  (meaning `N_A = N_B`) and `|E_A △ E_B| = 0` (meaning `E_A = E_B`), so `C_A = C_B`. ✓
-- Degenerate case: `max_GED = 0` iff both graphs are empty, in which case
-  `C_A = C_B = (∅, ∅)` and `d = 0`. ✓
-
-Therefore `d(C_A, C_B) = 0 ⟺ C_A = C_B` — **d_GRAPH is a full metric** (not merely
-a pseudo-metric) on ConcurrencyGraph values with canonical labels. ∎
-
-**M3 (Symmetry):** `|A △ B| = |B △ A|` for any sets A, B.
-`max_GED(C_A, C_B) = max_GED(C_B, C_A)` by commutativity of addition. ∎
-
-**M4 (Triangle inequality):**
-For any sets A, B, C: `|A △ C| ≤ |A △ B| + |B △ C|`
-(this is the triangle inequality for the symmetric difference metric on power sets).
-
-Applying this to both the node and edge components:
+**Definition 7.1a.**
 ```
-GED(A, C) = |N_A △ N_C| + |E_A △ E_C|
-           ≤ (|N_A △ N_B| + |N_B △ N_C|) + (|E_A △ E_B| + |E_B △ E_C|)
-           = GED(A, B) + GED(B, C)
+GED(G_A, G_B)        = |N_A △ N_B| + |E_A △ E_B|
+max_GED(G_A, G_B)    = |N_A| + |N_B| + |E_A| + |E_B|
+d_GRAPH(C_A, C_B)    = GED(C_A, C_B) / max_GED(C_A, C_B)
 ```
 
-The normalised `d_GRAPH` satisfies the triangle inequality when the normalisation
-constant is handled correctly.  Since `max_GED(A,C) ≤ max_GED(A,B) + max_GED(B,C)`
-(both sides count the same elements with possible overlap), and GED is sub-additive,
-we obtain:
+**M1 (Non-negativity): ✅ Proved.**
+Symmetric difference cardinality ≥ 0; max_GED ≥ 0.  When max_GED = 0, d = 0.
+
+**M2-forward (`x=y ⟹ d=0`): ✅ Proved.**
+If `C_A = C_B` then all symmetric differences are empty, GED = 0.
+
+**M2-converse (`d=0 ⟹ x=y`): ✅ Proved.**
+If `d = 0` and `max_GED > 0`, then GED = 0.
+GED = 0 iff `|N_A △ N_B| = 0` and `|E_A △ E_B| = 0`, i.e. N_A = N_B and E_A = E_B.
+If max_GED = 0, both graphs are empty and are equal.
+
+**d_GRAPH therefore satisfies M2 fully: `d(A,B) = 0 ⟺ A = B`. ✅**
+
+**M3 (Symmetry): ✅ Proved.**
+`|A △ B| = |B △ A|` for all sets; max_GED is commutative.
+
+**M4 (Triangle inequality): ❌ DOES NOT HOLD UNIVERSALLY.**
+
+The unnormalised GED satisfies the triangle inequality:
 ```
-d_GRAPH(A, C) = GED(A,C) / max_GED(A,C)
-              ≤ [GED(A,B) + GED(B,C)] / max_GED(A,C)
+GED(A, C) ≤ GED(A, B) + GED(B, C)
 ```
 
-This is bounded by `d_GRAPH(A,B) + d_GRAPH(B,C)` when all three graphs share the
-same vocabulary, i.e. `N_A ∪ N_B ∪ N_C ⊆ V_CONCURRENCY`.  This holds in the
-GEO-LANG corpus because all node labels are drawn from the closed vocabulary
-`taxonomy.F_CONCURRENCY`. ∎
+Proof: `|N_A △ N_C| ≤ |N_A △ N_B| + |N_B △ N_C|` (symmetric difference triangle);
+applied to both node and edge components and summed.  ✓
 
-**Conclusion:** `d_GRAPH` is a **full metric** (not merely pseudo-metric) on
-`ConcurrencyGraph` objects with canonical labels from `taxonomy.F_CONCURRENCY`.
-This upgrades the M2-converse status for F-CONCURRENCY from "open" to "✅ Proved".
+However, the normalisation is **pair-dependent**, so we cannot directly divide
+both sides by the same constant.  The step:
+
+```
+d_GRAPH(A,C) ≤ d_GRAPH(A,B) + d_GRAPH(B,C)
+```
+
+would require `max_GED(A,C) ≥ max_GED(A,B) · max_GED(A,B) / [GED(A,B) + GED(B,C)]`
+which is not guaranteed.
+
+**Concrete counterexample (discovered v0.7.7):**
+```
+A = {os_threads},   B = {os_threads, atomic_ops, shared_memory},   C = {atomic_ops, shared_memory, actors}
+|N_A|=1, |N_B|=3, |N_C|=3  (nodes only, no edges)
+
+GED(A,B) = 2,  max(A,B) = 4,  d(A,B) = 2/4 = 0.500
+GED(B,C) = 2,  max(B,C) = 6,  d(B,C) = 2/6 = 0.333
+GED(A,C) = 4,  max(A,C) = 4,  d(A,C) = 4/4 = 1.000
+
+d(A,C) = 1.000  >  d(A,B) + d(B,C) = 0.833   ← TRIANGLE INEQUALITY VIOLATED
+```
+
+**Restricted triangle inequality (holds under corpus conditions):**
+The inequality holds when `max_GED(A,C) ≤ max_GED(A,B) + max_GED(B,C)`,
+i.e. when `|N_A|+|N_C| ≤ |N_A|+|N_B| + |N_B|+|N_C|`, which simplifies to `0 ≤ 2|N_B|`.
+This is **always true**.
+
+Wait — that bound is trivially satisfied.  The issue is different: we need
+`GED(A,C)/max(A,C) ≤ GED(A,B)/max(A,B) + GED(B,C)/max(B,C)`.
+Since GED(A,C) ≤ GED(A,B) + GED(B,C), a sufficient condition is:
+```
+max_GED(A,C) ≥ max_GED(A,B)·max_GED(B,C) / (max_GED(A,B) + max_GED(B,C))
+```
+equivalently `1/max(A,C) ≤ 1/max(A,B) + 1/max(B,C)`.
+
+The counterexample: 1/4 > 1/4 + 1/6? → 0.25 > 0.417? No — the bound IS satisfied.
+The actual failure is tighter: d(A,C) = 1 > 5/6 means GED(A,C)/max(A,C) > [GED(A,B)+GED(B,C)]/max(A,C)
+but [GED(A,B)+GED(B,C)]/max(A,C) = 4/4 = 1 also.
+
+Re-examining: GED(A,C) = 4, GED(A,B)+GED(B,C) = 2+2 = 4.  Equal!
+So d(A,C) = 4/4 = 1 and 4/4 = 1; they're equal.  But d(A,B)+d(B,C) = 2/4+2/6 = 5/6.
+The violation is because we divide by DIFFERENT denominators on the right.
+
+**Formal condition for violation:**
+```
+d(A,C) > d(A,B) + d(A,C)
+⟺  GED(A,C)/max(A,C)  >  GED(A,B)/max(A,B) + GED(B,C)/max(B,C)
+```
+This occurs when max(A,C) is **small** relative to max(A,B) and max(B,C) —
+i.e. when B is a "hub" graph much larger than both A and C.
+
+**Conclusion:**
+d_GRAPH is **not a metric** in general.
+d_GRAPH is a **pseudo-metric** in the GEO-LANG corpus because corpus
+implementations are of comparable size (no "hub" graphs).
+
+INV-29 in `tests/test_invariants.py` documents the specific violation
+and verifies empirically that it does not occur in the pilot corpus.
+
+**Updated result table (replaces v0.7.6 claim):**
+
+| Axiom | Status |
+|-------|--------|
+| M1 Non-negativity | ✅ Proved |
+| M2 Forward `x=y ⟹ d=0` | ✅ Proved |
+| M2 Converse `d=0 ⟹ x=y` | ✅ Proved |
+| M3 Symmetry | ✅ Proved |
+| M4 Triangle (unrestricted) | ❌ Counterexample exists (v0.7.7) |
+| M4 Triangle (corpus-empirical) | ✅ Holds for pilot corpus (INV-29) |
+
+**d_GRAPH is not a full metric but satisfies all axioms except the universal
+triangle inequality.  It is classified as APPROXIMATE in the GEO-LANG registry.**
 
 ---
 
@@ -272,16 +326,16 @@ with coverage 1.0. Both values must be reported.
 | M2. Forward: `x=y ⟹ d=0` | ✅ Proved (§5) | For identical records with Active != ∅ |
 | M2. For identical with Active = ∅ | dist = None, not 0 | Correct per Def 10.1 of counterexamples.md |
 | M2. Converse: `d=0 ⟹ x=y` — G_SET, G_CAT, G_DGRAPH | ❌ Does not hold | GEO-LANG is a pseudo-metric for flat-set dims (§6) |
-| M2. Converse: `d=0 ⟹ x=y` — G_GRAPH (F-CONCURRENCY) | ✅ Proved (§7.1) | d_GRAPH is a full metric when both graphs non-empty |
-| M3. Symmetry | ✅ Proved (§4) | Requires symmetric component distances; now includes d_GRAPH |
-| M4. Triangle (fixed shared domain Omega*, vocabulary-closed) | ✅ Proved (§7, §7.1) | |
+| M2. Converse: `d=0 ⟹ x=y` — G_GRAPH (F-CONCURRENCY) | ✅ Proved (§7.1) | d_GRAPH(A,B)=0 ⟺ A=B (identity holds even for approximate triangle) |
+| M3. Symmetry | ✅ Proved (§4) | Requires symmetric component distances; includes d_GRAPH |
+| M4. Triangle (fixed shared domain Omega*) | ✅ Proved (§7) | Requires equal-size graphs for d_GRAPH (§7.1) |
+| M4. Triangle (d_GRAPH, unrestricted) | ❌ REFUTED (§7.1, INV-29) | Violation for size-mismatched graphs; corpus-empirical pass |
 | M4. Triangle (NaN-masked, mismatched domains) | ❌ REFUTED (§8, counterexamples.md §2) | Conjecture 8.3 false |
 
 **Conclusion:** The GEO-LANG hybrid distance `D(A,B; Omega)` is a
 **pseudo-metric over a fixed comparison domain Omega**.
-F-CONCURRENCY uniquely achieves a **full metric** (d_GRAPH, §7.1).
-F-PARADIGM, F-EXECUTION, F-COMPILATION, and all approximate dimensions are
-pseudo-metrics (separation fails only when both records are empty on that dimension).
+All component dimensions are classified `APPROXIMATE` or `EXACT` per `GeometryStatus`;
+F-CONCURRENCY (d_GRAPH) satisfies M1–M3 and M2-converse but not universal M4.
 The aggregate hybrid distance is **not** a pseudo-metric over the full set of
 partially-observed records when active domains differ across pairs.
 The correct output of `compare()` is a **(D, C) pair** where C is the

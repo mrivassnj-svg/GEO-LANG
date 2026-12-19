@@ -1766,12 +1766,19 @@ class TestConcurrencyGraph(unittest.TestCase):
         self.assertGreaterEqual(sim, 0.0)
         self.assertLessEqual(sim, 1.0)
 
-    def test_geometry_status_exact(self):
-        """F-CONCURRENCY must be annotated GeometryStatus.EXACT after v0.7.6 upgrade."""
+    def test_geometry_status_approximate(self):
+        """
+        F-CONCURRENCY must be APPROXIMATE (v0.7.7 downgrade from EXACT).
+
+        The pair-normalised GED formula satisfies M1–M3 and M2-converse but
+        violates the triangle inequality for size-mismatched graphs.
+        Downgraded following formal audit in v0.7.7.
+        See compare.py:_ged_undirected and specs/phase_V_metric_proof.md §7.1.
+        """
         from geolang.model import DIMENSIONS, GeometryStatus
         self.assertEqual(
             DIMENSIONS["F-CONCURRENCY"].geometry_status,
-            GeometryStatus.EXACT,
+            GeometryStatus.APPROXIMATE,
         )
 
     def test_compare_uses_ged_not_jaccard(self):

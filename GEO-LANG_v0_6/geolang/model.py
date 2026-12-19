@@ -323,22 +323,31 @@ class GeometryStatus(str, Enum):
     reasons.
 
     EXACT
-        The distance operator fully implements the declared MathRepr:
-          - SET: 1 − Jaccard over canonical term sets
-          - CATEGORICAL: discrete 0/1 metric
+        The distance operator fully implements the declared MathRepr and the
+        resulting function is a proven metric or pseudo-metric over the full
+        space without restriction:
+          - SET (F-PARADIGM, F-TYPING, F-MEMORY, F-INTEROP, F-CONTROL): 1 − Jaccard
+          - CATEGORICAL (F-EXECUTION): discrete 0/1 metric
           - DIRECTED_GRAPH (F-COMPILATION): 1 − [0.5·Jac_nodes + 0.5·Jac_edges]
-          - GRAPH (F-CONCURRENCY): normalised GED (symmetric-difference formula)
 
     APPROXIMATE
-        The declared MathRepr requires richer geometry (relational Jaccard,
-        semantic lattice), but the current implementation uses flat-set Jaccard
-        as a first-order proxy.  Results carry a known approximation error
-        whose magnitude is not yet characterised.
+        The distance operator either uses a proxy (flat-set Jaccard in place of
+        richer relational or lattice geometry), or is a valid distance function
+        with a *restricted* triangle inequality that does not hold universally.
+
+        F-CONCURRENCY (pair-normalised GED): M1 non-negativity, M2 identity,
+        M3 symmetry all hold.  The triangle inequality holds for graphs of
+        comparable size but is violated by size-mismatched graphs
+        (see specs/phase_V_metric_proof.md §7.1 and compare.py:_ged_undirected).
+        Treat as pseudo-metric: d_GRAPH(A,B) = 0 iff A = B, but
+        d_GRAPH(A,C) ≤ d_GRAPH(A,B) + d_GRAPH(B,C) is not guaranteed universally.
+
+        F-TYPING, F-MEMORY, F-INTEROP, F-CONTROL: flat-set Jaccard proxies.
+        Results carry a known approximation error whose magnitude is not yet
+        characterised.  Exact relational/lattice operators are planned for v0.8.
 
         Dimensions with APPROXIMATE status must not be cited as evidence for
-        metric-valid classification results.  They are retained in the corpus
-        because they carry meaningful signal even under approximation, and
-        because characterising the approximation error is a Phase V deliverable.
+        unconditional metric-valid classification results.
 
     See specs/phase_IV_component_spaces.md for the per-dimension justification.
     """
@@ -397,7 +406,10 @@ DIMENSIONS: Dict[str, FeatureDimension] = {
             "Concurrency model",
             MathRepr.GRAPH,
             "Threading, event loop, actor model, parallelism primitives.",
-            GeometryStatus.EXACT,        # normalised GED on ConcurrencyGraph (v0.7.6)
+            GeometryStatus.APPROXIMATE,  # pair-normalised GED (v0.7.6): M1–M3 + M2-converse hold;
+                                         # M4 (triangle ineq.) holds in corpus but is violated
+                                         # by size-mismatched graphs. Treat as pseudo-metric.
+                                         # See specs/phase_V_metric_proof.md §7.1.
         ),
         FeatureDimension(
             "F-INTEROP",
