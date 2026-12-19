@@ -19,6 +19,7 @@ __version__ = "0.7.6"
 __all__ = [
     "Annotated", "EvidenceLevel",
     "FeatureRecord", "DIMENSIONS", "PipelineGraph", "ConcurrencyGraph", "EmpiricalMeasurement",
+    "EncodingWarning", "EncodingWarningKind",
     "TAXONOMY", "unknown_terms",
     "Corpus",
     "ClassificationSummary", "summarise_corpus",

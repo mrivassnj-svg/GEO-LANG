@@ -1336,3 +1336,285 @@ class TestMethodProtocolCompatibility(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ---------------------------------------------------------------------------
+# INV-27 _encode_dimension: unsupported types raise with MALFORMED prefix
+# ---------------------------------------------------------------------------
+
+class TestEncodeDimensionMalformedValues(unittest.TestCase):
+    """
+    INV-27 (P1-b): _encode_dimension must raise ValueError with a [MALFORMED]
+    prefix for unsupported Python types.  encode_record must catch this and emit
+    an EncodingWarning with kind=MALFORMED_VALUE, not silently return a zero vector.
+
+    This distinguishes genuine empty values (VERIFIED frozenset()) from bad input
+    (integer, bare string on a SET dim, dict without 'nodes' on a graph dim, etc.).
+    """
+
+    def _make_set_dim_record(self, impl_id: str, dim_id: str, bad_value, level=EvidenceLevel.VERIFIED):
+        """Return a FeatureRecord with one dimension forced to an unsupported type."""
+        from geolang.model import DIMENSIONS, FeatureRecord
+        features = {}
+        for d in DIMENSIONS:
+            if d == dim_id:
+                features[d] = Annotated(value=bad_value, level=level)
+            else:
+                features[d] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+        return FeatureRecord(
+            impl_id=impl_id, name=impl_id, research_focus="malformed_test",
+            features=features,
+        )
+
+    def test_integer_on_set_dim_emits_malformed_warning(self):
+        """INV-27: Integer on F-PARADIGM (Set) → MALFORMED_VALUE warning."""
+        from geolang.embed import encode_record, EncodingWarningKind, EvidenceState
+        rec = self._make_set_dim_record("bad_int", "F-PARADIGM", 42)
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        w = enc.encoding_warnings[0]
+        self.assertEqual(w.dim_id, "F-PARADIGM")
+        self.assertEqual(w.kind, EncodingWarningKind.MALFORMED_VALUE)
+        self.assertEqual(w.resulting_state, EvidenceState.UNKNOWN)
+        self.assertIn("[MALFORMED]", w.error)
+
+    def test_integer_on_categorical_dim_emits_malformed_warning(self):
+        """INV-27: Integer on F-EXECUTION (Categorical) → MALFORMED_VALUE warning."""
+        from geolang.embed import encode_record, EncodingWarningKind, EvidenceState
+        rec = self._make_set_dim_record("bad_cat_int", "F-EXECUTION", 99)
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        w = enc.encoding_warnings[0]
+        self.assertEqual(w.dim_id, "F-EXECUTION")
+        self.assertEqual(w.kind, EncodingWarningKind.MALFORMED_VALUE)
+        self.assertIn("[MALFORMED]", w.error)
+
+    def test_dict_without_nodes_on_compilation_emits_malformed(self):
+        """INV-27: Bare dict (no 'nodes' key) on F-COMPILATION → MALFORMED."""
+        from geolang.embed import encode_record, EncodingWarningKind
+        rec = self._make_set_dim_record("bad_comp_dict", "F-COMPILATION", {"stage": "tokenizer"})
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        self.assertEqual(enc.encoding_warnings[0].kind, EncodingWarningKind.MALFORMED_VALUE)
+
+    def test_dict_without_nodes_on_concurrency_emits_malformed(self):
+        """INV-27: Bare dict (no 'nodes' key) on F-CONCURRENCY → MALFORMED."""
+        from geolang.embed import encode_record, EncodingWarningKind
+        rec = self._make_set_dim_record("bad_conc_dict", "F-CONCURRENCY", {"prim": "thread"})
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        self.assertEqual(enc.encoding_warnings[0].kind, EncodingWarningKind.MALFORMED_VALUE)
+
+    def test_bare_string_on_set_dim_emits_malformed(self):
+        """INV-27: A bare str (not list/frozenset) on a SET dim → MALFORMED."""
+        from geolang.embed import encode_record, EncodingWarningKind
+        # F-PARADIGM expects frozenset/list; a bare string is malformed.
+        rec = self._make_set_dim_record("bad_str_set", "F-PARADIGM", "functional")
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        self.assertEqual(enc.encoding_warnings[0].kind, EncodingWarningKind.MALFORMED_VALUE)
+
+    def test_unknown_term_on_set_dim_emits_unknown_term_warning(self):
+        """INV-27: Unknown term on F-PARADIGM → UNKNOWN_TERM (not MALFORMED)."""
+        from geolang.embed import encode_record, EncodingWarningKind
+        rec = self._make_set_dim_record("bad_term_set", "F-PARADIGM",
+                                        frozenset(["totally_unknown_paradigm_xyz"]))
+        enc = encode_record(rec)
+        self.assertEqual(len(enc.encoding_warnings), 1)
+        self.assertEqual(enc.encoding_warnings[0].kind, EncodingWarningKind.UNKNOWN_TERM)
+        self.assertNotIn("[MALFORMED]", enc.encoding_warnings[0].error)
+
+    def test_verified_empty_frozenset_produces_no_warning(self):
+        """
+        INV-27: VERIFIED frozenset() is a legitimate 'known-empty' value.
+        It must produce a zero vector but NO EncodingWarning (not malformed).
+        The mask stays PRESENT.
+        """
+        from geolang.embed import encode_record, EvidenceState
+        rec = self._make_set_dim_record("empty_set", "F-PARADIGM", frozenset())
+        enc = encode_record(rec)
+        self.assertEqual(enc.encoding_warnings, [],
+            "Empty VERIFIED frozenset must not emit any EncodingWarning")
+        self.assertEqual(enc.mask["F-PARADIGM"], EvidenceState.PRESENT,
+            "Empty VERIFIED frozenset must keep mask=PRESENT, not downgrade to UNKNOWN")
+
+    def test_malformed_and_empty_produce_different_masks(self):
+        """
+        INV-27: Genuine empty (VERIFIED frozenset()) vs malformed (integer):
+        same zero vector bytes but different masks.
+        This is the core invariant that the [MALFORMED] distinction enforces.
+        """
+        from geolang.embed import encode_record, EvidenceState
+        empty_rec = self._make_set_dim_record("empty", "F-PARADIGM", frozenset())
+        malformed_rec = self._make_set_dim_record("malformed", "F-PARADIGM", 42)
+
+        enc_empty = encode_record(empty_rec)
+        enc_malformed = encode_record(malformed_rec)
+
+        # Both produce a zero sub-vector for F-PARADIGM
+        self.assertEqual(enc_empty.sub_vector("F-PARADIGM"),
+                         enc_malformed.sub_vector("F-PARADIGM"))
+
+        # But the masks are different — this is the whole point.
+        self.assertEqual(enc_empty.mask["F-PARADIGM"], EvidenceState.PRESENT)
+        self.assertEqual(enc_malformed.mask["F-PARADIGM"], EvidenceState.UNKNOWN)
+
+        # And only malformed produces a warning
+        self.assertEqual(len(enc_empty.encoding_warnings), 0)
+        self.assertEqual(len(enc_malformed.encoding_warnings), 1)
+
+    def test_concurrencygraph_with_valid_nodes_dict_hydrated(self):
+        """
+        INV-27: A dict with 'nodes' key on F-CONCURRENCY must be auto-hydrated
+        (not treated as MALFORMED), producing a valid non-zero vector.
+        """
+        from geolang.embed import encode_record, EvidenceState
+        rec = self._make_set_dim_record("hydrate_conc", "F-CONCURRENCY",
+                                        {"nodes": ["os_threads", "atomic_operations"]})
+        enc = encode_record(rec)
+        self.assertEqual(enc.encoding_warnings, [],
+            "Dict with 'nodes' key must be hydrated, not flagged as MALFORMED")
+        self.assertEqual(enc.mask["F-CONCURRENCY"], EvidenceState.PRESENT)
+        sub = enc.sub_vector("F-CONCURRENCY")
+        self.assertGreaterEqual(sum(sub), 2.0,
+            "Hydrated ConcurrencyGraph must set at least 2 node bits")
+
+
+# ---------------------------------------------------------------------------
+# INV-28 GED edge cases: empty graphs, single-node, fully-distinct
+# ---------------------------------------------------------------------------
+
+class TestGEDEdgeCases(unittest.TestCase):
+    """
+    INV-28 (P1-c): Additional edge cases for the normalised GED operator
+    to verify correctness beyond the basic invariants already tested.
+    """
+
+    def _ged(self, a_nodes, b_nodes, a_edges=None, b_edges=None):
+        from geolang.compare import _ged_undirected
+        from geolang.model import ConcurrencyGraph
+        a_edges = frozenset(frozenset(e) for e in (a_edges or []))
+        b_edges = frozenset(frozenset(e) for e in (b_edges or []))
+        a = ConcurrencyGraph(nodes=frozenset(a_nodes), edges=a_edges)
+        b = ConcurrencyGraph(nodes=frozenset(b_nodes), edges=b_edges)
+        return _ged_undirected(a, b)  # returns similarity
+
+    def test_one_empty_one_nonempty(self):
+        """d_GED(∅, G) = 1.0 — similarity is 0 for empty vs non-empty."""
+        sim = self._ged([], ["os_threads"])
+        self.assertAlmostEqual(sim, 0.0, places=10)
+
+    def test_fully_disjoint_nodes_only(self):
+        """
+        d_GED({a,b}, {c,d}) = 1.0 — zero shared nodes → max distance.
+        GED = 2+2 = 4; max_GED = 2+2 = 4; d = 1.0; sim = 0.0.
+        """
+        sim = self._ged(
+            ["os_threads", "atomic_operations"],
+            ["actors", "message_passing"],
+        )
+        self.assertAlmostEqual(sim, 0.0, places=10)
+
+    def test_one_common_node_out_of_two_each(self):
+        """
+        {a, b} vs {a, c}: one common, one different each.
+        sym_diff = {b, c} → size 2; max_GED = 2+2 = 4; d = 2/4 = 0.5; sim = 0.5.
+        """
+        sim = self._ged(
+            ["os_threads", "atomic_operations"],
+            ["os_threads", "message_passing"],
+        )
+        self.assertAlmostEqual(sim, 0.5, places=10)
+
+    def test_edge_adds_to_distance(self):
+        """
+        Adding an edge increases distance: {a,b}+edge({a,b}) vs {a,b} (no edge).
+        sym_diff(nodes) = 0; sym_diff(edges) = 1; max_GED = 0+0+1+0 = 1; d = 1/1 = 1.0.
+        Wait: max_GED = |N_A|+|N_B|+|E_A|+|E_B| = 2+2+1+0 = 5; d = 1/5; sim = 4/5.
+        """
+        sim = self._ged(
+            ["os_threads", "atomic_operations"],
+            ["os_threads", "atomic_operations"],
+            a_edges=[["os_threads", "atomic_operations"]],
+            b_edges=[],
+        )
+        # max_GED = 2+2+1+0 = 5; GED = 0+1 = 1; d = 1/5; sim = 4/5
+        self.assertAlmostEqual(sim, 4.0 / 5.0, places=10)
+
+    def test_same_nodes_different_edges(self):
+        """Same vocabulary, different topology: edge contribution only."""
+        sim = self._ged(
+            ["os_threads", "shared_memory_mutexes", "atomic_operations"],
+            ["os_threads", "shared_memory_mutexes", "atomic_operations"],
+            a_edges=[["os_threads", "shared_memory_mutexes"]],
+            b_edges=[["shared_memory_mutexes", "atomic_operations"]],
+        )
+        # nodes: sym_diff = 0; edges: sym_diff = 2; max_GED = 3+3+1+1 = 8
+        # d = 2/8 = 0.25; sim = 0.75
+        self.assertAlmostEqual(sim, 0.75, places=10)
+
+    def test_triangle_inequality_on_three_graphs(self):
+        """d_GED satisfies d(A,C) ≤ d(A,B) + d(B,C) for concrete example."""
+        from geolang.compare import _ged_undirected
+        from geolang.model import ConcurrencyGraph
+        a = ConcurrencyGraph(
+            nodes=frozenset(["os_threads", "atomic_operations"]),
+            edges=frozenset(),
+        )
+        b = ConcurrencyGraph(
+            nodes=frozenset(["os_threads", "shared_memory_mutexes"]),
+            edges=frozenset(),
+        )
+        c = ConcurrencyGraph(
+            nodes=frozenset(["shared_memory_mutexes", "atomic_operations"]),
+            edges=frozenset(),
+        )
+        # Convert similarities to distances
+        d_ab = 1.0 - _ged_undirected(a, b)
+        d_bc = 1.0 - _ged_undirected(b, c)
+        d_ac = 1.0 - _ged_undirected(a, c)
+        self.assertLessEqual(d_ac, d_ab + d_bc + 1e-10,
+            f"Triangle inequality violated: d(A,C)={d_ac:.6f} > d(A,B)+d(B,C)={d_ab+d_bc:.6f}")
+
+    def test_embedding_and_compare_agree_on_graph_with_edges(self):
+        """
+        INV-28: compare.py and embed.py must agree on d_GED when edges are present.
+        (Extends INV-13 to the edge-carrying case.)
+        """
+        from geolang.compare import _ged_undirected
+        from geolang.embed import encode_record
+        from geolang.evidence import Annotated, EvidenceLevel
+        from geolang.model import ConcurrencyGraph, DIMENSIONS, FeatureRecord
+        from geolang.taxonomy import get_vocabulary_for_dimension
+
+        def _make_rec(impl_id, graph):
+            features = {}
+            for d in DIMENSIONS:
+                if d == "F-CONCURRENCY":
+                    features[d] = Annotated(value=graph, level=EvidenceLevel.VERIFIED)
+                else:
+                    features[d] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+            return FeatureRecord(impl_id=impl_id, name=impl_id, research_focus="ged_test",
+                                 features=features)
+
+        g1 = ConcurrencyGraph(
+            nodes=frozenset(["os_threads", "shared_memory_mutexes", "atomic_operations"]),
+            edges=frozenset({frozenset({"os_threads", "shared_memory_mutexes"})}),
+        )
+        g2 = ConcurrencyGraph(
+            nodes=frozenset(["os_threads", "shared_memory_parallelism"]),
+            edges=frozenset(),
+        )
+
+        sim_compare = _ged_undirected(g1, g2)
+        d_compare = 1.0 - sim_compare
+
+        vocab = get_vocabulary_for_dimension("F-CONCURRENCY")
+        enc1 = encode_record(_make_rec("ged_a", g1), vocabularies={"F-CONCURRENCY": vocab})
+        enc2 = encode_record(_make_rec("ged_b", g2), vocabularies={"F-CONCURRENCY": vocab})
+        from geolang.embed import distance as embed_distance
+        d_embed = embed_distance(enc1, enc2, restrict_to=["F-CONCURRENCY"])
+
+        self.assertAlmostEqual(d_compare, d_embed, places=8,
+            msg=f"compare/embed disagree on GED with edges: "
+                f"d_compare={d_compare:.8f} d_embed={d_embed:.8f}")

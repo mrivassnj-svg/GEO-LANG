@@ -6,17 +6,18 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.7.5):** The implementation maps language implementations
+> **Current state (v0.7.6):** The implementation maps language implementations
 > into a typed product space `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
-> using Jaccard and angular-distance operators.  Every feature value carries a
-> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
-> Unknown vocabulary terms downgrade a dimension to `UNKNOWN` and emit a
-> structured `EncodingWarning` (never a silent zero vector).  Empirical
-> comparisons enforce a declared measurement domain, unit agreement, and
-> method protocol agreement before computing a distance.  Each feature
-> dimension is explicitly annotated as `EXACT` or `APPROXIMATE` geometry.
-> Five dimensions currently use flat-set approximations; exact graph, relation,
-> and semantic operators are planned for v0.8.
+> using Jaccard, normalised GED, and angular-distance operators.  Every feature value
+> carries a mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
+> Unknown vocabulary terms downgrade a dimension to `UNKNOWN` and emit a structured
+> `EncodingWarning` with `EncodingWarningKind` (`UNKNOWN_TERM` vs `MALFORMED_VALUE`)
+> so vocabulary gaps and schema errors are distinguishable.
+> F-CONCURRENCY now uses normalised graph edit distance on `ConcurrencyGraph` values
+> (exact metric, v0.7.6) — four dimensions are now `EXACT`.
+> Four remaining dimensions (`F-TYPING`, `F-MEMORY`, `F-INTEROP`, `F-CONTROL`)
+> use flat-set Jaccard approximations; exact relational and semantic operators
+> are planned for v0.8.
 
 ---
 
@@ -29,7 +30,7 @@ formal set theory, category theory, and geometric encoding.
 | [III](phases/III/README.md) | Implementation identity specification | 🔵 In progress |
 | [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🔵 In progress |
 | [V](phases/V/README.md)   | Classification invariants and proofs | 🔵 In progress |
-| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.4) |
+| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.6) |
 | [VII](phases/VII/README.md) | Experimental validation across languages | 🟡 Planned |
 | [VIII](phases/VIII/README.md)| Research publication and reproducible specification | 🟡 Planned |
 
@@ -40,7 +41,7 @@ Legend: 🟢 Active · 🔵 In progress · 🟡 Planned · ✅ Complete
 ## Quick Start
 
 ```bash
-# Reference implementation (v0.7.4)
+# Reference implementation (v0.7.6)
 cd GEO-LANG_v0_6
 python -m geolang.demo
 python -m pytest tests/ -v
@@ -70,7 +71,8 @@ GEO-LANG/
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
 │   ├── tests/        # 246 automated tests
-│   └── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
+│   ├── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
+│   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
 └── CONTRIBUTING.md   # Contribution guide
@@ -142,8 +144,9 @@ appearing in the same corpus.
 | v0.7.2 | `_angular_distance` replaces `_cosine_similarity`; F-COMPILATION self-distance bug fixed; 206 tests |
 | v0.7.3 | Validation integrity: unknown terms downgrade mask + emit diagnostics; edge endpoint validation; empirical domain enforcement; coordinate schema check; finite-weight guard; 222 tests (INV-1–INV-19) |
 | v0.7.4 | Domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
-| **v0.7.5** | **Active** — projection preserves coordinate_schema + encoding_warnings; method protocol compatibility check in `_angular_distance`; README/PHASES reconciled to v0.7.5; 246 tests (INV-1–INV-26) |
-| v0.8 | Planned — exact graph, relation, semantic operators; sensitivity analysis |
+| v0.7.5 | Projection preserves coordinate_schema + encoding_warnings; method protocol compatibility in `_angular_distance`; 246 tests (INV-1–INV-26) |
+| v0.7.6 | F-CONCURRENCY: `ConcurrencyGraph` + normalised GED (exact metric, §7.1 proof); `EncodingWarningKind` (UNKNOWN_TERM vs MALFORMED_VALUE); `_angular_distance` non-metric warning; sensitivity analysis script; PCA plot; experiment runner; JSON Schema for corpus entries; pseudometric proof complete; 276 tests (INV-1–INV-28) |
+| **v0.8** | **Planned** — exact relational operators (F-TYPING, F-MEMORY, F-INTEROP); semantic lattice (F-CONTROL) |
 
 ---
 

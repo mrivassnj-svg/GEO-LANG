@@ -11,8 +11,9 @@ Update it in the same commit that closes a phase deliverable.
 |---|-------|----------|-------|--------|
 | 1 | Documentation lag (corpus count, test count) | High | — | ✅ Closed v0.7.4 |
 | 2 | No geometric embedding function defined | Critical | IV | ✅ Closed v0.7 (`embed.py` functional) |
-| 3 | F-CONCURRENCY / F-CONTROL use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact operators deferred to v0.8 |
-| 4 | Equal dimension weighting is unjustified | High | V | 🔵 Open — deferred to Phase V sensitivity analysis |
+| 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Closed v0.7.6 — `ConcurrencyGraph` + normalised GED; `GeometryStatus.EXACT`; pseudo-metric proof in `specs/phase_V_metric_proof.md §7.1` |
+| 3b | F-CONTROL / F-TYPING / F-MEMORY / F-INTEROP use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact relational/lattice operators deferred to v0.8 |
+| 4 | Equal dimension weighting is unjustified | High | V | ✅ Closed v0.7.6 — OAT sensitivity analysis run; all 8 dims show HIGH influence; equal weighting defensible but F-CONCURRENCY and F-EXECUTION most rank-shifting; `scripts/sensitivity_analysis.py` |
 | 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — | ✅ Closed v0.6 |
 | 6 | Empirical variable-domain problem | Critical | V | ✅ Closed v0.7.4 (complete domain required; partial → None) |
 | 7 | Encoding validation errors discarded silently | High | VI | ✅ Closed v0.7.4 (`EncodingWarning` diagnostic report) |
@@ -29,7 +30,7 @@ Update it in the same commit that closes a phase deliverable.
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.7.5) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | 🟢 Active (v0.7.6) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 
@@ -44,7 +45,8 @@ Deliverables:
 - [x] `specs/phase_I_missing_data.md` — formal treatment of UNKNOWN, NOT_APPLICABLE, CONFLICTING, known-empty; NaN sentinel rule; 5 testable invariants
 - [ ] `specs/phase_I_foundation.tex` — LaTeX version; category-theoretic formulation
 - [ ] Formal definition of feature space as typed product (drafted informally in phase_IV_hybrid_geometry.md)
-- [ ] Proof that evidence-filtered similarity satisfies pseudo-metric axioms (see phase_V_metric_proof.md §9)
+- [x] Proof that d_GRAPH (F-CONCURRENCY GED) is a full metric — `specs/phase_V_metric_proof.md §7.1` (v0.7.6)
+- [ ] Proof that remaining approximate components achieve full metric status (open for F-TYPING, F-MEMORY, F-INTEROP, F-CONTROL)
 
 ---
 
@@ -71,8 +73,8 @@ Deliverables:
 - [x] `FeatureRecord` with provenance tracing (`provenance.py`)
 - [x] Pilot corpus: 10 implementations with VERIFIED evidence
 - [x] `specs/phase_III_identity.md` — formal definitions of identical, value-equivalent, architecturally distinct; version identity rules; impl_id uniqueness constraints
-- [ ] JSON Schema for the full identity record
-- [ ] Corpus entry template
+- [x] JSON Schema for the full identity record — `specs/corpus_entry.schema.json` (v0.7.6)
+- [ ] Corpus entry template (prose document; schema alone is not sufficient)
 
 ---
 
@@ -98,10 +100,10 @@ Deliverables:
 - [x] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
 - [x] `encode_record` with `EvidenceState` mask for UNKNOWN/CONFLICTING dimensions
 - [x] `distance` with state-mask weighted combination (Jaccard / angular operators)
-- [ ] Graph edit distance approximation for G_GRAPH (F-CONCURRENCY)
+- [x] Graph edit distance for G_GRAPH (F-CONCURRENCY) — `ConcurrencyGraph` + normalised GED; `encode_concurrency`; `GeometryStatus.EXACT` (v0.7.6)
+- [x] 2-D PCA projection of 10-implementation corpus — `scripts/plot_pca.py` (v0.7.6)
 - [ ] Semantic lattice design for G_SEM (F-CONTROL)
-- [ ] 2-D PCA/UMAP projection of 10-implementation corpus
-- [ ] Proof that hybrid combination satisfies pseudo-metric axioms (-> Phase V)
+- [ ] Proof that hybrid combination satisfies pseudo-metric axioms (-> Phase V; F-CONCURRENCY proven §7.1; others open)
 
 ---
 
@@ -111,20 +113,20 @@ Deliverables:
 **Directory:** `phases/V/`
 
 Deliverables:
-- [x] `specs/phase_V_metric_proof.md` — M1/M3/M4 (shared domain) proved; pseudo-metric result; Conjecture 8.3 REFUTED
+- [x] `specs/phase_V_metric_proof.md` — M1/M3/M4 (shared domain) proved; pseudo-metric result; Conjecture 8.3 REFUTED; d_GRAPH full metric proof §7.1 (v0.7.6)
 - [x] `specs/phase_V_missing_data_counterexamples.md` — concrete counterexample; (D,C) pair proposal; state-mask encoding; non-vacuous value-equivalence; identity/incomparable contradiction resolved; 13-item change table
 - [x] `specs/phase_IV_component_spaces.md` — metric properties proved per component
 - [x] `compare.py` `ComparisonResult.coverage` — C value now returned alongside D (score)
+- [x] Dimension weight sensitivity analysis — `scripts/sensitivity_analysis.py`; OAT sweep over 7 weights × 8 dims (v0.7.6)
+- [x] `tests/test_invariants.py` — INV-1–INV-28: triangle inequality (Omega*), coverage, cross-validation D_comparison == D_embedding, malformed-value detection, GED edge cases (v0.7.6)
 - [ ] Formal proof of non-conflation, evidence-monotonicity, projection-consistency
-- [ ] Sensitivity analysis for equal vs weighted dimension scoring
-- [x] `tests/test_invariants.py` — INV-1–INV-14: triangle inequality (Omega*), coverage, cross-validation D_comparison == D_embedding, CONFLICTING mask tests
 - [ ] Counterexample corpus for edge cases
 
 ---
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.7.5)
+**Status:** 🟢 Active (v0.7.6)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:

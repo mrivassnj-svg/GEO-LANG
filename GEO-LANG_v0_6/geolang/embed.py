@@ -113,16 +113,38 @@ StateMask = Dict[str, EvidenceState]
 # Encoding diagnostic report
 # ---------------------------------------------------------------------------
 
+class EncodingWarningKind(str, Enum):
+    """
+    Classifies the reason a dimension was downgraded to UNKNOWN during encoding.
+
+    UNKNOWN_TERM
+        One or more term strings in the feature value were not found in the
+        canonical vocabulary for that dimension.  The corpus entry needs
+        correction (typo, non-canonical term, or vocabulary extension required).
+
+    MALFORMED_VALUE
+        The Python type of the feature value is not supported by the encoder
+        for this dimension.  For example, an integer or bare string where a
+        frozenset is expected, or a dict where a ConcurrencyGraph is expected.
+        This indicates a de-serialisation bug or a corpus authoring error.
+
+    Distinguishing these two kinds is important for research reproducibility:
+    - UNKNOWN_TERM → taxonomy issue (fix the corpus or extend the vocabulary)
+    - MALFORMED_VALUE → code or schema issue (fix the serialiser or the entry)
+    """
+    UNKNOWN_TERM    = "unknown_term"
+    MALFORMED_VALUE = "malformed_value"
+
+
 @dataclass
 class EncodingWarning:
     """
-    A structured record of a vocabulary validation failure that occurred during
-    encode_record().
+    A structured record of a failure that occurred during encode_record().
 
-    When _encode_dimension raises ValueError for an unknown term, encode_record
-    downgrades the dimension's EvidenceState to UNKNOWN and records this warning
-    instead of silently discarding the error message.  The list of warnings is
-    attached to the returned EncodedRecord as ``encoding_warnings``.
+    When _encode_dimension raises ValueError, encode_record downgrades the
+    dimension's EvidenceState to UNKNOWN and stores this warning instead of
+    silently discarding the error.  The list is attached to the returned
+    EncodedRecord as ``encoding_warnings``.
 
     Attributes
     ----------
@@ -130,19 +152,21 @@ class EncodingWarning:
     dim_id         : dimension ID where the failure occurred (e.g. "F-PARADIGM")
     original_level : EvidenceLevel declared in the FeatureRecord
     resulting_state: EvidenceState after downgrade (always UNKNOWN)
+    kind           : EncodingWarningKind — UNKNOWN_TERM or MALFORMED_VALUE
     error          : the full ValueError message from the failed encoder
     """
     impl_id: str
     dim_id: str
     original_level: EvidenceLevel
     resulting_state: EvidenceState
+    kind: "EncodingWarningKind"
     error: str
 
     def __str__(self) -> str:
         return (
             f"[{self.impl_id}/{self.dim_id}] "
-            f"{self.original_level.value} → {self.resulting_state.name}: "
-            f"{self.error}"
+            f"{self.original_level.value} → {self.resulting_state.name} "
+            f"({self.kind.value}): {self.error}"
         )
 
 
@@ -468,17 +492,23 @@ def encode_record(
             try:
                 sub = _encode_dimension(dim_id, dim, ann.value, vocab)
             except ValueError as exc:
-                # Unknown term: downgrade to UNKNOWN so the mask correctly
-                # reflects that this dimension carries no valid data.
-                # Record the full diagnostic in encoding_warnings so the
-                # caller can distinguish a validation failure from genuine
-                # missing evidence — required for research reproducibility.
+                # Downgrade to UNKNOWN so the mask correctly reflects that
+                # this dimension carries no valid data.
+                # Classify the failure kind so callers can distinguish a
+                # vocabulary issue from a type/schema mismatch.
+                err_msg = str(exc)
+                kind = (
+                    EncodingWarningKind.MALFORMED_VALUE
+                    if err_msg.startswith("[MALFORMED]")
+                    else EncodingWarningKind.UNKNOWN_TERM
+                )
                 warnings.append(EncodingWarning(
                     impl_id=record.impl_id,
                     dim_id=dim_id,
                     original_level=ann.level,
                     resulting_state=EvidenceState.UNKNOWN,
-                    error=str(exc),
+                    kind=kind,
+                    error=err_msg,
                 ))
                 state = EvidenceState.UNKNOWN
                 sub = _zero_sub_vector(dim_id, vocab)
@@ -517,32 +547,69 @@ def _encode_dimension(
 
     Raises
     ------
-    ValueError
-        If any term is not in vocabulary (from encode_set, encode_categorical,
-        or encode_pipeline).  The caller (encode_record) is responsible for
-        catching this and downgrading the mask to UNKNOWN so that an invalid
-        feature is never silently treated as a legitimate known-empty feature.
+    ValueError (prefixed "[MALFORMED]")
+        If the Python type of ``value`` is not supported for this dimension.
+        This indicates a de-serialisation bug or a corpus authoring error,
+        not a vocabulary gap.  The caller distinguishes this via the prefix.
+
+    ValueError (no prefix)
+        If a term string is not in the canonical vocabulary (from encode_set,
+        encode_categorical, or encode_pipeline).
+
+    In both cases the caller (encode_record) catches the ValueError, zeroes
+    the sub-vector, downgrades the mask to UNKNOWN, and stores an
+    EncodingWarning so the failure is never silent.
+
+    Design rule: every code path must either return a valid FeatureVector or
+    raise.  The old silent ``return _zero_sub_vector(...)`` fallback is gone —
+    it was indistinguishable from a legitimately empty VERIFIED value.
     """
     if dim.math_repr == MathRepr.CATEGORICAL:
-        v = value if isinstance(value, str) else str(value)
-        return encode_categorical(v, vocab, dim_id)
+        if not isinstance(value, str):
+            raise ValueError(
+                f"[MALFORMED] F-EXECUTION (Categorical) expected a str value; "
+                f"got {type(value).__name__!r}: {value!r}. "
+                f"Each CATEGORICAL dimension stores exactly one string from its vocabulary."
+            )
+        return encode_categorical(value, vocab, dim_id)
 
-    if dim_id == "F-COMPILATION" and isinstance(value, PipelineGraph):
-        return encode_pipeline(value, vocab)
+    if dim_id == "F-COMPILATION":
+        if isinstance(value, PipelineGraph):
+            return encode_pipeline(value, vocab)
+        if isinstance(value, dict) and "nodes" in value:
+            # Un-hydrated dict from JSON — attempt on-the-fly hydration.
+            return encode_pipeline(PipelineGraph.from_dict(value), vocab)
+        raise ValueError(
+            f"[MALFORMED] F-COMPILATION expected a PipelineGraph; "
+            f"got {type(value).__name__!r}: {value!r}. "
+            f"Ensure from_dict() hydration ran during corpus load."
+        )
 
-    # F-CONCURRENCY: encode as node+edge binary vector (exact GED, v0.7.6).
-    # Flat frozensets (legacy v0.6) are coerced to nodes-only ConcurrencyGraphs.
     if dim_id == "F-CONCURRENCY":
         if isinstance(value, ConcurrencyGraph):
             return encode_concurrency(value, vocab)
         if isinstance(value, (frozenset, set, list)):
+            # Backward compat: flat frozenset (v0.6 corpus format).
             return encode_concurrency(ConcurrencyGraph.from_list(value), vocab)
+        if isinstance(value, dict) and "nodes" in value:
+            # Un-hydrated dict from JSON — attempt on-the-fly hydration.
+            return encode_concurrency(ConcurrencyGraph.from_dict(value), vocab)
+        raise ValueError(
+            f"[MALFORMED] F-CONCURRENCY expected a ConcurrencyGraph, frozenset, "
+            f"set, or list; got {type(value).__name__!r}: {value!r}."
+        )
 
-    # Set / Relation / Semantic -- flat frozenset in v0.7
+    # Set / Relation / Semantic dimensions: frozenset, set, or list of strings.
     if isinstance(value, (frozenset, set, list)):
         return encode_set(list(value), vocab, dim_id)
 
-    return _zero_sub_vector(dim_id, vocab)
+    # Any other type (int, float, dict without "nodes", EmpiricalMeasurement, etc.)
+    # is a malformed value — raise so the caller emits an EncodingWarning.
+    raise ValueError(
+        f"[MALFORMED] {dim_id} ({dim.math_repr.value}) expected a frozenset, "
+        f"set, or list of strings; got {type(value).__name__!r}: {value!r}. "
+        f"This is a de-serialisation bug or corpus authoring error."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -643,10 +710,12 @@ def _dim_distance_from_vectors(
                 node_a, edge_a = va[:n], va[n:]
                 node_b, edge_b = vb[:n], vb[n:]
                 node_sym_diff = sum(1 for x, y in zip(node_a, node_b) if x != y)
-                edge_sym_diff = sum(1 for x, y in zip(edge_a, edge_b) if x != y)
+                # Each undirected edge is stored as 2 symmetric bits (i,j) + (j,i).
+                # Divide by 2 so edge counts match _ged_undirected in compare.py.
+                edge_sym_diff = sum(1 for x, y in zip(edge_a, edge_b) if x != y) // 2
                 ged = node_sym_diff + edge_sym_diff
-                # max_GED = sum of all 1-bits across both vectors (deletion + insertion)
-                max_ged = (sum(node_a) + sum(node_b) + sum(edge_a) + sum(edge_b))
+                # max_GED uses edge counts halved for the same reason.
+                max_ged = int(sum(node_a) + sum(node_b) + sum(edge_a) // 2 + sum(edge_b) // 2)
                 if max_ged == 0:
                     return 0.0  # Both empty — identical (d=0)
                 return ged / max_ged

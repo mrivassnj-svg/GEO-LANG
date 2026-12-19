@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mrivassnj-svg/GEO-LANG/blob/master/specs/corpus_entry.schema.json",
+  "title": "GEO-LANG Corpus Entry",
+  "description": "Schema for a single implementation identity record in the GEO-LANG pilot corpus (v0.7.6+). Every feature value must carry a mandatory EvidenceLevel annotation.",
+  "type": "object",
+  "required": ["impl_id", "name", "research_focus", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "impl_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Unique snake_case identifier for this implementation (e.g. 'gcc', 'cpython')."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable display name (e.g. 'GCC', 'CPython')."
+    },
+    "research_focus": {
+      "type": "string",
+      "description": "One-line description of the primary research interest of this entry."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Free-form key/value store (version strings, URLs, notes, etc.).",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null"]
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Mapping from dimension ID to annotated feature value.",
+      "required": [
+        "F-PARADIGM", "F-EXECUTION", "F-TYPING", "F-MEMORY",
+        "F-CONCURRENCY", "F-INTEROP", "F-COMPILATION", "F-CONTROL"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "F-PARADIGM":     { "$ref": "#/$defs/annotatedTermSet" },
+        "F-EXECUTION":    { "$ref": "#/$defs/annotatedCategorical" },
+        "F-TYPING":       { "$ref": "#/$defs/annotatedTermSet" },
+        "F-MEMORY":       { "$ref": "#/$defs/annotatedTermSet" },
+        "F-CONCURRENCY":  { "$ref": "#/$defs/annotatedConcurrencyGraph" },
+        "F-INTEROP":      { "$ref": "#/$defs/annotatedTermSet" },
+        "F-COMPILATION":  { "$ref": "#/$defs/annotatedPipelineGraph" },
+        "F-CONTROL":      { "$ref": "#/$defs/annotatedTermSet" }
+      }
+    },
+    "term_maps": {
+      "type": "object",
+      "description": "Per-dimension provenance: maps native implementation names to canonical GEO-LANG terms.",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/termMapping" }
+      }
+    }
+  },
+  "$defs": {
+    "evidenceLevel": {
+      "type": "string",
+      "enum": [
+        "VERIFIED", "DERIVED", "EMPIRICAL",
+        "INFERRED", "UNKNOWN", "NOT_APPLICABLE", "CONFLICTING"
+      ],
+      "description": "Mandatory evidence quality annotation. VERIFIED = primary source; DERIVED = computed from VERIFIED; EMPIRICAL = measured; INFERRED = best-effort; UNKNOWN = no data; NOT_APPLICABLE = dimension inapplicable; CONFLICTING = sources disagree."
+    },
+    "annotatedBase": {
+      "type": "object",
+      "required": ["level"],
+      "properties": {
+        "level":              { "$ref": "#/$defs/evidenceLevel" },
+        "note":               { "type": "string" },
+        "source":             { "type": "string" },
+        "conflicting_values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["value", "source"],
+            "properties": {
+              "value":  {},
+              "source": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "annotatedTermSet": {
+      "allOf": [
+        { "$ref": "#/$defs/annotatedBase" },
+        {
+          "properties": {
+            "value": {
+              "oneOf": [
+                { "type": "array",  "items": { "type": "string" } },
+                { "type": "null" }
+              ],
+              "description": "List of canonical taxonomy terms (or null for UNKNOWN/NOT_APPLICABLE)."
+            }
+          }
+        }
+      ]
+    },
+    "annotatedCategorical": {
+      "allOf": [
+        { "$ref": "#/$defs/annotatedBase" },
+        {
+          "properties": {
+            "value": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "null" }
+              ],
+              "description": "Single canonical taxonomy term string (or null for UNKNOWN/CONFLICTING)."
+            }
+          }
+        }
+      ]
+    },
+    "annotatedPipelineGraph": {
+      "allOf": [
+        { "$ref": "#/$defs/annotatedBase" },
+        {
+          "properties": {
+            "value": {
+              "oneOf": [
+                { "$ref": "#/$defs/pipelineGraphValue" },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "pipelineGraphValue": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Sorted list of canonical stage names from taxonomy.F_COMPILATION_STAGES."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Directed edges as [source, destination] pairs. Both endpoints must be in nodes."
+        }
+      }
+    },
+    "annotatedConcurrencyGraph": {
+      "allOf": [
+        { "$ref": "#/$defs/annotatedBase" },
+        {
+          "properties": {
+            "value": {
+              "oneOf": [
+                { "$ref": "#/$defs/concurrencyGraphValue" },
+                { "type": "array", "items": { "type": "string" }, "description": "Legacy flat list of primitive names (v0.6 compat)." },
+                { "type": "null" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "concurrencyGraphValue": {
+      "type": "object",
+      "required": ["nodes"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Sorted list of canonical concurrency primitive names from taxonomy.F_CONCURRENCY."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Undirected edges as [a, b] pairs (sorted). Both endpoints must be in nodes."
+        }
+      }
+    },
+    "termMapping": {
+      "type": "object",
+      "required": ["native_term", "canonical_term", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "native_term":    { "type": "string", "description": "The term as it appears in the implementation's own documentation." },
+        "canonical_term": { "type": "string", "description": "The corresponding canonical GEO-LANG taxonomy term." },
+        "source":         { "type": "string", "description": "Citation or URL for the mapping rationale." },
+        "note":           { "type": "string" }
+      }
+    }
+  }
+}

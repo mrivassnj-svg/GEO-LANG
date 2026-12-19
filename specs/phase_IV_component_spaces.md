@@ -25,7 +25,7 @@ The components correspond to the 8 feature dimensions as follows:
 | F-EXECUTION | G_CAT | Categorical | 3 |
 | F-TYPING | G_SET + G_REL | Set / Relation | 4 |
 | F-MEMORY | G_SET + G_REL | Set / Relation | 5 |
-| F-CONCURRENCY | G_GRAPH | Graph (approx: flat set) | 6 |
+| F-CONCURRENCY | G_GRAPH | Graph (ConcurrencyGraph + normalised GED, EXACT v0.7.6) | 6 |
 | F-INTEROP | G_REL | Relation | 7 |
 | F-COMPILATION | G_DGRAPH | Directed graph | 8 |
 | F-CONTROL | G_SEM | Semantic structure | 9 |
@@ -180,36 +180,35 @@ A concurrency model is a graph `C = (N, E)` where:
 - `N ⊆ V_CONCURRENCY` is a set of concurrency primitive names
 - `E ⊆ N × N` is a set of directed interaction edges
 
-**v0.6 treatment:** Only `N` is stored; `E` is empty.
-Distance = `1 − Jaccard(N_A, N_B)`.
-
-**v0.7 target:** Store `E` as well and use a normalised graph edit distance:
+**v0.7.6 implementation:** `ConcurrencyGraph` stores `N` and `E`.
+Distance uses the normalised symmetric-difference GED:
 
 ```
-d_GRAPH(C_A, C_B) = GED(C_A, C_B) / max_GED(|N_A|, |N_B|)
+d_GRAPH(C_A, C_B) = GED(C_A, C_B) / max_GED(C_A, C_B)
+
+GED(G_A, G_B)  = |N_A △ N_B| + |E_A △ E_B|
+max_GED         = |N_A| + |N_B| + |E_A| + |E_B|
 ```
 
-where `GED` is graph edit distance (sum of minimum edit operations:
-node insert/delete, edge insert/delete) and `max_GED` is a normalisation
-constant that depends on vocabulary size.
+This is the unit-cost symmetric-difference formula, exact for canonical
+vocabulary labels.  `GeometryStatus.EXACT` applies as of v0.7.6.
+Backward compatibility: flat frozensets (v0.6) are auto-converted via
+`ConcurrencyGraph.from_list()` — edges empty, GED degenerates to Jaccard.
 
-### 6.2 Properties of the v0.6 approximation (Jaccard on N)
-
-Same as G_SET (§2.4): metric space over node sets.
-
-### 6.3 Properties of the v0.7 target (graph edit distance)
+### 6.2 Properties of v0.7.6 (implemented)
 
 | Property | Status |
 |----------|--------|
-| Non-negativity | ✅ GED ≥ 0 by definition |
-| Identity: `GED(G,G) = 0` | ✅ Zero edits needed |
-| Symmetry | ✅ Edit costs are symmetric when insertion cost = deletion cost |
-| Triangle inequality | ✅ GED is a metric (Wagner & Fischer 1974 for strings; extends to graphs) |
-| Computation | ⚠️ NP-hard for general graphs; approximation algorithms needed |
+| Non-negativity | ✅ Symmetric difference ≥ 0 |
+| Identity: `d(G,G) = 0` | ✅ Empty symmetric difference |
+| Symmetry | ✅ `\|A △ B\| = \|B △ A\|` |
+| Triangle inequality | ✅ `\|A △ C\| ≤ \|A △ B\| + \|B △ C\|` for sets |
+| Separation: `d=0 ⟹ G_A=G_B` | ✅ GED=0 iff sym_diff(N)=∅ and sym_diff(E)=∅ |
+| Computation | ✅ O(|N|² + |E|) — tractable for GEO-LANG corpus sizes |
 
-Exact GED is NP-hard. For the GEO-LANG corpus (small graphs, bounded
-vocabulary) a branch-and-bound solver is tractable. For larger corpora,
-the A*-based approximation of Riesen & Bunke (2009) is recommended.
+**G_GRAPH is a full metric space** (not merely pseudo-metric).
+Full proof in `specs/phase_V_metric_proof.md §7.1`.
+See `geolang/compare.py:_ged_undirected` and `geolang/embed.py:encode_concurrency`.
 
 ---
 
@@ -351,7 +350,7 @@ and `embed.py`.
 | G_SET | F-PARADIGM | 1 − Jaccard(S,T) | Same | ✅ Metric |
 | G_CAT | F-EXECUTION | Discrete (0/1) | Add sub-taxonomy partial order | ✅ Metric |
 | G_SET_REL | F-TYPING, F-MEMORY | 1 − Jaccard(S,T) | 1 − Jaccard(pairs) | ✅ Metric (approx) |
-| G_GRAPH | F-CONCURRENCY | 1 − Jaccard(N,T) | Normalised GED | ✅ Metric (approx) |
+| G_GRAPH | F-CONCURRENCY | Normalised GED (sym-diff formula) | Same (implemented) | ✅ Full metric (v0.7.6) |
 | G_REL | F-INTEROP | 1 − Jaccard(S,T) | 1 − Jaccard(pairs) | ✅ Metric (approx) |
 | G_DGRAPH | F-COMPILATION | 1 − [0.5 Jac_N + 0.5 Jac_E] | Normalised directed GED | ✅ Metric |
 | G_SEM | F-CONTROL | 1 − Jaccard(S,T) | Lattice-closed Jaccard | ✅ Metric (approx) |
