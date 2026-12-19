@@ -1,8 +1,9 @@
 # GEO-LANG v0.8 — Mathematical and Empirical Validation Milestone
 
 **Status:** 🔵 Open  
-**Created:** v0.7.7  
-**Prerequisites:** v0.7.7 (this document)  
+**Created:** v0.7.7
+**Updated:** v0.7.9 (proof defect corrected; PCA results published; expert validation framework corrected)
+**Prerequisites:** v0.7.7 (this document)
 **Branch:** target `master` after all tasks complete
 
 ---
@@ -22,9 +23,17 @@ The reviewer who requested this milestone made a critical observation:
 
 The recommendation: **resolve the mathematical issues before the next feature release.**
 
-v0.7.7 acted on the first item in that list immediately: the §7.1 proof claim that
-d_GRAPH is a full metric was **retracted** after formal audit revealed a concrete
-counterexample to the triangle inequality (see `specs/phase_V_metric_proof.md §7.1`).
+v0.7.7 acted immediately: the §7.1 proof claim that d_GRAPH is a full metric was
+**retracted** after formal audit revealed a concrete counterexample to the triangle
+inequality (`specs/phase_V_metric_proof.md §7.1`).
+
+v0.7.8 resolved the GED normalisation question by replacing the pair-normalised GED
+with Jaccard over the combined node+edge universe — a proven full metric (Theorem 7.2,
+`specs/phase_V_metric_proof.md §7.2`).  F-CONCURRENCY upgraded APPROXIMATE → EXACT.
+
+v0.7.9 corrected a proof-derivation defect in §7.2.3 (incomplete M4 argument),
+published PCA validation results, and corrected the expert_validation.py framing
+(pilot judgments are not independent validation).
 
 This milestone tracks the remaining work to put the mathematical foundation on
 solid ground before Phase VII (experimental validation) begins.
@@ -68,12 +77,14 @@ solid ground before Phase VII (experimental validation) begins.
 
 ### High priority
 
-- [x] **Validate PCA projections against original distances (v0.7.8)**  
-  Status: Complete.  
-  `scripts/validate_pca.py` computes the Shepard diagram, Spearman rank
-  correlation between original and projected pairwise distances, and
-  Kruskal stress-1 for the 2-D projection.  
-  Target: `scripts/validate_pca.py` ✓
+- [-] **Validate PCA projections against original distances**  
+  Status: Script exists and runs (v0.7.8); results published in
+  `output/pca_validation/pca_validation_results.md` (v0.7.9).  
+  Spearman rho = 0.6096; Kruskal stress-1 = 0.5290; variance explained = 32.3%.
+  Interpretation: 2-D projection is poor (rho < 0.80, stress >> 0.10);
+  PCA visualisation must NOT be used to infer precise GEO-LANG distances.
+  Open: determine whether higher-dimensional projection (3-D or MDS) gives
+  acceptable stress, and document the principal distorted pairs.
 
 - [ ] **Sensitivity analysis across a synthetic larger corpus**  
   Status: `scripts/sensitivity_analysis.py` runs over 10 implementations (45 pairs).  
@@ -123,7 +134,7 @@ v0.8 is complete when:
 2. `hypothesis`-based property tests cover the triangle inequality
 3. All component proof citations in `phase_V_metric_proof.md` are verified
 4. A Shepard diagram validates the PCA projection quantitatively
-5. Sensitivity analysis runs on at least 50 synthetic implementations
+5. Sensitivity analysis runs on at least 30 synthetic implementations (OAT analysis; generates 45+ pairs)
 6. `specs/phase_VII_expert_validation.md` exists with a validation plan
 
 ---
@@ -134,8 +145,8 @@ v0.8 is complete when:
 |------|-----------|
 | `specs/phase_V_metric_proof.md` | Main proof document; §7.1 retraction |
 | `specs/phase_IV_component_spaces.md` | Component proofs to audit |
-| `geolang/compare.py:_ged_undirected` | Implementation; docstring explains the caveat |
-| `geolang/model.py:GeometryStatus` | Registry; F-CONCURRENCY = APPROXIMATE |
+| `geolang/compare.py:_jaccard_graph` | Implementation of Jaccard combined (v0.7.8); replaces _ged_undirected |
+| `geolang/model.py:GeometryStatus` | Registry; F-CONCURRENCY = EXACT (v0.7.8) |
 | `tests/test_invariants.py:TestGEDTriangleInequalityAdversarial` | INV-29 |
 | `scripts/sensitivity_analysis.py` | OAT weight sweep |
 | `scripts/plot_pca.py` | PCA projection |

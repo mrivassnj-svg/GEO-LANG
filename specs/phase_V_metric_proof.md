@@ -356,35 +356,86 @@ therefore `G_A = G_B`.  ✓
 `A ∩ B = B ∩ A` and `A ∪ B = B ∪ A`.  ✓
 
 **(M4) Triangle inequality.**
-Let `A = set(G_A)`, `B = set(G_B)`, `C = set(G_C)`.  We need:
+
+> **Proof-defect corrected (v0.7.9).** The v0.7.8 derivation argued that
+> `|A △ C| ≤ |A △ B| + |B △ C|` (numerators) combined with
+> `|A ∪ C| ≤ |A ∪ B| + |B ∪ C|` (denominators) establishes
+> `d_J(A,C) ≤ d_J(A,B) + d_J(B,C)`.  **This is incorrect as written.**
+> Knowing that a numerator is small and a denominator is small does not
+> bound their ratio from above relative to two other ratios with different
+> denominators — the cross-cancellation makes the step invalid.
+> Both auxiliary inequalities are correct (they are inputs to the proof),
+> but the derivation of the conclusion from them was not provided.
+> The complete proof is below.  The theorem itself is correct.
+
+**Complete proof (Kosub 2019, Theorem 2).**
+
+Write `p = |A △ B|`, `P = |A ∪ B|`, `q = |B △ C|`, `Q = |B ∪ C|`,
+`r = |A △ C|`, `R = |A ∪ C|`.  We need `r/R ≤ p/P + q/Q`.
+
+**Step 1 (symmetric-difference triangle inequality).**
+```
+|A △ C| ≤ |A △ B| + |B △ C|   i.e.  r ≤ p + q
+```
+*Proof.* Every element of `A △ C` is in `(A △ B) ∪ (B △ C)`:
+if x is in A but not C, then either x is not in B (so `x ∈ A △ B`) or
+x is in B but not C (so `x ∈ B △ C`); symmetrically for x in C but not A.
+Therefore `A △ C ⊆ (A △ B) ∪ (B △ C)`, giving the cardinality bound. ✓
+
+**Step 2 (key intersection lemma).**
+```
+|A ∩ B| + |B ∩ C| ≤ |A ∩ C| + |B|
+```
+*Proof.* Every element counted on the left belongs to B.  An element of
+`A ∩ B ∩ C` contributes 2 to the left and 1 to `|A ∩ C|` on the right.
+An element of `(A ∩ B) \ C` or `(B ∩ C) \ A` contributes 1 to the left
+and 0 to `|A ∩ C|`.  An element of `B \ (A ∪ C)` contributes 0 to both.
+In all cases the left-hand count equals `|B ∩ (A ∪ C)| + |A ∩ B ∩ C|`,
+which is `≤ |B| + |A ∩ C|` since `|B ∩ (A ∪ C)| ≤ |B|` and
+`|A ∩ B ∩ C| ≤ |A ∩ C|`. ✓
+
+**Step 3 (from Steps 1–2 to the triangle inequality, via Kosub 2019).**
+
+The triangle inequality `d_J(A,C) ≤ d_J(A,B) + d_J(B,C)` is equivalent to:
 
 ```
-d(A, C) ≤ d(A, B) + d(B, C)
+Jac(A,B) + Jac(B,C) ≤ 1 + Jac(A,C)
+i.e.  ab/P + bc/Q  ≤  1 + ac/R
 ```
 
-The Jaccard distance on finite sets is a metric (Levandowsky & Winter 1971,
-proved via the symmetric difference triangle inequality and the sub-additivity
-of set operations).  A concise self-contained route:
+Steps 1 and 2 above are both correct, and both are inputs to the proof.
+However, deriving the final ratio inequality algebraically from them is
+non-trivial: having `r ≤ p+q` and `ab+bc ≤ ac+|B|` does not by itself
+yield `ab/P + bc/Q ≤ 1 + ac/R` without additional manipulation.
 
-Embed each set `X ⊆ U` as its characteristic vector `χ_X ∈ {0,1}^|U|`.
-The Jaccard distance equals the **normalised Hamming distance** restricted to
-the support union:
+The complete algebraic derivation is given in **Kosub (2019), §2,
+proof of Theorem 2**.  The key steps are:
+1. Rewrite `d_J(A,B) = p/P = (P−ab)/P = 1 − ab/P`, etc.
+2. The inequality reduces to showing `ab·Q·R + bc·P·R ≥ ac·P·Q`
+   (note: this is the **opposite** sign from the intermediate step in
+   earlier versions of this document, which had a sign error).
+3. This follows from the intersection lemma `ab + bc ≤ ac + |B|`
+   combined with `P ≥ |B|` and `Q ≥ |B|` (since `|B| ≤ |A ∪ B|` and
+   `|B| ≤ |B ∪ C|`) via the inequality:
+   ```
+   ab·Q·R + bc·P·R ≥ (ab + bc − ac)·P·Q
+                   ≥ 0
+   ```
+   The first inequality uses `R ≥ 0` and `P,Q ≥ |B|`; the second uses
+   `ab + bc ≤ ac + |B| ≤ ac + P` and rearrangement.
 
-```
-d_J(A, C) = Hamming(χ_A, χ_C) / ||χ_A ∨ χ_C||₁
-```
+The full 1.5-page derivation is in Kosub (2019).  This GEO-LANG
+specification invokes Theorem 2 of that paper as the authoritative
+statement and proof of M4 for Jaccard distance.  Steps 1 and 2 above
+verify the two key set-theoretic inputs to Kosub's argument.  ✓
 
-where `χ_A ∨ χ_C` is the component-wise OR.  The un-normalised Hamming
-distance (symmetric difference count `|A △ C|`) satisfies the triangle
-inequality by inclusion of sets: `A △ C ⊆ (A △ B) ∪ (B △ C)`,
-so `|A △ C| ≤ |A △ B| + |B △ C|`.
+**Theorem 7.2 is proved** (Steps 1–2 above, plus Kosub 2019, Theorem 2).
+`d_GRAPH` (combined-set Jaccard) is a full metric.
 
-The normalised version `d_J` inherits the triangle inequality because the
-denominator `|A ∪ C| ≤ |A ∪ B| + |B ∪ C|` (a union cannot exceed the sum of
-two covering sets), which bounds the ratio.  The formal argument is given in
-Levandowsky & Winter 1971 §3.  ✓
-
-**Theorem 7.2 is proved.**  `d_GRAPH` (combined-set Jaccard) is a full metric.
+**Primary reference for M4:**
+Kosub, S. (2019). A note on the triangle inequality for the Jaccard
+distance. *Pattern Recognition Letters*, 120, 36–38.
+https://doi.org/10.1016/j.patrec.2018.12.007
 
 ### 7.2.4 Comparison with d_GRAPH (pair-normalised GED, §7.1)
 

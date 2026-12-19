@@ -6,22 +6,43 @@ Usage
     cd GEO-LANG_v0_6
     python scripts/expert_validation.py [--corpus PATH] [--judgments PATH]
 
-What it does
-------------
-Compares GEO-LANG pairwise similarity scores against an external reference
-set of expert similarity judgments.  The reference judgments should come from:
+What this script is
+-------------------
+A framework for comparing GEO-LANG pairwise architectural distances against
+an external judgment set.  It computes Spearman rank correlation and a
+per-pair breakdown.
 
-  1. Published architectural taxonomies (e.g. van Roy & Haridi 2004 paradigm
-     categories, Nanz & Furia 2015 language survey).
-  2. Domain-expert rankings of implementation similarity.
-  3. Cross-validated agreement between independent assessors.
+IMPORTANT: the built-in PILOT_JUDGMENTS set is NOT independent validation
+---------------------------------------------------------------------------
+This script ships with a 15-pair PILOT_JUDGMENTS set.  These scores were
+assigned by the GEO-LANG research lead based on published architectural
+taxonomies (van Roy & Haridi 2004; Nanz & Furia 2015; Aho et al. 2006).
 
-The script loads a JSON file of expert judgments (see judgments format below)
-and computes:
-  - Spearman rank correlation between GEO-LANG rankings and expert rankings
-  - Agreement on the top-k most similar pairs
-  - Agreement on the bottom-k most distant pairs
-  - Per-dimension correlation breakdown
+Using the pilot set to claim GEO-LANG is "validated" is circular: the same
+person who designed the similarity model also assigned the reference scores.
+
+Legitimate uses of the pilot set:
+  a) Sanity-check that GEO-LANG scores are not wildly inconsistent with
+     published paradigm categories (qualitative check only).
+  b) Define the judgment format and scoring rubric for independent collection.
+  c) Generate the instrument (via --save-judgments) for submission to
+     independent assessors.
+
+Required protocol for Phase VII independent validation (specs/phase_VII_expert_validation.md)
+---------------------------------------------------------------------------------------------
+Before any correlation result can be cited as evidence of validity:
+
+  1. At least three independent assessors who have not seen GEO-LANG scores.
+  2. A written scoring rubric covering each architectural dimension judged.
+  3. Blind pairwise comparisons: assessors submit scores before seeing
+     each other's or GEO-LANG rankings.
+  4. Inter-rater agreement measured (Krippendorff alpha or Fleiss kappa).
+  5. Held-out pairs not used to tune GEO-LANG dimension weights.
+  6. Spearman rho reported with bootstrap confidence interval and p-value.
+
+Until this protocol is executed, any rho produced by this script against
+the pilot set is an internal consistency check, not an independent
+validation result.  It MUST NOT be cited as evidence of external validity.
 
 Judgments file format (JSON)
 -----------------------------
@@ -30,29 +51,10 @@ Judgments file format (JSON)
   "methodology": "paradigm classification by language designers",
   "scale": "0-10 (10=identical, 0=completely different)",
   "pairs": [
-    {
-      "impl_id_a": "gcc",
-      "impl_id_b": "rustc",
-      "similarity": 7.5,
-      "notes": "both AOT-compiled, C ABI, similar pipeline structure"
-    },
+    {"impl_id_a": "gcc", "impl_id_b": "rustc", "similarity": 7.5, ...},
     ...
   ]
 }
-
-Pilot judgment set
-------------------
-A minimal set of 15 expert-informed judgments is included below as a starting
-point.  These are based on the following published references:
-  - van Roy, P. & Haridi, S. (2004). Concepts, Techniques, and Models of
-    Computer Programming. MIT Press.
-  - Nanz, S. & Furia, C.A. (2015). A Comparative Study of Programming
-    Languages in Rosetta Code. ICSE 2015.
-  - Aho, A.V. et al. (2006). Compilers: Principles, Techniques, and Tools
-    (2nd ed.). Pearson.
-
-Scores are on a 0–10 scale (10 = architecturally identical) and represent
-considered judgments about implementation architecture, not language design.
 """
 
 from __future__ import annotations
@@ -70,14 +72,18 @@ if str(_ROOT) not in sys.path:
 
 # ---------------------------------------------------------------------------
 # Pilot judgment set (15 pairs)
-# Based on published references; subject to independent review in Phase VII.
+# NOT independent expert validation -- see module docstring for protocol.
+# Assigned by research lead; for sanity-check and instrument definition only.
 # ---------------------------------------------------------------------------
 
 PILOT_JUDGMENTS = {
-    "source": "GEO-LANG pilot — derived from van Roy & Haridi (2004), "
-              "Nanz & Furia (2015), Aho et al. (2006)",
-    "methodology": "Architectural similarity assessment by research lead; "
-                   "to be independently reviewed in Phase VII",
+    "source": "GEO-LANG pilot — based on published paradigm taxonomies: "
+              "van Roy & Haridi (2004), Nanz & Furia (2015), Aho et al. (2006). "
+              "NOT independent expert validation (see module docstring).",
+    "methodology": "Scores assigned by GEO-LANG research lead. "
+                   "NOT independent assessor judgments. "
+                   "Independent validation requires the Phase VII protocol "
+                   "(specs/phase_VII_expert_validation.md).",
     "scale": "0-10 (10=architecturally identical, 0=completely different)",
     "pairs": [
         # Compilation-focused pairs (high expected similarity)
@@ -284,7 +290,8 @@ def main():
     else:
         judgments = PILOT_JUDGMENTS
         print("Using built-in pilot judgment set (15 pairs).")
-        print("Run with --save-judgments to export for independent review.")
+        print("WARNING: This is NOT independent validation — see module docstring.")
+        print("Run with --save-judgments to export the instrument for independent assessors.")
 
     from geolang.corpus import Corpus
     corpus = Corpus.load(str(args.corpus))
