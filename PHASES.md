@@ -11,10 +11,10 @@ Update it in the same commit that closes a phase deliverable.
 |---|-------|----------|-------|--------|
 | 1 | Documentation lag (corpus count, test count) | High | — | ✅ Closed v0.7.4 |
 | 2 | No geometric embedding function defined | Critical | IV | ✅ Closed v0.7 (`embed.py` functional) |
-| 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Partially closed v0.7.6 — `ConcurrencyGraph` + normalised GED; `GeometryStatus.APPROXIMATE` (pair-normalised GED violates triangle ineq. for size-mismatched graphs; retracted full-metric claim v0.7.7) |
+| 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Closed v0.7.8 — `ConcurrencyGraph` + Jaccard combined (node+edge universe); full metric proved (Theorem 7.2); `GeometryStatus.EXACT`; pair-normalised GED violation documented and replaced |
 | 3b | F-CONTROL / F-TYPING / F-MEMORY / F-INTEROP use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact relational/lattice operators deferred to v0.8 |
 | 4 | Equal dimension weighting is unjustified | High | V | ✅ Closed v0.7.6 — OAT sensitivity analysis run; all 8 dims show HIGH influence; equal weighting defensible but F-CONCURRENCY and F-EXECUTION most rank-shifting; `scripts/sensitivity_analysis.py` |
-| 9 | d_GRAPH full-metric claim incorrect | Critical | V | ✅ Closed v0.7.7 — §7.1 retracted; counterexample added to specs; INV-29 adversarial tests; GED normalisation decision deferred to v0.8 |
+| 9 | d_GRAPH full-metric claim incorrect | Critical | V | ✅ Closed v0.7.8 — §7.1 retracted (counterexample); §7.2 full Jaccard combined proof; INV-29 updated (history + resolution); F-CONCURRENCY upgraded APPROXIMATE → EXACT |
 | 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — | ✅ Closed v0.6 |
 | 6 | Empirical variable-domain problem | Critical | V | ✅ Closed v0.7.4 (complete domain required; partial → None) |
 | 7 | Encoding validation errors discarded silently | High | VI | ✅ Closed v0.7.4 (`EncodingWarning` diagnostic report) |
@@ -31,7 +31,7 @@ Update it in the same commit that closes a phase deliverable.
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.7.7) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | 🟢 Active (v0.7.8) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 
@@ -46,7 +46,7 @@ Deliverables:
 - [x] `specs/phase_I_missing_data.md` — formal treatment of UNKNOWN, NOT_APPLICABLE, CONFLICTING, known-empty; NaN sentinel rule; 5 testable invariants
 - [ ] `specs/phase_I_foundation.tex` — LaTeX version; category-theoretic formulation
 - [ ] Formal definition of feature space as typed product (drafted informally in phase_IV_hybrid_geometry.md)
-- [x] Proof that d_GRAPH (F-CONCURRENCY GED) is a full metric — `specs/phase_V_metric_proof.md §7.1` (v0.7.6)
+- [x] Proof that d_GRAPH (F-CONCURRENCY Jaccard combined) is a full metric — `specs/phase_V_metric_proof.md §7.2` Theorem 7.2 (v0.7.8); §7.1 counterexample for pair-normalised GED (historical, v0.7.7)
 - [ ] Proof that remaining approximate components achieve full metric status (open for F-TYPING, F-MEMORY, F-INTEROP, F-CONTROL)
 
 ---
@@ -101,7 +101,7 @@ Deliverables:
 - [x] Numerical implementation of `encode_set`, `encode_categorical`, `encode_pipeline`
 - [x] `encode_record` with `EvidenceState` mask for UNKNOWN/CONFLICTING dimensions
 - [x] `distance` with state-mask weighted combination (Jaccard / angular operators)
-- [x] Graph edit distance for G_GRAPH (F-CONCURRENCY) — `ConcurrencyGraph` + normalised GED; `encode_concurrency`; `GeometryStatus.EXACT` (v0.7.6)
+- [x] Jaccard combined (node+edge universe) for G_GRAPH (F-CONCURRENCY) — `ConcurrencyGraph` + `_jaccard_graph`; `encode_concurrency` (upper-triangle adjacency); `GeometryStatus.EXACT`; full metric Theorem 7.2 (v0.7.8)
 - [x] 2-D PCA projection of 10-implementation corpus — `scripts/plot_pca.py` (v0.7.6)
 - [ ] Semantic lattice design for G_SEM (F-CONTROL)
 - [ ] Proof that hybrid combination satisfies pseudo-metric axioms (-> Phase V; F-CONCURRENCY proven §7.1; others open)
@@ -114,7 +114,7 @@ Deliverables:
 **Directory:** `phases/V/`
 
 Deliverables:
-- [x] `specs/phase_V_metric_proof.md` — M1/M3/M4 (shared domain) proved; pseudo-metric result; Conjecture 8.3 REFUTED; d_GRAPH full metric proof §7.1 (v0.7.6)
+- [x] `specs/phase_V_metric_proof.md` — M1/M3/M4 (shared domain) proved; pseudo-metric result; Conjecture 8.3 REFUTED; d_GRAPH (pair-norm GED) ❌ §7.1 (v0.7.7); d_GRAPH (Jaccard combined) ✅ Theorem 7.2 §7.2 (v0.7.8)
 - [x] `specs/phase_V_missing_data_counterexamples.md` — concrete counterexample; (D,C) pair proposal; state-mask encoding; non-vacuous value-equivalence; identity/incomparable contradiction resolved; 13-item change table
 - [x] `specs/phase_IV_component_spaces.md` — metric properties proved per component
 - [x] `compare.py` `ComparisonResult.coverage` — C value now returned alongside D (score)
@@ -127,7 +127,7 @@ Deliverables:
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.7.6)
+**Status:** 🟢 Active (v0.7.8)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:
@@ -155,7 +155,7 @@ Deliverables:
 - [x] Fallback non-metric mode documented in `_angular_distance` and test INV-24
 - [x] `project()` preserves `coordinate_schema` and `encoding_warnings` for retained dimensions
 - [x] `_angular_distance` checks method protocol compatibility (different methods → None)
-- [ ] Dimension-specific operators: graph edit distance for F-CONCURRENCY (Phase IV/v0.8)
+- [x] Dimension-specific operator for F-CONCURRENCY: Jaccard combined (node+edge universe); full metric (v0.7.8)
 - [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
 - [ ] Sensitivity analysis for dimension weights (Phase V)
 

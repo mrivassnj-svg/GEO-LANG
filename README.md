@@ -6,15 +6,16 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.7.6):** The implementation maps language implementations
+> **Current state (v0.7.8):** The implementation maps language implementations
 > into a typed product space `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
-> using Jaccard, normalised GED, and angular-distance operators.  Every feature value
-> carries a mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
+> using Jaccard and angular-distance operators.  Every feature value carries a
+> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
 > Unknown vocabulary terms downgrade a dimension to `UNKNOWN` and emit a structured
-> `EncodingWarning` with `EncodingWarningKind` (`UNKNOWN_TERM` vs `MALFORMED_VALUE`)
-> so vocabulary gaps and schema errors are distinguishable.
-> F-CONCURRENCY now uses normalised graph edit distance on `ConcurrencyGraph` values
-> (exact metric, v0.7.6) — four dimensions are now `EXACT`.
+> `EncodingWarning` with `EncodingWarningKind` (`UNKNOWN_TERM` vs `MALFORMED_VALUE`).
+> F-CONCURRENCY uses **Jaccard over the combined node+edge universe** (`set(G) = N ∪ E`)
+> — a proven full metric (Theorem 7.2, `specs/phase_V_metric_proof.md §7.2`).
+> The pair-normalised GED (v0.7.6–v0.7.7) was retracted after a triangle-inequality
+> counterexample was found and formally documented (§7.1).
 > Four remaining dimensions (`F-TYPING`, `F-MEMORY`, `F-INTEROP`, `F-CONTROL`)
 > use flat-set Jaccard approximations; exact relational and semantic operators
 > are planned for v0.8.
@@ -30,7 +31,7 @@ formal set theory, category theory, and geometric encoding.
 | [III](phases/III/README.md) | Implementation identity specification | 🔵 In progress |
 | [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🔵 In progress |
 | [V](phases/V/README.md)   | Classification invariants and proofs | 🔵 In progress |
-| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.6) |
+| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.8) |
 | [VII](phases/VII/README.md) | Experimental validation across languages | 🟡 Planned |
 | [VIII](phases/VIII/README.md)| Research publication and reproducible specification | 🟡 Planned |
 
@@ -41,7 +42,7 @@ Legend: 🟢 Active · 🔵 In progress · 🟡 Planned · ✅ Complete
 ## Quick Start
 
 ```bash
-# Reference implementation (v0.7.6)
+# Reference implementation (v0.7.8)
 cd GEO-LANG_v0_6
 python -m geolang.demo
 python -m pytest tests/ -v
@@ -70,7 +71,7 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 246 automated tests
+│   ├── tests/        # 280+ automated tests
 │   ├── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
@@ -146,8 +147,9 @@ appearing in the same corpus.
 | v0.7.4 | Domain completeness (all coordinates required, partial → None); EncodingWarning diagnostic report; unit compatibility check; GeometryStatus annotations (EXACT/APPROXIMATE per dim); fallback mode documented as non-metric; 238 tests (INV-1–INV-24) |
 | v0.7.5 | Projection preserves coordinate_schema + encoding_warnings; method protocol compatibility in `_angular_distance`; 246 tests (INV-1–INV-26) |
 | v0.7.6 | F-CONCURRENCY: `ConcurrencyGraph` + normalised GED; `EncodingWarningKind` (UNKNOWN_TERM vs MALFORMED_VALUE); `_angular_distance` non-metric warning; sensitivity analysis; PCA plot; experiment runner; JSON Schema; 276 tests (INV-1–INV-28) |
-| **v0.7.7** | **Active** — GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
-| v0.8 | Planned — GED normalisation decision; `hypothesis`-based triangle ineq. property tests; F-COMPILATION proof audit; Shepard diagram; synthetic sensitivity analysis |
+| v0.7.7 | GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
+| **v0.7.8** | **Active** — F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2 (`specs/phase_V_metric_proof.md §7.2`); F-CONCURRENCY upgraded APPROXIMATE → EXACT; `encode_concurrency` uses upper-triangle adjacency; INV-29 updated (history + resolution + corpus proof); F-COMPILATION convex-combination proof added; `scripts/validate_pca.py` (Shepard + Spearman); `scripts/expert_validation.py` (pilot judgments); 280 tests |
+| v0.8 | Planned — `hypothesis`-based triangle ineq. property tests; synthetic sensitivity analysis; `specs/phase_VII_expert_validation.md` |
 
 ---
 

@@ -180,36 +180,44 @@ A concurrency model is a graph `C = (N, E)` where:
 - `N ⊆ V_CONCURRENCY` is a set of concurrency primitive names
 - `E ⊆ N × N` is a set of directed interaction edges
 
-**v0.7.6 implementation:** `ConcurrencyGraph` stores `N` and `E`.
-Distance uses the normalised symmetric-difference GED:
+**v0.7.8 implementation:** `ConcurrencyGraph` stores `N` and `E`.
+Distance uses the **Jaccard similarity over the combined node+edge universe**:
 
 ```
-d_GRAPH(C_A, C_B) = GED(C_A, C_B) / max_GED(C_A, C_B)
+set(G) = N union E
 
-GED(G_A, G_B)  = |N_A △ N_B| + |E_A △ E_B|
-max_GED         = |N_A| + |N_B| + |E_A| + |E_B|
+d_GRAPH(G_A, G_B) = 1 - Jaccard(set(G_A), set(G_B))
+                  = 1 - |set(G_A) intersect set(G_B)| / |set(G_A) union set(G_B)|
 ```
 
-This is the unit-cost symmetric-difference formula, exact for canonical
-vocabulary labels.  `GeometryStatus.EXACT` applies as of v0.7.6.
+Nodes are strings; edges are `frozenset({u,v})` pairs — the two types are
+disjoint, so set intersection and union count shared nodes and shared edges
+separately without aliasing.
+
+**v0.7.6-v0.7.7 (historical):** distance used the pair-normalised GED
+`(|N_A sym_diff N_B| + |E_A sym_diff E_B|) / (|N_A|+|N_B|+|E_A|+|E_B|)` which was
+found to violate the triangle inequality for size-mismatched graphs.
+Replaced by Jaccard combined in v0.7.8.  See
+`specs/phase_V_metric_proof.md §7.1` (counterexample) and §7.2 (replacement proof).
+
 Backward compatibility: flat frozensets (v0.6) are auto-converted via
-`ConcurrencyGraph.from_list()` — edges empty, GED degenerates to Jaccard.
+`ConcurrencyGraph.from_list()` — edges empty, Jaccard degenerates to
+standard set Jaccard on node names (identical behaviour to v0.6).
 
-### 6.2 Properties of v0.7.6 (implemented)
+### 6.2 Properties of v0.7.8 (implemented)
 
 | Property | Status |
 |----------|--------|
-| Non-negativity | ✅ Symmetric difference ≥ 0 |
-| Identity: `d(G,G) = 0` | ✅ Empty symmetric difference |
-| Symmetry | ✅ `\|A △ B\| = \|B △ A\|` |
-| Triangle inequality | ✅ `\|A △ C\| ≤ \|A △ B\| + \|B △ C\|` for sets |
-| Separation: `d=0 ⟹ G_A=G_B` | ✅ GED=0 iff sym_diff(N)=∅ and sym_diff(E)=∅ |
-| Computation | ✅ O(|N|² + |E|) — tractable for GEO-LANG corpus sizes |
+| Non-negativity | ✅ |set_A intersect set_B| ≤ |set_A union set_B|, so 1−Jaccard ≥ 0 |
+| Identity: `d(G,G) = 0` | ✅ set(G_A)=set(G_B) iff Jac=1 iff d=0 |
+| Symmetry | ✅ Intersection and union are symmetric |
+| Triangle inequality | ✅ Proved — Jaccard distance is a metric (Theorem 7.2) |
+| Separation: `d=0 => G_A=G_B` | ✅ set(G_A)=set(G_B) iff N_A=N_B and E_A=E_B (types disjoint) |
+| Computation | ✅ O(|N|+|E|) — tractable for GEO-LANG corpus sizes |
 
 **G_GRAPH is a full metric space** (not merely pseudo-metric).
-Full proof in `specs/phase_V_metric_proof.md §7.1`.
-See `geolang/compare.py:_ged_undirected` and `geolang/embed.py:encode_concurrency`.
-
+Full proof in `specs/phase_V_metric_proof.md §7.2` (Theorem 7.2).
+See `geolang/compare.py:_jaccard_graph` and `geolang/embed.py:encode_concurrency`.
 ---
 
 ## 7. G_REL — Relation dimension (F-INTEROP)
@@ -275,10 +283,41 @@ a convex combination of two Jaccard distances.
 | Non-negativity | ✅ | Both Jaccard terms ∈ [0,1] |
 | Identity | ✅ | `Jaccard(N,N) = Jaccard(E,E) = 1` ⟹ combined sim = 1 ⟹ dist = 0 |
 | Symmetry | ✅ | Jaccard is symmetric |
-| Triangle inequality | ✅ | Convex combination of two metrics is a metric |
-| Separation | ✅ | `dist=0 ⟹ N_A=N_B ∧ E_A=E_B ⟹ P_A=P_B` |
+| Triangle inequality | ✅ | Convex combination of two metrics is a metric (proof below) |
+| Separation | ✅ | `dist=0 => N_A=N_B and E_A=E_B => P_A=P_B` |
 
 **G_DGRAPH (v0.6) is a metric space.**
+
+**Proof of triangle inequality for F-COMPILATION (convex combination, v0.7.8 audit).**
+
+Let `d_N(P,Q) = 1 − Jaccard(N_P, N_Q)` and `d_E(P,Q) = 1 − Jaccard(E_P, E_Q)`.
+Both are metrics on finite sets (Levandowsky & Winter 1971).
+The F-COMPILATION distance is a convex combination:
+
+```
+d_DGRAPH(P, Q) = 0.5 d_N(P, Q) + 0.5 d_E(P, Q)
+```
+
+Any non-negative linear combination of metrics is a metric:
+
+- M1 (non-negativity): d_N >= 0 and d_E >= 0 with positive coefficients => d_DGRAPH >= 0.
+- M2-forward: P=Q => d_N=d_E=0 => d_DGRAPH=0.
+- M2-converse: d_DGRAPH=0 and both terms non-negative => d_N=d_E=0 => N_P=N_Q and E_P=E_Q => P=Q.
+- M3 (symmetry): both sub-metrics are symmetric; sum preserves symmetry.
+- M4 (triangle): for any triple P, Q, R:
+
+```
+d_DGRAPH(P,R) = 0.5 d_N(P,R) + 0.5 d_E(P,R)
+              ≤ 0.5 [d_N(P,Q)+d_N(Q,R)] + 0.5 [d_E(P,Q)+d_E(Q,R)]
+              = d_DGRAPH(P,Q) + d_DGRAPH(Q,R)
+```
+
+Each inequality uses the triangle inequality of the respective sub-metric.  ✓
+
+**Adversarial note (v0.7.8):** Unlike the pair-normalised GED (F-CONCURRENCY §6.1,
+historical), the convex-combination formula has no pair-dependent normalisation —
+denominators in d_N and d_E are union sizes, not paired across the triple.
+No adversarial violation was found and none can exist for this formula.
 
 **v0.7 consideration:** Replace with normalised directed GED for more
 structural sensitivity. The node+edge Jaccard treats adding an isolated node
@@ -350,7 +389,7 @@ and `embed.py`.
 | G_SET | F-PARADIGM | 1 − Jaccard(S,T) | Same | ✅ Metric |
 | G_CAT | F-EXECUTION | Discrete (0/1) | Add sub-taxonomy partial order | ✅ Metric |
 | G_SET_REL | F-TYPING, F-MEMORY | 1 − Jaccard(S,T) | 1 − Jaccard(pairs) | ✅ Metric (approx) |
-| G_GRAPH | F-CONCURRENCY | Normalised GED (sym-diff formula) | Same (implemented) | ✅ Full metric (v0.7.6) |
+| G_GRAPH | F-CONCURRENCY | Jaccard on combined node+edge set | Same (v0.7.8) | ✅ Full metric (Theorem 7.2, v0.7.8) |
 | G_REL | F-INTEROP | 1 − Jaccard(S,T) | 1 − Jaccard(pairs) | ✅ Metric (approx) |
 | G_DGRAPH | F-COMPILATION | 1 − [0.5 Jac_N + 0.5 Jac_E] | Normalised directed GED | ✅ Metric |
 | G_SEM | F-CONTROL | 1 − Jaccard(S,T) | Lattice-closed Jaccard | ✅ Metric (approx) |

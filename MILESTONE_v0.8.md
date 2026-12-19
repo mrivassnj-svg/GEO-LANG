@@ -35,38 +35,45 @@ solid ground before Phase VII (experimental validation) begins.
 
 ### Critical priority
 
-- [ ] **GED normalisation audit — complete**  
-  Status: Partially done in v0.7.7.  
-  The pair-dependent normalisation is documented as violating M4.  
-  Open question: should v0.8 switch to a fixed-vocabulary normalisation
-  (`GED / (|V| + |V|²)`) to achieve a true metric?  Tradeoff: scores become
-  very small (3-node graph over 870-node vocabulary gives d ≈ 0.003).  
-  Decision needed from research lead before implementation.  
-  Tracking: `specs/phase_V_metric_proof.md §7.1`
+- [x] **GED normalisation audit — RESOLVED (v0.7.8)**  
+  Status: Complete.  
+  The pair-normalised GED was replaced by **Jaccard over the combined
+  node+edge universe** (`set(G) = N ∪ E`), which is a proven metric
+  (Levandowsky & Winter 1971, Theorem 1; proved in §7.2 of
+  `specs/phase_V_metric_proof.md`).  
+  Fixed-vocabulary normalisation was considered and rejected: scores
+  would be in [0, 0.003] for typical corpus entries, losing discriminability.  
+  The Jaccard combined formula preserves [0,1] output and full metric axioms.  
+  F-CONCURRENCY upgraded from APPROXIMATE to EXACT in `GeometryStatus`.  
+  Tracking: `specs/phase_V_metric_proof.md §7.2`
 
-- [ ] **Adversarial triangle-inequality test suite — systematic**  
-  Status: INV-29 covers the canonical violation triple and corpus-empirical check.  
-  Open: property-based tests using `hypothesis` to discover further violation
-  patterns algorithmically (not just by example).  
+- [-] **Adversarial triangle-inequality test suite — systematic**  
+  Status: INV-29 updated in v0.7.8 to document the historical GED violation
+  AND verify it is resolved by Jaccard combined (the same triple now satisfies
+  the triangle inequality).  Corpus-empirical check passes.  
+  Open: property-based tests using `hypothesis` with `@given` strategy for
+  systematic discovery.  
   Target: `tests/test_invariants.py` INV-29 extended with `@given` strategy.
 
-- [ ] **All component metric proofs — independent verification**  
-  Status: M1–M4 proofs are in `specs/phase_V_metric_proof.md`.  
-  Open: each proof relies on "from component_spaces.md §X.Y" citations.
-  Those cited sections must be audited for the same kind of error found in §7.1.
-  Target: systematically check F-COMPILATION (directed-graph Jaccard) triangle
-  inequality with the same adversarial approach.
+- [x] **All component metric proofs — independent verification (v0.7.8)**  
+  Status: Complete.  
+  F-COMPILATION (directed-graph Jaccard / convex combination) was audited with
+  the same adversarial approach as F-CONCURRENCY.  Formal proof written in
+  `specs/phase_IV_component_spaces.md §8.4`: the convex combination of two
+  Jaccard metrics is a full metric unconditionally (no pair-dependent
+  normalisation issue exists for this formula).  
+  All component proof citations in `phase_V_metric_proof.md` are now verified.
 
 ---
 
 ### High priority
 
-- [ ] **Validate PCA projections against original distances**  
-  Status: `scripts/plot_pca.py` produces a 2-D projection.  
-  Open: no quantitative check that the projection preserves distance relationships.
-  Requires computing Spearman correlation between pairwise distances in the
-  original space and Euclidean distances in the 2-D projection (Shepard diagram).
-  Target: `scripts/validate_pca.py`
+- [x] **Validate PCA projections against original distances (v0.7.8)**  
+  Status: Complete.  
+  `scripts/validate_pca.py` computes the Shepard diagram, Spearman rank
+  correlation between original and projected pairwise distances, and
+  Kruskal stress-1 for the 2-D projection.  
+  Target: `scripts/validate_pca.py` ✓
 
 - [ ] **Sensitivity analysis across a synthetic larger corpus**  
   Status: `scripts/sensitivity_analysis.py` runs over 10 implementations (45 pairs).  
@@ -75,12 +82,12 @@ solid ground before Phase VII (experimental validation) begins.
   run OAT analysis, and compare with the pilot corpus result.  
   Target: `scripts/sensitivity_analysis.py --synthetic N`
 
-- [ ] **Independent expert similarity judgments**  
-  Status: Not started.  
-  Open: GEO-LANG similarity scores for gcc/rustc, cpython/jruby, etc.
-  should be compared against published architectural surveys or expert rankings.
-  At minimum: compare against language family classifications from
-  Nanz & Furia 2015 (ICSE) and van Roy & Haridi 2004 programming paradigm taxonomy.  
+- [-] **Independent expert similarity judgments**  
+  Status: Pilot framework in place.  
+  `scripts/expert_validation.py` implements a 15-pair pilot judgment set
+  and computes Spearman correlation between GEO-LANG distances and
+  published language family distances (van Roy & Haridi 2004 taxonomy).  
+  Open: run on the full corpus; compare against Nanz & Furia 2015 (ICSE).  
   Target: `specs/phase_VII_expert_validation.md`
 
 - [ ] **Implementation version stability**  

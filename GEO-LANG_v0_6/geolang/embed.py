@@ -306,10 +306,15 @@ def encode_concurrency(
 
     Returns the concatenation of:
     - Node membership: binary, length |prim_vocab|
-    - Adjacency: binary, length |prim_vocab|^2 (row-major, symmetric: both
-      (i,j) and (j,i) are set for each undirected edge {i, j})
+    - Upper-triangle adjacency: binary, length |prim_vocab|*(|prim_vocab|-1)//2
+      One bit per unordered edge pair (i < j only), so sum(edge_vec) == |E|.
 
-    Total length: |prim_vocab| + |prim_vocab|^2.
+    Using the upper-triangle (not the full n×n adjacency matrix) ensures that
+    Jaccard on the concatenated binary vector exactly equals Jaccard on the
+    combined set representation set(G) = N_G ∪ E_G used in compare.py, so
+    D_embedding == D_comparison (INV-13).
+
+    Total length: |prim_vocab| + |prim_vocab|*(|prim_vocab|-1)//2.
 
     Raises
     ------
@@ -324,18 +329,27 @@ def encode_concurrency(
     n = len(prim_vocab)
     idx = {t: i for i, t in enumerate(prim_vocab)}
 
-    # Node membership
+    # Node membership: n bits
     node_vec = [1.0 if t in graph.nodes else 0.0 for t in prim_vocab]
 
-    # Adjacency (symmetric: set both (i,j) and (j,i) for each undirected edge)
-    edge_vec = [0.0] * (n * n)
+    # Upper-triangle edge bits: n*(n-1)//2 bits, one per unordered pair (i<j).
+    # This guarantees sum(edge_vec) == |E|, matching compare.py's edge count.
+    n_edge_bits = n * (n - 1) // 2
+    edge_vec = [0.0] * n_edge_bits
+    # Build a canonical mapping: (i, j) with i < j → flat index
+    edge_idx: dict = {}
+    k = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            edge_idx[(i, j)] = k
+            k += 1
     for edge in graph.edges:
         edge_list = list(edge)
         if len(edge_list) == 2:
-            i, j = idx.get(edge_list[0]), idx.get(edge_list[1])
-            if i is not None and j is not None:
-                edge_vec[i * n + j] = 1.0
-                edge_vec[j * n + i] = 1.0
+            ei, ej = idx.get(edge_list[0]), idx.get(edge_list[1])
+            if ei is not None and ej is not None:
+                canonical = (min(ei, ej), max(ei, ej))
+                edge_vec[edge_idx[canonical]] = 1.0
 
     return node_vec + edge_vec
 
@@ -476,11 +490,13 @@ def encode_record(
         used_vocabs[dim_id] = vocab
 
         # Record sub-vector length under this vocabulary (schema contract).
-        sub_len = (
-            len(vocab) + len(vocab) ** 2
-            if dim_id in ("F-COMPILATION", "F-CONCURRENCY")
-            else len(vocab)
-        )
+        if dim_id == "F-COMPILATION":
+            sub_len = len(vocab) + len(vocab) ** 2
+        elif dim_id == "F-CONCURRENCY":
+            n = len(vocab)
+            sub_len = n + n * (n - 1) // 2  # nodes + upper-triangle edges
+        else:
+            sub_len = len(vocab)
         schema[dim_id] = sub_len
 
         start = len(vector)
@@ -531,8 +547,10 @@ def encode_record(
 def _zero_sub_vector(dim_id: str, vocab: OrderedVocabulary) -> FeatureVector:
     """Return a zero sub-vector of the correct length for this dimension."""
     n = len(vocab)
-    if dim_id in ("F-COMPILATION", "F-CONCURRENCY"):
+    if dim_id == "F-COMPILATION":
         return [0.0] * (n + n * n)
+    if dim_id == "F-CONCURRENCY":
+        return [0.0] * (n + n * (n - 1) // 2)
     return [0.0] * n
 
 
@@ -691,35 +709,11 @@ def _dim_distance_from_vectors(
         return _jaccard_binary(va, vb)
 
     if dim_id == "F-CONCURRENCY":
-        # Split into node and edge portions (same layout as F-COMPILATION).
-        # node portion length = n, edge portion = n*n, total = n*(n+1).
-        #
-        # Normalised GED (matches _ged_undirected in compare.py):
-        #   GED      = |sym_diff(nodes)| + |sym_diff(edges)|
-        #            = popcount(node_a XOR node_b) + popcount(edge_a XOR edge_b)
-        #   max_GED  = |N_A| + |N_B| + |E_A| + |E_B|
-        #            = popcount(node_a) + popcount(node_b)
-        #            + popcount(edge_a) + popcount(edge_b)
-        #   d_GRAPH  = GED / max_GED   ∈ [0, 1]
-        #
-        # Both-empty → d = 0.0 (vacuously identical).
-        L = len(va)
-        if L > 0:
-            n = int((-1 + math.sqrt(1 + 4 * L)) / 2 + 0.5)
-            if n * (n + 1) == L:
-                node_a, edge_a = va[:n], va[n:]
-                node_b, edge_b = vb[:n], vb[n:]
-                node_sym_diff = sum(1 for x, y in zip(node_a, node_b) if x != y)
-                # Each undirected edge is stored as 2 symmetric bits (i,j) + (j,i).
-                # Divide by 2 so edge counts match _ged_undirected in compare.py.
-                edge_sym_diff = sum(1 for x, y in zip(edge_a, edge_b) if x != y) // 2
-                ged = node_sym_diff + edge_sym_diff
-                # max_GED uses edge counts halved for the same reason.
-                max_ged = int(sum(node_a) + sum(node_b) + sum(edge_a) // 2 + sum(edge_b) // 2)
-                if max_ged == 0:
-                    return 0.0  # Both empty — identical (d=0)
-                return ged / max_ged
-        # Fallback: treat as flat binary
+        # F-CONCURRENCY uses Jaccard over the combined node+edge universe (v0.7.8).
+        # The vector encodes nodes (n bits) + upper-triangle edges (n*(n-1)//2 bits),
+        # so each graph element (node or edge) corresponds to exactly one bit.
+        # Jaccard on this binary vector exactly equals _jaccard_graph in compare.py,
+        # maintaining D_embedding == D_comparison (INV-13).
         return _jaccard_binary(va, vb)
 
     # All other binary-encoded dims: Jaccard distance

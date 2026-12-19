@@ -1738,31 +1738,31 @@ class TestConcurrencyGraph(unittest.TestCase):
         empty = ConcurrencyGraph(nodes=frozenset(), edges=frozenset())
         self.assertAlmostEqual(_ged_undirected(empty, empty), 1.0, places=10)
 
-    def test_ged_node_only_matches_jaccard(self):
-        """For nodes-only graphs, GED should equal Jaccard distance on node sets."""
-        from geolang.compare import _ged_undirected
+    def test_jaccard_graph_nodes_only(self):
+        """
+        For nodes-only graphs, _jaccard_graph equals Jaccard on node sets.
+        set(G) = nodes when edges=∅, so this reduces to the standard set Jaccard.
+        a={x,y,z}, b={x,y,w}: inter={x,y}=2, union={x,y,z,w}=4; sim=2/4=0.5.
+        """
+        from geolang.compare import _jaccard_graph
         from geolang.model import ConcurrencyGraph
-        # Manual: a={x,y,z}, b={x,y,w}
-        # sym_diff = {z, w} → size 2; max_GED = 3+3 = 6; d = 2/6 ≈ 0.333
-        # Jaccard(a,b) = |{x,y}| / |{x,y,z,w}| = 2/4 = 0.5; d_Jaccard = 0.5
-        # They are DIFFERENT when max_GED != union-size — this test just ensures
-        # the formula is consistent with itself (identity and symmetry).
         a = ConcurrencyGraph.from_list(["os_threads", "shared_memory_parallelism", "atomic_operations"])
         b = ConcurrencyGraph.from_list(["os_threads", "shared_memory_parallelism", "message_passing"])
-        sim_ab = _ged_undirected(a, b)
-        sim_ba = _ged_undirected(b, a)
+        sim_ab = _jaccard_graph(a, b)
+        sim_ba = _jaccard_graph(b, a)
         self.assertAlmostEqual(sim_ab, sim_ba, places=10)
-        # Node sym_diff = {atomic_operations, message_passing} → size 2
-        # max_GED = 3 + 3 = 6; d = 2/6; sim = 1 - 2/6 = 2/3
-        self.assertAlmostEqual(sim_ab, 2.0 / 3.0, places=10)
+        # inter = {os_threads, shared_memory_parallelism} = 2
+        # union = {os_threads, shared_memory_parallelism, atomic_operations, message_passing} = 4
+        # Jaccard sim = 2/4 = 0.5
+        self.assertAlmostEqual(sim_ab, 0.5, places=10)
 
     def test_non_negativity(self):
-        """d_GED ∈ [0, 1] i.e. similarity ∈ [0, 1]."""
-        from geolang.compare import _ged_undirected
+        """d_GRAPH ∈ [0, 1] i.e. similarity ∈ [0, 1]."""
+        from geolang.compare import _jaccard_graph
         from geolang.model import ConcurrencyGraph
         a = ConcurrencyGraph.from_list(["os_threads", "shared_memory_parallelism"])
         b = ConcurrencyGraph.from_list(["actors", "message_passing", "event_loop"])
-        sim = _ged_undirected(a, b)
+        sim = _jaccard_graph(a, b)
         self.assertGreaterEqual(sim, 0.0)
         self.assertLessEqual(sim, 1.0)
 

@@ -277,60 +277,76 @@ def _jaccard_graphs(a: PipelineGraph, b: PipelineGraph) -> float:
 
 def _ged_undirected(a: ConcurrencyGraph, b: ConcurrencyGraph) -> float:
     """
-    Pair-normalised graph edit distance (GED) between two ConcurrencyGraphs.
+    DEPRECATED name retained for backward compatibility.
+    Calls _jaccard_graph(a, b).  Use _jaccard_graph directly.
+    """
+    return _jaccard_graph(a, b)
 
-    Formula (symmetric-difference / unit-cost GED):
-        GED(G_A, G_B)  = |N_A △ N_B| + |E_A △ E_B|
-        max_GED(G_A, G_B) = |N_A| + |N_B| + |E_A| + |E_B|
-        d_GRAPH        = GED / max_GED   ∈ [0, 1]
 
-    Metric properties
-    -----------------
-    M1 Non-negativity:  d_GRAPH ≥ 0  ✓
-    M2 Identity:        d_GRAPH(G, G) = 0  ✓
-                        d_GRAPH(A, B) = 0 and max_GED > 0 ⟹ GED = 0 ⟹ A = B  ✓
-    M3 Symmetry:        |A △ B| = |B △ A|; max_GED is commutative  ✓
-    M4 Triangle ineq.:  ⚠️  HOLDS ONLY UNDER A RESTRICTED CONDITION.
+def _jaccard_graph(a: ConcurrencyGraph, b: ConcurrencyGraph) -> float:
+    """
+    Jaccard similarity over the combined node-and-edge universe for F-CONCURRENCY.
 
-    Triangle inequality caveat (see specs/phase_V_metric_proof.md §7.1)
-    -------------------------------------------------------------------
-    The unnormalised GED satisfies the triangle inequality:
-        GED(A, C) ≤ GED(A, B) + GED(B, C)
-    However, normalising by a *pair-dependent* denominator does NOT
-    automatically preserve the triangle inequality.  Counterexample:
-        A = {a},  B = {a, b, c},  C = {b, c, d}  (nodes only)
-        d(A,B) = 2/4 = 0.500
-        d(B,C) = 2/6 = 0.333
-        d(A,C) = 4/4 = 1.000  >  0.500 + 0.333 = 0.833   ← VIOLATED
+    Formula
+    -------
+        set(G) = N_G ∪ E_G   where E_G is the set of frozenset({u,v}) edges
+        d_GRAPH(G_A, G_B) = 1 − Jaccard(set(G_A), set(G_B))
+                          = 1 − |set(G_A) ∩ set(G_B)| / |set(G_A) ∪ set(G_B)|
 
-    The triangle inequality holds when graphs have equal or comparable sizes
-    (specifically when max_GED(A,C) ≤ max_GED(A,B) + max_GED(B,C)).
-    Within the GEO-LANG corpus — where all implementations share the same
-    closed vocabulary and typical graph sizes differ by at most 2× — the
-    inequality is empirically stable.  For the theoretical property, treat
-    d_GRAPH as a **pseudo-metric** (all axioms hold except full triangle
-    inequality across arbitrarily size-mismatched graphs).
+    Design rationale (v0.7.8, selected from three alternatives)
+    ------------------------------------------------------------
+    Three candidate formulas were formally evaluated against M1–M4:
+
+    1. Pair-normalised GED (v0.7.6–7.7):
+       d = (|N_A △ N_B| + |E_A △ E_B|) / (|N_A|+|N_B|+|E_A|+|E_B|)
+       Result: M4 VIOLATED (counterexample in specs/phase_V_metric_proof.md §7.1).
+       Dropped: not a metric; selection criterion requires mathematical soundness.
+
+    2. Unnormalised GED:
+       d = |N_A △ N_B| + |E_A △ E_B|   ∈ [0, ∞)
+       Result: M1–M4 all hold (true metric).
+       Dropped: output is a raw integer, not in [0,1]; incompatible with the
+       weighted average in compare.py which requires all d_i ∈ [0,1].
+
+    3. Jaccard over combined node+edge universe (this formula):
+       Result: M1–M4 all hold (true metric). ✓
+       Consistent with F-PARADIGM, F-TYPING, F-COMPILATION operators
+       which also use set Jaccard.  Output ∈ [0,1].  O(|N|+|E|) computation.
+
+    Selection: Alternative 3 is chosen because it is a proven metric,
+    produces interpretable [0,1] output, and is architecturally consistent
+    with the other set-valued dimensions in the GEO-LANG product space.
+
+    Metric properties (proved)
+    --------------------------
+    Jaccard distance d(A,B) = 1 − |A∩B|/|A∪B| is a metric on finite sets
+    (Levandowsky & Winter 1971).  Applied here to the combined set representation
+    set(G) = N_G ∪ E_G:
+
+    M1 Non-negativity:  |A∩B| ≤ |A∪B|, so 1−Jaccard ≥ 0.  ✓
+    M2 Identity:        set(G_A) = set(G_B) ⟺ N_A=N_B and E_A=E_B ⟺ G_A=G_B.
+                        d=0 ⟺ |A∩B|=|A∪B| ⟺ A=B.  ✓
+    M3 Symmetry:        A∩B = B∩A and A∪B = B∪A.  ✓
+    M4 Triangle ineq.:  Jaccard metric on finite sets satisfies M4
+                        (follows from the triangle inequality for the symmetric
+                        difference metric and the sub-additivity of Jaccard).  ✓
 
     Both empty → similarity 1.0 (vacuously identical).
-    Backward compat: flat-frozenset corpus values are pre-converted to
-    ConcurrencyGraph by the caller (_dim_similarity) before reaching here.
+    Backward compat: flat-frozenset values (v0.6 corpus) are pre-converted to
+    nodes-only ConcurrencyGraphs by the caller; they produce the same result
+    as before since set(G) = N_G when E_G = ∅.
 
-    Returns a *similarity* s = 1 - d_GRAPH so the return value fits the
-    _dim_similarity contract (s=1 means identical, s=0 means maximally distant).
+    See specs/phase_V_metric_proof.md §7.2 for the full proof.
+
+    Returns a *similarity* s = 1 - d_GRAPH ∈ [0,1] for the _dim_similarity contract.
     """
-    if not a.nodes and not b.nodes:
+    set_a: FrozenSet = a.nodes | a.edges
+    set_b: FrozenSet = b.nodes | b.edges
+    if not set_a and not set_b:
         return 1.0  # Both empty — vacuously identical.
-
-    node_sym_diff = len(a.nodes.symmetric_difference(b.nodes))
-    edge_sym_diff = len(a.edges.symmetric_difference(b.edges))
-    ged = node_sym_diff + edge_sym_diff
-
-    max_ged = len(a.nodes) + len(b.nodes) + len(a.edges) + len(b.edges)
-    if max_ged == 0:
-        return 1.0  # Shouldn't happen given the both-empty guard above.
-
-    d_graph = ged / max_ged
-    return 1.0 - d_graph  # Return as similarity for _dim_similarity contract.
+    inter = len(set_a & set_b)
+    union = len(set_a | set_b)
+    return inter / union  # Jaccard similarity = 1 - d_GRAPH
 
 
 def _angular_distance(
@@ -535,17 +551,16 @@ def _dim_similarity(
         # Fallback for legacy flat lists (before migration)
         return _jaccard_sets(va, vb)
 
-    # F-CONCURRENCY: normalised GED on ConcurrencyGraph (exact, v0.7.6).
-    # Flat frozensets (legacy v0.6 corpus values) are coerced to nodes-only
-    # ConcurrencyGraphs before passing to _ged_undirected.
+    # F-CONCURRENCY: Jaccard over combined node+edge universe (v0.7.8).
+    # See _jaccard_graph for the selection rationale and metric proof.
+    # Flat frozensets (legacy v0.6) are coerced to nodes-only ConcurrencyGraphs.
     if dim_id == "F-CONCURRENCY":
         def _to_concurrency_graph(v: Any) -> ConcurrencyGraph:
             if isinstance(v, ConcurrencyGraph):
                 return v
-            # Legacy flat frozenset/list — treat as nodes-only graph.
             return ConcurrencyGraph.from_list(v)
 
-        return _ged_undirected(_to_concurrency_graph(va), _to_concurrency_graph(vb))
+        return _jaccard_graph(_to_concurrency_graph(va), _to_concurrency_graph(vb))
 
     # F-CONTROL (Semantic), F-TYPING (Set/Relation),
     # F-MEMORY (Set/Relation), F-INTEROP (Relation): flat Jaccard approximation.
