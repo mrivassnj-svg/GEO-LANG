@@ -1782,14 +1782,6 @@ except ImportError:
     _HYPOTHESIS_AVAILABLE = False
 
 
-def _require_hypothesis(test_fn):
-    """Skip a test method if hypothesis is not installed."""
-    import unittest
-    if not _HYPOTHESIS_AVAILABLE:
-        return unittest.skip("hypothesis not installed")(test_fn)
-    return test_fn
-
-
 if _HYPOTHESIS_AVAILABLE:
     from geolang.taxonomy import get_vocabulary_for_dimension as _gvd
     from geolang.compare import _jaccard_graph as _jac
@@ -1811,7 +1803,6 @@ if _HYPOTHESIS_AVAILABLE:
     @st.composite
     def _concurrency_graph_strategy(draw, max_nodes=8):
         nodes = draw(_frozenset_strategy(_CONC_VOCAB, max_size=max_nodes))
-        # Edges must be pairs of nodes; only possible when |nodes| >= 2
         edges = frozenset()
         if len(nodes) >= 2:
             node_list = sorted(nodes)
@@ -1829,184 +1820,170 @@ if _HYPOTHESIS_AVAILABLE:
                 edges = edge_sample
         return _CGr(nodes=nodes, edges=edges)
 
-
-class TestGEDTriangleInequalityHypothesis(unittest.TestCase):
-    """
-    INV-29b: Hypothesis-based property tests for triangle inequality.
-
-    These complement the hand-crafted INV-29 adversarial cases by systematically
-    searching for counter-examples over the full vocabulary space.  Hypothesis
-    shrinks any failing case to its minimal form automatically.
-
-    MILESTONE_v0.8.md open item: "property-based tests using hypothesis with
-    @given strategy for systematic discovery".
-    """
-
-    @_require_hypothesis
-    @given(
-        a=_concurrency_graph_strategy() if _HYPOTHESIS_AVAILABLE else st.none(),
-        b=_concurrency_graph_strategy() if _HYPOTHESIS_AVAILABLE else st.none(),
-        c=_concurrency_graph_strategy() if _HYPOTHESIS_AVAILABLE else st.none(),
-    )
-    @settings(max_examples=500, suppress_health_check=[HealthCheck.too_slow])
-    def test_jaccard_graph_triangle_inequality_property(self, a, b, c):
+    class TestGEDTriangleInequalityHypothesis(unittest.TestCase):
         """
-        INV-29b: Jaccard combined satisfies M4 for ALL triples of ConcurrencyGraphs.
+        INV-29b: Hypothesis-based property tests for triangle inequality.
 
-        d(A,C) <= d(A,B) + d(B,C)   for any A, B, C drawn from the vocabulary.
+        These complement the hand-crafted INV-29 adversarial cases by systematically
+        searching for counter-examples over the full vocabulary space.  Hypothesis
+        shrinks any failing case to its minimal form automatically.
 
-        This includes edge cases: empty graphs, single-node graphs, fully overlapping
-        graphs, and graphs that differ only in edges — the cases that exposed the
-        pair-normalised GED failure in v0.7.7.
-
-        Hypothesis explores 500 random triples; any counter-example is shrunk
-        to its minimal form and printed.
+        MILESTONE_v0.8.md open item: "property-based tests using hypothesis with
+        @given strategy for systematic discovery".
         """
-        if a is None:
-            return  # hypothesis not available; skip silently
-        d_ab = 1.0 - _jac(a, b)
-        d_bc = 1.0 - _jac(b, c)
-        d_ac = 1.0 - _jac(a, c)
-        self.assertLessEqual(
-            d_ac, d_ab + d_bc + 1e-10,
-            f"M4 violated: d(A,C)={d_ac:.8f} > d(A,B)+d(B,C)={d_ab+d_bc:.8f}\n"
-            f"  A.nodes={sorted(a.nodes)}\n"
-            f"  B.nodes={sorted(b.nodes)}\n"
-            f"  C.nodes={sorted(c.nodes)}\n"
-            f"  A.edges={sorted(str(e) for e in a.edges)}\n"
-            f"  B.edges={sorted(str(e) for e in b.edges)}\n"
-            f"  C.edges={sorted(str(e) for e in c.edges)}",
+
+        @given(
+            a=_concurrency_graph_strategy(),
+            b=_concurrency_graph_strategy(),
+            c=_concurrency_graph_strategy(),
         )
+        @settings(max_examples=500, suppress_health_check=[HealthCheck.too_slow])
+        def test_jaccard_graph_triangle_inequality_property(self, a, b, c):
+            """
+            INV-29b: Jaccard combined satisfies M4 for ALL triples of ConcurrencyGraphs.
 
-    @_require_hypothesis
-    @given(
-        a_nodes=_frozenset_strategy(_CONC_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        b_nodes=_frozenset_strategy(_CONC_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        c_nodes=_frozenset_strategy(_CONC_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-    )
-    @settings(max_examples=500, suppress_health_check=[HealthCheck.too_slow])
-    def test_jaccard_graph_nodes_only_triangle_inequality(self, a_nodes, b_nodes, c_nodes):
-        """
-        INV-29b: M4 for node-only ConcurrencyGraphs (no edges).
+            d(A,C) <= d(A,B) + d(B,C)   for any A, B, C drawn from the vocabulary.
 
-        This tests the degenerate case where the Jaccard combined formula
-        reduces to plain set-Jaccard, which should trivially hold.  Included
-        to document that the edge-free case is explicitly verified by the
-        property-based harness.
-        """
-        if a_nodes is None:
-            return
-        a = _CGr(nodes=a_nodes, edges=frozenset())
-        b = _CGr(nodes=b_nodes, edges=frozenset())
-        c = _CGr(nodes=c_nodes, edges=frozenset())
-        d_ab = 1.0 - _jac(a, b)
-        d_bc = 1.0 - _jac(b, c)
-        d_ac = 1.0 - _jac(a, c)
-        self.assertLessEqual(
-            d_ac, d_ab + d_bc + 1e-10,
-            f"M4 (nodes only) violated: d(A,C)={d_ac:.8f} > {d_ab+d_bc:.8f}",
+            This includes edge cases: empty graphs, single-node graphs, fully overlapping
+            graphs, and graphs that differ only in edges — the cases that exposed the
+            pair-normalised GED failure in v0.7.7.
+
+            Hypothesis explores 500 random triples; any counter-example is shrunk
+            to its minimal form and printed.
+            """
+            d_ab = 1.0 - _jac(a, b)
+            d_bc = 1.0 - _jac(b, c)
+            d_ac = 1.0 - _jac(a, c)
+            self.assertLessEqual(
+                d_ac, d_ab + d_bc + 1e-10,
+                f"M4 violated: d(A,C)={d_ac:.8f} > d(A,B)+d(B,C)={d_ab+d_bc:.8f}\n"
+                f"  A.nodes={sorted(a.nodes)}\n"
+                f"  B.nodes={sorted(b.nodes)}\n"
+                f"  C.nodes={sorted(c.nodes)}\n"
+                f"  A.edges={sorted(str(e) for e in a.edges)}\n"
+                f"  B.edges={sorted(str(e) for e in b.edges)}\n"
+                f"  C.edges={sorted(str(e) for e in c.edges)}",
+            )
+
+        @given(
+            a_nodes=_frozenset_strategy(_CONC_VOCAB),
+            b_nodes=_frozenset_strategy(_CONC_VOCAB),
+            c_nodes=_frozenset_strategy(_CONC_VOCAB),
         )
+        @settings(max_examples=500, suppress_health_check=[HealthCheck.too_slow])
+        def test_jaccard_graph_nodes_only_triangle_inequality(self, a_nodes, b_nodes, c_nodes):
+            """
+            INV-29b: M4 for node-only ConcurrencyGraphs (no edges).
 
-    @_require_hypothesis
-    @given(
-        a_nodes=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        b_nodes=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        c_nodes=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-    )
-    @settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
-    def test_jaccard_set_paradigm_triangle_inequality(self, a_nodes, b_nodes, c_nodes):
-        """
-        INV-29b: Jaccard distance on F-PARADIGM sets satisfies M4.
+            This tests the degenerate case where the Jaccard combined formula
+            reduces to plain set-Jaccard, which should trivially hold.  Included
+            to document that the edge-free case is explicitly verified by the
+            property-based harness.
+            """
+            a = _CGr(nodes=a_nodes, edges=frozenset())
+            b = _CGr(nodes=b_nodes, edges=frozenset())
+            c = _CGr(nodes=c_nodes, edges=frozenset())
+            d_ab = 1.0 - _jac(a, b)
+            d_bc = 1.0 - _jac(b, c)
+            d_ac = 1.0 - _jac(a, c)
+            self.assertLessEqual(
+                d_ac, d_ab + d_bc + 1e-10,
+                f"M4 (nodes only) violated: d(A,C)={d_ac:.8f} > {d_ab+d_bc:.8f}",
+            )
 
-        d_SET(S,T) = 1 - Jaccard(S,T) is a metric on finite sets.
-        This property test cross-validates the theoretical result for the
-        concrete F-PARADIGM vocabulary (18 canonical terms).
-        """
-        if a_nodes is None:
-            return
-        from geolang.embed import encode_set, make_vocabulary
-        vocab = make_vocabulary(_PAR_VOCAB)
-
-        def _d(s1, s2):
-            if not s1 and not s2:
-                return 0.0
-            inter = len(s1 & s2)
-            union = len(s1 | s2)
-            return 1.0 - inter / union
-
-        d_ab = _d(a_nodes, b_nodes)
-        d_bc = _d(b_nodes, c_nodes)
-        d_ac = _d(a_nodes, c_nodes)
-        self.assertLessEqual(
-            d_ac, d_ab + d_bc + 1e-10,
-            f"M4 (F-PARADIGM set Jaccard) violated: "
-            f"d(A,C)={d_ac:.8f} > {d_ab+d_bc:.8f}",
+        @given(
+            a_nodes=_frozenset_strategy(_PAR_VOCAB),
+            b_nodes=_frozenset_strategy(_PAR_VOCAB),
+            c_nodes=_frozenset_strategy(_PAR_VOCAB),
         )
+        @settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
+        def test_jaccard_set_paradigm_triangle_inequality(self, a_nodes, b_nodes, c_nodes):
+            """
+            INV-29b: Jaccard distance on F-PARADIGM sets satisfies M4.
 
-    @_require_hypothesis
-    @given(
-        a_par=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        b_par=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        c_par=_frozenset_strategy(_PAR_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        a_mem=_frozenset_strategy(_MEM_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        b_mem=_frozenset_strategy(_MEM_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-        c_mem=_frozenset_strategy(_MEM_VOCAB) if _HYPOTHESIS_AVAILABLE else st.none(),
-    )
-    @settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
-    def test_aggregate_hybrid_triangle_inequality_on_shared_domain(
-        self, a_par, b_par, c_par, a_mem, b_mem, c_mem
-    ):
-        """
-        INV-29b: Aggregate hybrid distance satisfies M4 over Omega*
-        for two-dimension records (F-PARADIGM + F-MEMORY).
+            d_SET(S,T) = 1 - Jaccard(S,T) is a metric on finite sets.
+            This property test cross-validates the theoretical result for the
+            concrete F-PARADIGM vocabulary (18 canonical terms).
+            """
+            from geolang.embed import encode_set, make_vocabulary
+            vocab = make_vocabulary(_PAR_VOCAB)
 
-        Builds three minimal FeatureRecords, encodes them, computes Omega*
-        (the shared active domain), and asserts d(A,C) <= d(A,B) + d(B,C)
-        over that shared domain.
+            def _d(s1, s2):
+                if not s1 and not s2:
+                    return 0.0
+                inter = len(s1 & s2)
+                union = len(s1 | s2)
+                return 1.0 - inter / union
 
-        This tests the weighted combination formula under hypothesis randomisation
-        across the vocabulary — not just the hand-crafted corpus pairs.
-        """
-        if a_par is None:
-            return
-        from geolang.evidence import Annotated, EvidenceLevel
-        from geolang.model import DIMENSIONS, FeatureRecord
+            d_ab = _d(a_nodes, b_nodes)
+            d_bc = _d(b_nodes, c_nodes)
+            d_ac = _d(a_nodes, c_nodes)
+            self.assertLessEqual(
+                d_ac, d_ab + d_bc + 1e-10,
+                f"M4 (F-PARADIGM set Jaccard) violated: "
+                f"d(A,C)={d_ac:.8f} > {d_ab+d_bc:.8f}",
+            )
 
-        def _make(impl_id, par, mem):
-            features = {}
-            for dim_id in DIMENSIONS:
-                features[dim_id] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
-            if par is not None:
-                features["F-PARADIGM"] = Annotated(value=par, level=EvidenceLevel.VERIFIED)
-            if mem is not None:
-                features["F-MEMORY"]   = Annotated(value=mem, level=EvidenceLevel.VERIFIED)
-            return FeatureRecord(impl_id=impl_id, name=impl_id,
-                                 research_focus="hypothesis_test", features=features)
-
-        from geolang.embed import encode_record, distance as _dist
-
-        enc_a = encode_record(_make("A", a_par, a_mem))
-        enc_b = encode_record(_make("B", b_par, b_mem))
-        enc_c = encode_record(_make("C", c_par, c_mem))
-
-        # Omega* = intersection of active dims across all three pairs
-        active_ab = set(enc_a.active_dims()) & set(enc_b.active_dims())
-        active_bc = set(enc_b.active_dims()) & set(enc_c.active_dims())
-        active_ac = set(enc_a.active_dims()) & set(enc_c.active_dims())
-        omega_star = list(active_ab & active_bc & active_ac)
-
-        if not omega_star:
-            return  # vacuous; at least one record is fully UNKNOWN on shared dims
-
-        d_ab = _dist(enc_a, enc_b, restrict_to=omega_star)
-        d_bc = _dist(enc_b, enc_c, restrict_to=omega_star)
-        d_ac = _dist(enc_a, enc_c, restrict_to=omega_star)
-
-        if d_ab is None or d_bc is None or d_ac is None:
-            return  # incomparable pair; triangle inequality vacuous
-
-        self.assertLessEqual(
-            d_ac, d_ab + d_bc + 1e-10,
-            f"Hybrid M4 violated on Omega*={omega_star}: "
-            f"d(A,C)={d_ac:.8f} > d(A,B)+d(B,C)={d_ab+d_bc:.8f}",
+        @given(
+            a_par=_frozenset_strategy(_PAR_VOCAB),
+            b_par=_frozenset_strategy(_PAR_VOCAB),
+            c_par=_frozenset_strategy(_PAR_VOCAB),
+            a_mem=_frozenset_strategy(_MEM_VOCAB),
+            b_mem=_frozenset_strategy(_MEM_VOCAB),
+            c_mem=_frozenset_strategy(_MEM_VOCAB),
         )
+        @settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
+        def test_aggregate_hybrid_triangle_inequality_on_shared_domain(
+            self, a_par, b_par, c_par, a_mem, b_mem, c_mem
+        ):
+            """
+            INV-29b: Aggregate hybrid distance satisfies M4 over Omega*
+            for two-dimension records (F-PARADIGM + F-MEMORY).
+
+            Builds three minimal FeatureRecords, encodes them, computes Omega*
+            (the shared active domain), and asserts d(A,C) <= d(A,B) + d(B,C)
+            over that shared domain.
+
+            This tests the weighted combination formula under hypothesis randomisation
+            across the vocabulary — not just the hand-crafted corpus pairs.
+            """
+            from geolang.evidence import Annotated, EvidenceLevel
+            from geolang.model import DIMENSIONS, FeatureRecord
+
+            def _make(impl_id, par, mem):
+                features = {}
+                for dim_id in DIMENSIONS:
+                    features[dim_id] = Annotated(value=None, level=EvidenceLevel.UNKNOWN)
+                if par is not None:
+                    features["F-PARADIGM"] = Annotated(value=par, level=EvidenceLevel.VERIFIED)
+                if mem is not None:
+                    features["F-MEMORY"]   = Annotated(value=mem, level=EvidenceLevel.VERIFIED)
+                return FeatureRecord(impl_id=impl_id, name=impl_id,
+                                     research_focus="hypothesis_test", features=features)
+
+            from geolang.embed import encode_record, distance as _dist
+
+            enc_a = encode_record(_make("A", a_par, a_mem))
+            enc_b = encode_record(_make("B", b_par, b_mem))
+            enc_c = encode_record(_make("C", c_par, c_mem))
+
+            active_ab = set(enc_a.active_dims()) & set(enc_b.active_dims())
+            active_bc = set(enc_b.active_dims()) & set(enc_c.active_dims())
+            active_ac = set(enc_a.active_dims()) & set(enc_c.active_dims())
+            omega_star = list(active_ab & active_bc & active_ac)
+
+            if not omega_star:
+                return  # vacuous
+
+            d_ab = _dist(enc_a, enc_b, restrict_to=omega_star)
+            d_bc = _dist(enc_b, enc_c, restrict_to=omega_star)
+            d_ac = _dist(enc_a, enc_c, restrict_to=omega_star)
+
+            if d_ab is None or d_bc is None or d_ac is None:
+                return  # incomparable pair
+
+            self.assertLessEqual(
+                d_ac, d_ab + d_bc + 1e-10,
+                f"Hybrid M4 violated on Omega*={omega_star}: "
+                f"d(A,C)={d_ac:.8f} > d(A,B)+d(B,C)={d_ab+d_bc:.8f}",
+            )
