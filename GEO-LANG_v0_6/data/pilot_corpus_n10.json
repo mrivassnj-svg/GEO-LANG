@@ -1,0 +1,1877 @@
+{
+  "geolang_version": "0.6",
+  "implementations": [
+    {
+      "impl_id": "gcc",
+      "name": "GCC",
+      "research_focus": "Multi-language compilation architecture",
+      "metadata": {
+        "url": "https://gcc.gnu.org/",
+        "version_reference": "GCC 13.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "object_oriented",
+            "generic"
+          ],
+          "source": "GCC internals manual; https://gcc.gnu.org/onlinedocs/gccint/"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "GCC internals manual — GCC translates source to native machine code via RTL/GIMPLE pipeline."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "manifest",
+            "strong",
+            "nominative"
+          ],
+          "source": "ISO C/C++ and Fortran standards enforce static type checking at compile time."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "C/C++ memory model; ISO C11 §7.22.3 (malloc/free)."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "os_threads",
+            "shared_memory_parallelism",
+            "atomic_operations",
+            "thread_local_storage"
+          ],
+          "source": "GCC supports POSIX threads (pthreads), OpenMP pragmas (gcc.gnu.org/onlinedocs/libgomp/), and C11 atomics.",
+          "note": "pthreads → os_threads; OpenMP → shared_memory_parallelism"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "system_V_ABI",
+            "plugin_API",
+            "LTO_IR"
+          ],
+          "source": "GCC plugin API (gcc.gnu.org/onlinedocs/gccint/Plugins.html); System V ABI specification."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "MIR",
+              "LIR",
+              "code_generator",
+              "assembler",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "LIR"
+              ],
+              [
+                "LIR",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "assembler"
+              ],
+              [
+                "assembler",
+                "linker"
+              ]
+            ]
+          },
+          "note": "GENERIC_AST → AST; GIMPLE_IR → MIR; RTL_IR → LIR; target_codegen → code_generator",
+          "source": "GCC internals manual §12 (GIMPLE), §17 (RTL); https://gcc.gnu.org/onlinedocs/gccint/."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "setjmp_longjmp",
+            "signals",
+            "computed_goto"
+          ],
+          "source": "ISO C (setjmp.h), POSIX signal(7); C++ exception model (Itanium ABI).",
+          "note": "structured_exceptions → exceptions"
+        }
+      },
+      "term_maps": {
+        "F-CONCURRENCY": [
+          {
+            "canonical": "os_threads",
+            "native": "pthreads",
+            "source": "POSIX Threads specification; GCC documentation: https://gcc.gnu.org/onlinedocs/libgomp/"
+          },
+          {
+            "canonical": "shared_memory_parallelism",
+            "native": "OpenMP",
+            "source": "GCC OpenMP support: https://gcc.gnu.org/onlinedocs/libgomp/; OpenMP 5.1 specification"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "AST",
+            "native": "GENERIC_AST",
+            "source": "GCC internals manual §10 (GENERIC); https://gcc.gnu.org/onlinedocs/gccint/GENERIC.html",
+            "note": "GCC's language-independent AST is called GENERIC"
+          },
+          {
+            "canonical": "MIR",
+            "native": "GIMPLE_IR",
+            "source": "GCC internals manual §12 (GIMPLE); https://gcc.gnu.org/onlinedocs/gccint/GIMPLE.html",
+            "note": "GIMPLE is GCC's mid-level SSA-based intermediate representation"
+          },
+          {
+            "canonical": "LIR",
+            "native": "RTL_IR",
+            "source": "GCC internals manual §17 (RTL); https://gcc.gnu.org/onlinedocs/gccint/RTL.html",
+            "note": "RTL (Register Transfer Language) is GCC's low-level machine-abstracted IR"
+          },
+          {
+            "canonical": "code_generator",
+            "native": "target_codegen",
+            "source": "GCC internals manual §18 (Machine Descriptions); https://gcc.gnu.org/onlinedocs/gccint/",
+            "note": "GCC's target-specific code generation backend"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "exceptions",
+            "native": "structured_exceptions",
+            "source": "C++ exception model: Itanium C++ ABI; ISO C++ §15; GCC -fexceptions flag",
+            "note": "GCC implements C++ structured exception handling via DWARF-based zero-cost unwinding"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "cpython",
+      "name": "CPython",
+      "research_focus": "Bytecode and virtual-machine execution",
+      "metadata": {
+        "url": "https://www.python.org/",
+        "version_reference": "CPython 3.12.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "functional",
+            "structured"
+          ],
+          "source": "Python Language Reference; https://docs.python.org/3/reference/."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "CPython evaluates .pyc bytecode in ceval.c; https://devguide.python.org/internals/compiler/."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong",
+            "duck_typing",
+            "optional_gradual"
+          ],
+          "source": "Python Data Model (docs.python.org/3/reference/datamodel.html); PEP 484 (type hints)."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "cyclic_gc",
+            "private_heap",
+            "custom_allocator"
+          ],
+          "source": "CPython memory management: https://docs.python.org/3/c-api/memory.html; Objects/obmalloc.c.",
+          "note": "memory_allocator_pymalloc → custom_allocator (pymalloc is CPython's private allocator)"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "GIL_threads",
+            "multiprocessing",
+            "async_await",
+            "event_loop"
+          ],
+          "source": "https://docs.python.org/3/library/threading.html; PEP 703; asyncio docs.",
+          "note": "threading_GIL → GIL_threads; asyncio → async_await + event_loop"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "C_ABI",
+            "ctypes",
+            "cffi",
+            "SWIG"
+          ],
+          "source": "https://docs.python.org/3/extending/extending.html; https://docs.python.org/3/library/ctypes.html.",
+          "note": "C_extension_API and Python_C_API both express C_FFI + C_ABI"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "optimizer",
+              "peephole_optimizer",
+              "bytecode_emitter",
+              "marshal"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "peephole_optimizer"
+              ],
+              [
+                "peephole_optimizer",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "marshal"
+              ]
+            ]
+          },
+          "note": "compiler_bytecode → bytecode_emitter; marshal_pyc → marshal",
+          "source": "CPython compiler design: https://devguide.python.org/internals/compiler/."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "coroutines",
+            "context_managers",
+            "tail_call_absent"
+          ],
+          "source": "Python Language Reference §8 (compound statements); PEP 342 (generators); PEP 492 (coroutines)."
+        }
+      },
+      "term_maps": {
+        "F-MEMORY": [
+          {
+            "canonical": "custom_allocator",
+            "native": "pymalloc",
+            "source": "CPython source: Objects/obmalloc.c; https://docs.python.org/3/c-api/memory.html#pymalloc",
+            "note": "pymalloc is CPython's private small-object allocator (arenas of pools of blocks)"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "GIL_threads",
+            "native": "threading_GIL",
+            "source": "CPython source: Python/ceval_gil.c; https://docs.python.org/3/library/threading.html",
+            "note": "CPython threads run under the Global Interpreter Lock (GIL); one thread holds the GIL at a time"
+          },
+          {
+            "canonical": "async_await",
+            "native": "asyncio",
+            "source": "PEP 492 (coroutines with async and await); https://docs.python.org/3/library/asyncio.html"
+          },
+          {
+            "canonical": "event_loop",
+            "native": "asyncio",
+            "source": "https://docs.python.org/3/library/asyncio-eventloop.html",
+            "note": "asyncio provides both the async_await syntax and the event_loop runtime"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "compiler_bytecode",
+            "source": "CPython source: Python/compile.c; https://devguide.python.org/internals/compiler/",
+            "note": "CPython's bytecode compiler converts the AST to CPython bytecode instructions"
+          },
+          {
+            "canonical": "marshal",
+            "native": "marshal_pyc",
+            "source": "CPython source: Python/marshal.c; https://docs.python.org/3/library/marshal.html",
+            "note": "marshal serialises bytecode to .pyc files"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "ghc",
+      "name": "GHC",
+      "research_focus": "Functional compilation and type systems",
+      "metadata": {
+        "url": "https://www.haskell.org/ghc/",
+        "version_reference": "GHC 9.6.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "purely_functional",
+            "lazy",
+            "generic",
+            "type_class_polymorphism"
+          ],
+          "source": "Haskell 2010 Report; GHC User's Guide https://downloads.haskell.org/ghc/latest/docs/users_guide/."
+        },
+        "F-EXECUTION": {
+          "level": "CONFLICTING",
+          "note": "GHC simultaneously functions as an ahead-of-time native/LLVM compiler (ghc driver) and as a bytecode interpreter (GHCi). These are genuinely different execution architectures present in the same implementation. Neither description is wrong; they apply to different usage modes.",
+          "conflicting_values": [
+            {
+              "value": "ahead_of_time_compiler",
+              "note": "GHC driver compiles Haskell to native machine code or LLVM IR, then links to a native executable.",
+              "source": "GHC User's Guide §5 (native code generator); §8 (LLVM backend); https://downloads.haskell.org/ghc/latest/docs/users_guide/"
+            },
+            {
+              "value": "bytecode_interpreter",
+              "note": "GHCi evaluates Haskell interactively by compiling to GHC bytecode (BCO) and running it on the eval/apply interpreter. No native code is emitted.",
+              "source": "GHC source: rts/Interpreter.c; GHC User's Guide §3 (GHCi); https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/rts/interpreter"
+            }
+          ]
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "strong",
+            "inferred_Hindley_Milner",
+            "higher_kinded",
+            "dependent_via_GADTs",
+            "type_classes"
+          ],
+          "source": "Haskell 2010 Report §4; GHC extensions: GADTs, TypeFamilies (GHC User's Guide)."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "copying_collector",
+            "heap_allocated_thunks",
+            "pinned_memory"
+          ],
+          "source": "GHC runtime system: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/rts/gc."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "STM",
+            "lightweight_threads",
+            "MVars",
+            "work_stealing",
+            "sparks"
+          ],
+          "source": "Control.Concurrent (base library); STM paper (Harris et al. 2005); GHC User's Guide §9.",
+          "note": "sparks_par → sparks; added work_stealing (GHC runtime scheduler)"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "C_ABI",
+            "stable_pointers"
+          ],
+          "source": "Haskell 2010 Report §8 (FFI); GHC User's Guide §8.7 (CAPI).",
+          "note": "Haskell_FFI_C → C_FFI; CAPI is a calling-convention variant of C_ABI"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "renamer",
+              "type_checker",
+              "AST",
+              "HIR",
+              "optimizer",
+              "lowering",
+              "LIR",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "renamer"
+              ],
+              [
+                "renamer",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "HIR"
+              ],
+              [
+                "HIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "lowering"
+              ],
+              [
+                "lowering",
+                "LIR"
+              ],
+              [
+                "LIR",
+                "code_generator"
+              ]
+            ]
+          },
+          "note": "desugarer_Core → HIR; simplifier_Core → optimizer; STG_lowering → lowering; Cmm_IR → LIR; native_codegen_or_LLVM → code_generator",
+          "source": "GHC commentary: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/compiler/hsc-main."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "lazy_evaluation",
+            "CPS_transform",
+            "imprecise_exceptions",
+            "STM_retry"
+          ],
+          "source": "GHC User's Guide §8 (exceptions); Haskell 98 lazy semantics; Peyton Jones et al.",
+          "note": "lazy_evaluation_thunks → lazy_evaluation; continuations_via_CPS → CPS_transform; exceptions_imprecise → imprecise_exceptions; STM_retry_orElse → STM_retry"
+        }
+      },
+      "term_maps": {
+        "F-CONCURRENCY": [
+          {
+            "canonical": "sparks",
+            "native": "sparks_par",
+            "source": "GHC User's Guide §9.2 (Parallelism); Control.Parallel; Trinder et al. (1998) 'Algorithm + Strategy = Parallelism'"
+          }
+        ],
+        "F-INTEROP": [
+          {
+            "canonical": "C_FFI",
+            "native": "Haskell_FFI_C",
+            "source": "Haskell 2010 Report §8 (Foreign Function Interface); GHC User's Guide §8.6"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "desugarer_Core",
+            "source": "GHC commentary: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/compiler/core2core-pipeline",
+            "note": "GHC's high-level IR is called Core; it's produced by the desugarer from the renamed/type-checked AST"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "simplifier_Core",
+            "source": "GHC commentary: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/compiler/core2core-pipeline",
+            "note": "The Core-to-Core simplifier performs inlining, beta-reduction, case-of-case, and other optimisations"
+          },
+          {
+            "canonical": "lowering",
+            "native": "STG_lowering",
+            "source": "GHC commentary: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/compiler/stg2stg-pipeline",
+            "note": "STG (Spineless Tagless G-machine) is GHC's lowering from Core; Peyton Jones (1992)"
+          },
+          {
+            "canonical": "LIR",
+            "native": "Cmm_IR",
+            "source": "GHC commentary: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/compiler/cmm-type",
+            "note": "Cmm (C minus minus) is GHC's low-level IR — essentially portable assembly"
+          },
+          {
+            "canonical": "code_generator",
+            "native": "native_codegen_or_LLVM",
+            "source": "GHC User's Guide §5 (native code gen); §8 (LLVM backend); https://downloads.haskell.org/ghc/latest/docs/users_guide/",
+            "note": "GHC has two backends: native NCG and LLVM; both map Cmm to machine code"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "lazy_evaluation",
+            "native": "lazy_evaluation_thunks",
+            "source": "GHC commentary on thunks: https://gitlab.haskell.org/ghc/ghc/-/wikis/commentary/rts/heap-objects#thunks"
+          },
+          {
+            "canonical": "CPS_transform",
+            "native": "continuations_via_CPS",
+            "source": "GHC uses CPS internally for join points and case expressions; Maurer et al. (2017) 'Compiling without continuations'"
+          },
+          {
+            "canonical": "imprecise_exceptions",
+            "native": "exceptions_imprecise",
+            "source": "Peyton Jones et al. (1999) 'Semantics of imprecise exceptions'; GHC User's Guide §8.7"
+          },
+          {
+            "canonical": "STM_retry",
+            "native": "STM_retry_orElse",
+            "source": "Harris et al. (2005) 'Composable memory transactions'; Control.Concurrent.STM"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "swi_prolog",
+      "name": "SWI-Prolog",
+      "research_focus": "Logic execution, unification, and search",
+      "metadata": {
+        "url": "https://www.swi-prolog.org/",
+        "version_reference": "SWI-Prolog 9.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "logic",
+            "declarative",
+            "constraint",
+            "meta_programming"
+          ],
+          "source": "ISO Prolog standard; SWI-Prolog reference manual https://www.swi-prolog.org/pldoc/man?section=ref."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "WAM_bytecode_interpreter",
+          "note": "SWI-Prolog compiles Prolog to Warren Abstract Machine (WAM) bytecode; native-code JIT is optional.",
+          "source": "SWI-Prolog internals; Warren (1983) abstract Prolog machine."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "untyped_terms",
+            "unification_based",
+            "optional_type_checking"
+          ],
+          "source": "ISO Prolog §6 (terms); SWI-Prolog library(mavis) for optional typing.",
+          "note": "optional_type_checking_via_mavis → optional_type_checking"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "global_stack",
+            "local_stack",
+            "trail_stack",
+            "mark_sweep",
+            "reference_counting"
+          ],
+          "source": "SWI-Prolog reference manual §4.1 (stacks); Boehm GC for atoms.",
+          "note": "garbage_collection_atom → mark_sweep (Boehm GC); reference_counting_clauses → reference_counting"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "os_threads",
+            "message_queues",
+            "engines",
+            "tabling"
+          ],
+          "source": "SWI-Prolog library(thread); https://www.swi-prolog.org/pldoc/man?section=threads.",
+          "note": "threads_ISO_extension → os_threads; tabling_concurrent → tabling"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "C_plus_plus_FFI",
+            "Java_interop",
+            "HTTP_server"
+          ],
+          "source": "SWI-Prolog Foreign Language Interface: https://www.swi-prolog.org/pldoc/man?section=foreign; JPL library.",
+          "note": "C_foreign_interface → C_FFI; C_plus_plus_interface → C_plus_plus_FFI; Java_JPL → Java_interop; HTTP_server_library → HTTP_server"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "lowering",
+              "bytecode_emitter",
+              "indexer",
+              "assert_retract_engine"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "lowering"
+              ],
+              [
+                "lowering",
+                "bytecode_emitter"
+              ],
+              [
+                "lowering",
+                "indexer"
+              ],
+              [
+                "lowering",
+                "assert_retract_engine"
+              ]
+            ]
+          },
+          "note": "reader_tokenizer → tokenizer; parser_clause → parser; compiler_WAM_bytecode → bytecode_emitter; indexing_first_argument → indexer; assert_retract_dynamic → assert_retract_engine",
+          "source": "SWI-Prolog reference manual §4 (compilation); Wielemaker et al. (2012) SWI-Prolog TPLP paper."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "unification",
+            "backtracking",
+            "cut",
+            "if_then_else",
+            "assert_retract",
+            "exceptions",
+            "constraints"
+          ],
+          "source": "ISO Prolog §7.8 (control); SWI-Prolog library(clpfd), library(clpq).",
+          "note": "backtracking_depth_first → backtracking; constraints_CLP → constraints"
+        }
+      },
+      "term_maps": {
+        "F-TYPING": [
+          {
+            "canonical": "optional_type_checking",
+            "native": "optional_type_checking_via_mavis",
+            "source": "SWI-Prolog library(mavis): https://www.swi-prolog.org/pack/file_details/mavis/prolog/mavis.pl",
+            "note": "Mavis is a SWI-Prolog pack providing optional type annotations"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "mark_sweep",
+            "native": "garbage_collection_atom",
+            "source": "SWI-Prolog internals; Boehm GC: https://www.hboehm.info/gc/",
+            "note": "Boehm GC is a conservative mark-sweep collector used for SWI-Prolog atom garbage collection"
+          },
+          {
+            "canonical": "reference_counting",
+            "native": "reference_counting_clauses",
+            "source": "SWI-Prolog reference manual §4.1; clause reference counting for dynamic predicates"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "os_threads",
+            "native": "threads_ISO_extension",
+            "source": "ISO/IEC 13211-5 (Prolog threads); SWI-Prolog library(thread): https://www.swi-prolog.org/pldoc/man?section=threads"
+          },
+          {
+            "canonical": "tabling",
+            "native": "tabling_concurrent",
+            "source": "SWI-Prolog tabling: https://www.swi-prolog.org/pldoc/man?section=tabling; Zhou & Nguyen (2012)"
+          }
+        ],
+        "F-INTEROP": [
+          {
+            "canonical": "C_FFI",
+            "native": "C_foreign_interface",
+            "source": "SWI-Prolog Foreign Language Interface: https://www.swi-prolog.org/pldoc/man?section=foreign"
+          },
+          {
+            "canonical": "C_plus_plus_FFI",
+            "native": "C_plus_plus_interface",
+            "source": "SWI-Prolog C++ bindings: https://www.swi-prolog.org/pldoc/man?section=cpp4pl"
+          },
+          {
+            "canonical": "Java_interop",
+            "native": "Java_JPL",
+            "source": "JPL (Java-Prolog Library): https://www.swi-prolog.org/packages/jpl/"
+          },
+          {
+            "canonical": "HTTP_server",
+            "native": "HTTP_server_library",
+            "source": "SWI-Prolog library(http/http_server): https://www.swi-prolog.org/pldoc/man?section=httpserver"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "tokenizer",
+            "native": "reader_tokenizer",
+            "source": "SWI-Prolog source: src/pl-read.c; ISO Prolog §6.4 (tokenising)",
+            "note": "SWI-Prolog's reader/tokenizer reads term syntax from character stream"
+          },
+          {
+            "canonical": "parser",
+            "native": "parser_clause",
+            "source": "SWI-Prolog source: src/pl-read.c; ISO Prolog §6.3.3 (clause syntax)"
+          },
+          {
+            "canonical": "bytecode_emitter",
+            "native": "compiler_WAM_bytecode",
+            "source": "SWI-Prolog source: src/pl-comp.c; Warren (1983) 'An abstract Prolog instruction set'"
+          },
+          {
+            "canonical": "indexer",
+            "native": "indexing_first_argument",
+            "source": "SWI-Prolog source: src/pl-index.c; Wielemaker et al. (2012) §3.4 (first-argument indexing)"
+          },
+          {
+            "canonical": "assert_retract_engine",
+            "native": "assert_retract_dynamic",
+            "source": "ISO Prolog §8.9 (database); SWI-Prolog library(assert)",
+            "note": "Dynamic clause store supporting assert/retract at runtime"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "backtracking",
+            "native": "backtracking_depth_first",
+            "source": "ISO Prolog §7.8.4 (control structures); Warren (1983) WAM backtracking model"
+          },
+          {
+            "canonical": "constraints",
+            "native": "constraints_CLP",
+            "source": "SWI-Prolog library(clpfd): https://www.swi-prolog.org/pldoc/man?section=clpfd; Jaffar & Lassez (1987) CLP(R)"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "luajit",
+      "name": "LuaJIT",
+      "research_focus": "Tracing JIT compilation and embeddable scripting",
+      "metadata": {
+        "url": "https://luajit.org/",
+        "version_reference": "LuaJIT 2.1 (beta)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "scripting",
+            "embeddable",
+            "object_oriented",
+            "functional"
+          ],
+          "source": "Lua 5.1 Reference Manual; https://www.lua.org/manual/5.1/; LuaJIT documentation https://luajit.org/."
+        },
+        "F-EXECUTION": {
+          "level": "CONFLICTING",
+          "note": "LuaJIT operates in two distinct execution modes: (1) a fast bytecode interpreter for code that has not been JIT-compiled or cannot be compiled, and (2) a tracing JIT compiler that records hot traces and emits native machine code. Both modes coexist at runtime.",
+          "conflicting_values": [
+            {
+              "value": "bytecode_interpreter",
+              "note": "LuaJIT's interpreter executes Lua 5.1 bytecode. All code runs in interpreter mode initially; traces that cannot be compiled (NYI operations) fall back permanently to interpretation.",
+              "source": "LuaJIT internals: https://luajit.org/status.html; Mike Pall's design notes; LuaJIT source: src/lj_interp.c"
+            },
+            {
+              "value": "JIT_compiler",
+              "note": "LuaJIT's tracing JIT records hot backward branches (loops), compiles the trace to SSA IR (MIR), optimises it, and emits native machine code via a custom register allocator.",
+              "source": "LuaJIT design: https://luajit.org/luajit.html; Gal & Franz (2006) 'Incremental Dynamic Code Generation with Trace Trees'; LuaJIT source: src/lj_jit.h"
+            }
+          ]
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong",
+            "duck_typing"
+          ],
+          "source": "Lua 5.1 Reference Manual §2.2 (types and values); https://www.lua.org/manual/5.1/manual.html."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "incremental_gc",
+            "mark_sweep",
+            "private_heap",
+            "fixed_size_allocator"
+          ],
+          "source": "LuaJIT memory management: https://luajit.org/ext_ffi_semantics.html; Lua 5.1 GC; LuaJIT source: src/lj_gc.c.",
+          "note": "LuaJIT uses an incremental tri-colour mark-sweep GC. fixed_size_allocator = slab allocator for GC objects."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "no_native_threads",
+            "coroutines",
+            "single_threaded"
+          ],
+          "source": "Lua 5.1 Reference Manual §2.11 (coroutines); LuaJIT has no native thread support.",
+          "note": "Base Lua/LuaJIT is single-threaded; coroutines provide cooperative multitasking."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "Lua_C_API",
+            "embeddable_runtime"
+          ],
+          "source": "LuaJIT FFI library: https://luajit.org/ext_ffi.html; Lua C API: https://www.lua.org/manual/5.1/manual.html#3.",
+          "note": "The LuaJIT FFI calls C functions directly. The Lua C API is the standard embedding interface."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "lexer",
+              "parser",
+              "AST",
+              "bytecode_emitter",
+              "trace_recorder",
+              "optimizer",
+              "jit_compiler",
+              "guard_checker"
+            ],
+            "edges": [
+              [
+                "lexer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "trace_recorder"
+              ],
+              [
+                "trace_recorder",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "jit_compiler"
+              ],
+              [
+                "jit_compiler",
+                "guard_checker"
+              ]
+            ]
+          },
+          "source": "LuaJIT source: src/lj_parse.c (parser), src/lj_bc.h (bytecode), src/lj_trace.c (tracing), src/lj_opt*.c (optimisers).",
+          "note": "lexer+parser+AST+bytecode_emitter run unconditionally; trace_recorder→jit_compiler run only for hot traces."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "coroutines",
+            "tail_call_optimisation",
+            "pattern_matching"
+          ],
+          "source": "Lua 5.1 Reference Manual §2.6 (error handling), §2.11 (coroutines); Lua tail-call support; Lua pattern matching.",
+          "note": "Lua uses pcall/xpcall for exception handling; pattern_matching via string library (not algebraic patterns)."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "trace_recorder",
+            "native": "lj_trace",
+            "source": "LuaJIT source: src/lj_trace.c; https://luajit.org/luajit.html",
+            "note": "lj_trace records hot backward branches (loops) and side traces as linear traces"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "lj_opt",
+            "source": "LuaJIT source: src/lj_opt*.c (lj_opt_fold.c, lj_opt_narrow.c, lj_opt_dce.c, etc.)",
+            "note": "LuaJIT has a family of trace-level optimisers including folding, narrowing, and dead-code elimination"
+          },
+          {
+            "canonical": "jit_compiler",
+            "native": "lj_asm",
+            "source": "LuaJIT source: src/lj_asm.c; https://luajit.org/luajit.html",
+            "note": "lj_asm is LuaJIT's backend register allocator and machine code emitter"
+          },
+          {
+            "canonical": "guard_checker",
+            "native": "lj_snap",
+            "source": "LuaJIT source: src/lj_snap.c",
+            "note": "lj_snap manages snapshots — the side-exit recovery points embedded in JIT traces"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "coq",
+      "name": "Coq",
+      "research_focus": "Dependent type theory and interactive proof assistance",
+      "metadata": {
+        "url": "https://coq.inria.fr/",
+        "version_reference": "Coq 8.19.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "purely_functional",
+            "declarative",
+            "proof_assistant",
+            "meta_programming"
+          ],
+          "source": "Coq Reference Manual: https://coq.inria.fr/doc/V8.19.0/refman/; Bertot & Castéran (2004) 'Interactive Theorem Proving and Program Development'."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "note": "Coq compiles .v files to .vo (compiled vernacular objects). The proof checker is the execution model.",
+          "source": "Coq Reference Manual §4 (compilation); coqc documentation: https://coq.inria.fr/doc/V8.19.0/refman/practical-tools/coq-commands.html."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "strong",
+            "dependent",
+            "proof_term",
+            "universe_polymorphism",
+            "coercions",
+            "inferred"
+          ],
+          "source": "Coq Reference Manual §3 (Calculus of Inductive Constructions); Paulin-Mohring (2015) 'Introduction to the Calculus of Inductive Constructions'."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "heap_allocated",
+            "generational_gc",
+            "copying_collector"
+          ],
+          "source": "Coq is implemented in OCaml and uses the OCaml GC. Coq Reference Manual; OCaml runtime documentation.",
+          "note": "Coq proof terms are heap-allocated OCaml values; memory management is entirely delegated to the OCaml GC."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "single_threaded",
+            "no_native_threads"
+          ],
+          "source": "Coq Reference Manual; Coq is fundamentally single-threaded. Proof obligations are checked sequentially by the kernel.",
+          "note": "Coq 8.19 has experimental parallel proof checking via coqc -j but the kernel itself is single-threaded."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "OCaml_C_FFI",
+            "extraction"
+          ],
+          "source": "Coq extraction mechanism: https://coq.inria.fr/doc/V8.19.0/refman/addendum/extraction.html; Coq plugins use OCaml FFI.",
+          "note": "Coq plugins are OCaml programs loaded into the Coq process. extraction compiles Gallina terms to OCaml/Haskell/Scheme."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "lexer",
+              "parser",
+              "elaborator",
+              "type_checker",
+              "proof_checker",
+              "term_normaliser",
+              "optimizer",
+              "bytecode_emitter",
+              "extractor"
+            ],
+            "edges": [
+              [
+                "lexer",
+                "parser"
+              ],
+              [
+                "parser",
+                "elaborator"
+              ],
+              [
+                "elaborator",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "proof_checker"
+              ],
+              [
+                "proof_checker",
+                "term_normaliser"
+              ],
+              [
+                "term_normaliser",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ],
+              [
+                "optimizer",
+                "extractor"
+              ]
+            ]
+          },
+          "source": "Coq Reference Manual §4; Sozeau et al. (2019) 'Coq Coq Correct!'; Coq source: kernel/typeops.ml.",
+          "note": "The elaborator resolves implicit arguments and coercions. proof_checker is the CIC kernel. extractor and bytecode_emitter are parallel outputs from optimizer."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "tactics",
+            "proof_search",
+            "tactic_monad",
+            "exceptions",
+            "tail_call_optimisation"
+          ],
+          "source": "Coq Reference Manual §8 (tactics); Coq Ltac/Ltac2 reference; Gallina term language.",
+          "note": "Gallina has pattern matching and tail calls. The tactic language (Ltac/Ltac2) provides tactics, proof_search, and tactic_monad sequencing."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "elaborator",
+            "native": "coq_elaborator",
+            "source": "Coq Reference Manual §2.1 (elaboration); Coq source: interp/constrintern.ml",
+            "note": "The Coq elaborator resolves implicit arguments, inserts coercions, and infers universe constraints"
+          },
+          {
+            "canonical": "proof_checker",
+            "native": "CIC_kernel",
+            "source": "Coq source: kernel/typeops.ml, kernel/reduction.ml; Barendregt & Geuvers (2001) 'Proof-assistants using dependent type theory'",
+            "note": "The CIC kernel is Coq's trusted base — the only code that must be verified correct"
+          },
+          {
+            "canonical": "term_normaliser",
+            "native": "reduction_engine",
+            "source": "Coq Reference Manual §2.2 (conversion rules); Coq source: kernel/reduction.ml",
+            "note": "Coq's reduction engine applies beta/delta/iota/zeta reductions to normalise terms"
+          },
+          {
+            "canonical": "extractor",
+            "native": "extraction_plugin",
+            "source": "Coq extraction: https://coq.inria.fr/doc/V8.19.0/refman/addendum/extraction.html; Letouzey (2004) 'A new extraction for Coq'",
+            "note": "The extraction plugin compiles Gallina terms to OCaml, Haskell, or Scheme"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "tactics",
+            "native": "Ltac_Ltac2",
+            "source": "Coq Reference Manual §8 (Ltac); Pedrot (2019) 'Ltac2: Tactical Warfare'",
+            "note": "Ltac and Ltac2 are Coq's tactic languages for constructing proofs interactively"
+          },
+          {
+            "canonical": "proof_search",
+            "native": "auto_eauto",
+            "source": "Coq Reference Manual §8.9 (auto) and §8.10 (eauto)",
+            "note": "auto/eauto perform bounded-depth proof search using hint databases"
+          },
+          {
+            "canonical": "tactic_monad",
+            "native": "Ltac2_monad",
+            "source": "Pedrot (2019) 'Ltac2: Tactical Warfare'; Coq source: plugins/ltac2/tac2core.ml"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "ocaml",
+      "name": "OCaml",
+      "research_focus": "Strict ML-family functional language with native and bytecode compilation",
+      "metadata": {
+        "url": "https://ocaml.org/",
+        "version_reference": "OCaml 5.1.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "strict",
+            "imperative",
+            "object_oriented",
+            "generic",
+            "meta_programming"
+          ],
+          "source": "OCaml manual: https://v2.ocaml.org/api/index.html; Minsky, Madhavapeddy & Hickey (2013) 'Real World OCaml'."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "note": "OCaml has two compiler backends: ocamlopt (native-code AoT compiler) and ocamlc (bytecode compiler targeting OCaml's bytecode VM). ocamlopt is the primary production backend.",
+          "source": "OCaml manual §8 (compilation); https://v2.ocaml.org/manual/comp.html."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "strong",
+            "inferred_Hindley_Milner",
+            "parametric",
+            "structural",
+            "nominative",
+            "subtyping"
+          ],
+          "source": "OCaml manual §6 (type system); Leroy (2000) 'A modular module system'; OCaml object types use structural subtyping.",
+          "note": "OCaml's module system is nominative; object types are structural."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "minor_heap",
+            "major_heap",
+            "copying_collector",
+            "incremental_gc",
+            "stack_allocated"
+          ],
+          "source": "OCaml GC documentation: https://v2.ocaml.org/api/Gc.html; Doligez & Leroy (1993) 'A concurrent, generational GC'.",
+          "note": "OCaml uses a two-generation GC: minor heap (copying) for short-lived values, major heap (incremental mark-sweep) for promoted values."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "os_threads",
+            "domain_parallelism",
+            "shared_memory_mutexes",
+            "lightweight_threads"
+          ],
+          "source": "OCaml 5 parallelism: https://v2.ocaml.org/manual/parallelism.html; ocaml-multicore project.",
+          "note": "OCaml 5 introduces domains for true shared-memory parallelism. Effects are OCaml 5's concurrency primitive."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "OCaml_C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "OCaml manual §19 (C interface): https://v2.ocaml.org/manual/intfc.html; ctypes library for safe C binding.",
+          "note": "OCaml C FFI requires careful GC handling via CAMLparam/CAMLreturn macros."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "lexer",
+              "parser",
+              "AST",
+              "type_checker",
+              "HIR",
+              "optimizer",
+              "lowering",
+              "code_generator",
+              "assembler",
+              "linker",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "lexer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "HIR"
+              ],
+              [
+                "HIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "lowering"
+              ],
+              [
+                "lowering",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "assembler"
+              ],
+              [
+                "assembler",
+                "linker"
+              ],
+              [
+                "lowering",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "OCaml compiler source: https://github.com/ocaml/ocaml/tree/trunk/driver; Leroy (1992) 'Unboxed objects and polymorphic typing'.",
+          "note": "HIR = typed lambda calculus IR (Lambda form). lowering fans out to native path (code_generator→assembler→linker) and bytecode path (bytecode_emitter)."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "tail_call_optimisation",
+            "effect_handlers",
+            "continuations"
+          ],
+          "source": "OCaml manual §7 (expressions); OCaml 5 effects: https://v2.ocaml.org/manual/effects.html; Sivaramakrishnan et al. (2021) 'Retrofitting Effect Handlers onto OCaml'.",
+          "note": "OCaml 5 adds effect handlers (algebraic effects). continuations are exposed via Effect.Deep.match_with."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "Lambda_IR",
+            "source": "OCaml compiler source: bytecomp/lambda.ml; Leroy (1992) 'Unboxed objects and polymorphic typing'",
+            "note": "OCaml's high-level IR is the Lambda form — a typed lambda calculus after type erasure"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "ocaml_simplifier",
+            "source": "OCaml compiler source: middle_end/closure.ml, middle_end/flambda/; Chambart et al. (2015) 'Flambda: an intermediate language for OCaml optimisation'",
+            "note": "OCaml uses either the closure-conversion pass (classic) or Flambda (optimising) as its optimizer"
+          },
+          {
+            "canonical": "lowering",
+            "native": "cmmgen",
+            "source": "OCaml compiler source: asmcomp/cmmgen.ml; https://github.com/ocaml/ocaml/tree/trunk/asmcomp",
+            "note": "cmmgen lowers Lambda IR to Cmm (C minus minus), OCaml's low-level IR shared with GHC"
+          },
+          {
+            "canonical": "code_generator",
+            "native": "ocamlopt_backend",
+            "source": "OCaml compiler source: asmcomp/; https://github.com/ocaml/ocaml/tree/trunk/asmcomp",
+            "note": "ocamlopt's target-specific backend: instruction selection, register allocation, code emission"
+          },
+          {
+            "canonical": "bytecode_emitter",
+            "native": "ocamlc_bytecode",
+            "source": "OCaml compiler source: bytecomp/bytegen.ml; OCaml manual §8",
+            "note": "ocamlc produces OCaml bytecode for the OCaml VM (ocamlrun)"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "domain_parallelism",
+            "native": "OCaml_domains",
+            "source": "OCaml 5 manual: https://v2.ocaml.org/manual/parallelism.html; Sivaramakrishnan et al. (2020) 'Retrofitting Parallelism onto OCaml'",
+            "note": "Domains are OCaml 5's shared-memory parallel execution units (like Haskell sparks but preemptive)"
+          },
+          {
+            "canonical": "lightweight_threads",
+            "native": "OCaml_effects_fibers",
+            "source": "OCaml 5 effects: https://v2.ocaml.org/manual/effects.html; Sivaramakrishnan et al. (2021) 'Retrofitting Effect Handlers onto OCaml'",
+            "note": "OCaml 5's effect handlers enable user-space lightweight threads (fibers) built on effects"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "effect_handlers",
+            "native": "OCaml_effects",
+            "source": "OCaml 5 effects: https://v2.ocaml.org/manual/effects.html; Effect module documentation",
+            "note": "OCaml 5 algebraic effects: perform/continue/discontinue primitives"
+          },
+          {
+            "canonical": "continuations",
+            "native": "Effect_Deep_match_with",
+            "source": "OCaml Effect.Deep module: https://v2.ocaml.org/api/Effect.Deep.html",
+            "note": "Deep effect handlers expose continuations via match_with and get_callcc"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "rustc",
+      "name": "Rust (rustc)",
+      "research_focus": "Ownership-based memory safety without garbage collection",
+      "metadata": {
+        "url": "https://rustc-dev-guide.rust-lang.org/",
+        "version_reference": "rustc 1.78.x (2024 edition)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "functional",
+            "generic",
+            "concurrent"
+          ],
+          "source": "The Rust Reference: https://doc.rust-lang.org/reference/; rustc-dev-guide: https://rustc-dev-guide.rust-lang.org/"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "rustc-dev-guide §1 (overview): https://rustc-dev-guide.rust-lang.org/overview.html — rustc compiles Rust source to native machine code via LLVM; no runtime interpreter."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "strong",
+            "inferred_Hindley_Milner",
+            "parametric",
+            "nominative",
+            "linear",
+            "dependent_via_GADTs"
+          ],
+          "source": "The Rust Reference §6 (type system): https://doc.rust-lang.org/reference/types.html; Matsakis & Klock (2014) 'The Rust Language'; Rust RFC 2093 (infer lifetimes).",
+          "note": "linear types approximate affine (move semantics); dependent_via_GADTs via const generics (RFC 2000)."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "ownership",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc",
+            "region_based"
+          ],
+          "source": "The Rust Reference §10 (ownership): https://doc.rust-lang.org/reference/expressions.html; Jung et al. (2017) 'RustBelt: Securing the Foundations of the Rust Programming Language'.",
+          "note": "Rust's ownership system (borrow checker) enforces single-owner memory management. Region-based: lifetimes are regions."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "os_threads",
+            "async_await",
+            "shared_memory_mutexes",
+            "atomic_operations",
+            "message_passing"
+          ],
+          "source": "The Rust Reference; Klabnik & Nichols (2019) 'The Rust Programming Language' Ch.16 (fearless concurrency): https://doc.rust-lang.org/book/ch16-00-concurrency.html.",
+          "note": "async/await is provided by the standard library future model; executors (tokio, async-std) run green tasks."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "system_V_ABI",
+            "C_FFI",
+            "LTO_IR",
+            "embeddable_runtime"
+          ],
+          "source": "The Rust Reference §13 (FFI): https://doc.rust-lang.org/reference/items/external-blocks.html; rustc-dev-guide §21 (codegen); LTO via LLVM.",
+          "note": "rustc produces C-ABI-compatible object files. LTO_IR is LLVM bitcode."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "lexer",
+              "parser",
+              "macro_expansion",
+              "AST",
+              "HIR",
+              "type_checker",
+              "borrow_checker",
+              "MIR",
+              "optimizer",
+              "LIR",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "lexer",
+                "parser"
+              ],
+              [
+                "parser",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "AST"
+              ],
+              [
+                "AST",
+                "HIR"
+              ],
+              [
+                "HIR",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "borrow_checker"
+              ],
+              [
+                "borrow_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "LIR"
+              ],
+              [
+                "LIR",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "rustc-dev-guide §2 (compilation stages): https://rustc-dev-guide.rust-lang.org/compiler-src.html; rustc-dev-guide §11 (MIR): https://rustc-dev-guide.rust-lang.org/mir/index.html.",
+          "note": "HIR = rustc's High-level IR (after desugaring). MIR = Mid-level IR (borrow-checked, used for optimisation). LIR = LLVM IR."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "async_coroutines",
+            "tail_call_absent",
+            "continuations"
+          ],
+          "source": "The Rust Reference §6 (match expressions): https://doc.rust-lang.org/reference/expressions/match-expr.html; Rust RFC 2592 (async-await); Rust panics (std::panic).",
+          "note": "Rust uses Result/Option for recoverable errors and panic for unrecoverable. tail_call_absent: TCO not guaranteed by the spec. continuations via async state machines."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "rustc_HIR",
+            "source": "rustc-dev-guide §4 (HIR): https://rustc-dev-guide.rust-lang.org/hir.html",
+            "note": "rustc's HIR is a simplified, desugared AST — control-flow constructs are lowered to loop/break"
+          },
+          {
+            "canonical": "borrow_checker",
+            "native": "NLL_borrow_checker",
+            "source": "rustc-dev-guide §11 (borrow checker): https://rustc-dev-guide.rust-lang.org/borrow_check.html; Matsakis (2018) 'An Introduction to NLL'",
+            "note": "Non-Lexical Lifetimes (NLL) borrow checker operates on MIR, not HIR — lifetimes are region variables solved by constraint propagation"
+          },
+          {
+            "canonical": "MIR",
+            "native": "rustc_MIR",
+            "source": "rustc-dev-guide §11 (MIR): https://rustc-dev-guide.rust-lang.org/mir/index.html",
+            "note": "MIR (Mid-level Intermediate Representation) is a CFG-based IR used for borrow checking, optimisation, and codegen"
+          },
+          {
+            "canonical": "LIR",
+            "native": "LLVM_IR",
+            "source": "rustc-dev-guide §21 (LLVM IR codegen): https://rustc-dev-guide.rust-lang.org/codegen.html",
+            "note": "rustc lowers MIR to LLVM IR (bitcode), which LLVM then compiles to machine code"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "ownership",
+            "native": "Rust_ownership_borrow",
+            "source": "The Rust Reference §10; Jung et al. (2017) 'RustBelt'; Klabnik & Nichols 'The Rust Programming Language' Ch.4",
+            "note": "Rust's ownership model: each value has exactly one owner; moves transfer ownership; borrows are checked at compile time"
+          },
+          {
+            "canonical": "region_based",
+            "native": "lifetime_regions",
+            "source": "rustc-dev-guide §11 (region inference): https://rustc-dev-guide.rust-lang.org/borrow_check/region_inference.html",
+            "note": "Rust lifetimes ('a, 'b) are region variables — each region is a set of program points during which a borrow is valid"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "hotspot",
+      "name": "Java HotSpot JVM",
+      "research_focus": "Tiered JIT compilation and virtual-thread concurrency on the JVM",
+      "metadata": {
+        "url": "https://openjdk.org/groups/hotspot/",
+        "version_reference": "OpenJDK 21 (LTS)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "object_oriented",
+            "generic",
+            "concurrent"
+          ],
+          "source": "The Java Language Specification (JLS) 21: https://docs.oracle.com/javase/specs/jls/se21/html/index.html; JVM Specification 21."
+        },
+        "F-EXECUTION": {
+          "level": "CONFLICTING",
+          "conflicting_values": [
+            {
+              "value": "bytecode_interpreter",
+              "note": "HotSpot's template interpreter executes JVM bytecode for all methods on first invocation and for code below the JIT compilation threshold."
+            },
+            {
+              "value": "JIT_compiler",
+              "note": "HotSpot's C1/C2 tiered JIT compilers promote hot methods to native machine code at runtime."
+            }
+          ],
+          "source": "JVM Specification §2 (execution); Paleczny et al. (2001) 'The Java HotSpot Server Compiler'; JEP 410 (C2 optimising compiler).",
+          "note": "HotSpot starts with bytecode interpretation (C0/template interpreter) and promotes hot methods through C1 (client) then C2 (server) JIT tiers. Both modes coexist at runtime — CONFLICTING is correct."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "strong",
+            "nominative",
+            "parametric",
+            "subtyping"
+          ],
+          "source": "JLS 21 §4 (types): https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html; Bracha et al. (1998) 'Making the Future Safe for the Past: Adding Genericity to the Java Programming Language'.",
+          "note": "Java generics are erased at runtime (erasure semantics); type parameters are parametric at compile time only."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "copying_collector",
+            "mark_sweep",
+            "heap_allocated",
+            "stack_allocated"
+          ],
+          "source": "JVM Specification §2.5 (runtime data areas); Jones, Hosking & Moss (2011) 'The Garbage Collection Handbook'; OpenJDK G1GC documentation: https://openjdk.org/jeps/307.",
+          "note": "OpenJDK 21 defaults to G1GC (Garbage First): generational, region-based, concurrent marking with copying evacuation."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "os_threads",
+            "virtual_threads",
+            "shared_memory_mutexes",
+            "atomic_operations",
+            "STM"
+          ],
+          "source": "Goetz et al. (2006) 'Java Concurrency in Practice'; JEP 444 (Virtual Threads, JDK 21): https://openjdk.org/jeps/444; java.util.concurrent.atomic.",
+          "note": "JEP 444 (Project Loom) introduces virtual threads (M:N) in JDK 21 as production feature. STM via java.util.concurrent.atomic compare-and-set patterns."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "JNI",
+            "reflection",
+            "embeddable_runtime"
+          ],
+          "source": "JNI specification: https://docs.oracle.com/javase/8/docs/technotes/guides/jni/spec/jniTOC.html; Java Reflection API (java.lang.reflect).",
+          "note": "JNI allows Java to call C/C++ native code and vice versa. reflection enables runtime class inspection and dynamic invocation."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "bytecode_emitter",
+              "profiler",
+              "jit_compiler",
+              "optimizer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "profiler"
+              ],
+              [
+                "profiler",
+                "jit_compiler"
+              ],
+              [
+                "jit_compiler",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "Paleczny et al. (2001) 'The Java HotSpot Server Compiler' (JVM'01); HotSpot internals wiki: https://wiki.openjdk.org/display/HotSpot/.",
+          "note": "javac performs offline AST→bytecode translation. At runtime, HotSpot's profiler identifies hot methods and promotes them through C1→C2 JIT tiers (optimizer→code_generator). The pipeline has two distinct phases: compile-time (parser→bytecode_emitter) and runtime (profiler→code_generator)."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "continuations",
+            "tail_call_absent"
+          ],
+          "source": "JLS 21 §14.20 (try-catch); JLS 21 §14.30 (pattern matching for switch, JEP 441); Project Loom continuations.",
+          "note": "pattern_matching via JEP 441 (switch pattern matching, JDK 21). continuations via Project Loom Continuation API (internal). tail_call_absent: JVM spec does not mandate TCO."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "profiler",
+            "native": "HotSpot_tiered_profiler",
+            "source": "Paleczny et al. (2001) 'The Java HotSpot Server Compiler'; HotSpot internals: https://wiki.openjdk.org/display/HotSpot/",
+            "note": "HotSpot instruments bytecode with profiling counters; when a method exceeds the C1/C2 invocation threshold it is compiled on-stack-replace (OSR)"
+          },
+          {
+            "canonical": "jit_compiler",
+            "native": "C1_C2_compiler",
+            "source": "JEP 410; Paleczny et al. (2001); OpenJDK source: src/hotspot/share/compiler/",
+            "note": "C1 (client compiler) is a fast, lightly-optimising JIT; C2 (server compiler, 'opto') is a highly-optimising JIT using sea-of-nodes IR"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "C2_sea_of_nodes",
+            "source": "Click & Paleczny (1995) 'A Simple Graph-Based Intermediate Representation'; OpenJDK C2: src/hotspot/share/opto/",
+            "note": "C2 uses a sea-of-nodes IR for aggressive loop unrolling, inlining, escape analysis, and lock elision"
+          },
+          {
+            "canonical": "bytecode_emitter",
+            "native": "javac_bytecode",
+            "source": "JVM Specification §4 (class file format): https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html",
+            "note": "javac outputs .class files containing JVM bytecode — these are the persistent compilation artefacts"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "virtual_threads",
+            "native": "Project_Loom_VirtualThread",
+            "source": "JEP 444 (Virtual Threads, JDK 21): https://openjdk.org/jeps/444",
+            "note": "Virtual threads are JVM-managed M:N green threads that mount/unmount onto platform (OS) threads; blocking I/O does not block the carrier thread"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "erlang_otp",
+      "name": "Erlang/OTP (BEAM)",
+      "research_focus": "Actor-model concurrency, fault tolerance, and soft real-time scheduling",
+      "metadata": {
+        "url": "https://www.erlang.org/",
+        "version_reference": "Erlang/OTP 26.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "concurrent",
+            "declarative"
+          ],
+          "source": "Armstrong et al. (1996) 'Concurrent Programming in Erlang' (2nd ed.); Armstrong (2003) 'Making Reliable Distributed Systems in the Presence of Software Errors' (PhD thesis)."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "BEAM VM source: https://github.com/erlang/otp/tree/master/erts/emulator; Hebert (2013) 'Learn You Some Erlang' Ch.1 (BEAM).",
+          "note": "BEAM (Bogdan/Björn's Erlang Abstract Machine) is a register-based bytecode VM. HiPE (native compiler) is deprecated in OTP 24+; BEAM bytecode interpretation is the canonical execution model."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong",
+            "optional_type_checking"
+          ],
+          "source": "Armstrong et al. (1996) §3 (data types); Lindahl & Sagonas (2006) 'Practical Type Inference Based on Success Typings' (Dialyzer).",
+          "note": "Erlang is dynamically typed at runtime. Dialyzer provides optional static analysis via success typings (optional_type_checking)."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "copying_collector",
+            "private_heap",
+            "process_isolation"
+          ],
+          "source": "Johansson & Wilhelmsson (2009) 'Erlang Process Memory Model'; Erlang VM source: erts/emulator/beam/erl_gc.c; https://www.erlang.org/doc/apps/erts/gc.html.",
+          "note": "Each Erlang process has an independent heap — no shared mutable state between processes. GC is per-process (generational copying). process_isolation eliminates global GC pauses."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": [
+            "actors",
+            "message_passing",
+            "message_queues",
+            "lightweight_threads",
+            "preemptive_scheduling",
+            "process_isolation",
+            "multiprocessing"
+          ],
+          "source": "Armstrong (2003) PhD thesis §2.1 (actors); Hoare (1978) 'Communicating Sequential Processes'; Erlang/OTP documentation: https://www.erlang.org/doc/reference_manual/processes.html.",
+          "note": "BEAM processes are actors with message queues. Preemptive scheduling is based on reduction counts (1 reduction ≈ 1 function call). multiprocessing: Erlang spawns OS-level scheduler threads, one per CPU core."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "Erlang_NIF",
+            "Erlang_port",
+            "embeddable_runtime"
+          ],
+          "source": "Erlang NIF documentation: https://www.erlang.org/doc/man/erl_nif.html; Erlang port driver guide: https://www.erlang.org/doc/apps/erts/port_driver.html.",
+          "note": "NIFs run in the BEAM scheduler thread (must be short-lived). Ports isolate native code in a separate OS process."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "optimizer",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "Erlang compiler source: https://github.com/erlang/otp/tree/master/lib/compiler/src; Gustafsson & Sagonas (2004) 'Different Erlang Compiler Backends'.",
+          "note": "type_checker here is the Core Erlang semantic pass (not static type inference). The compiler outputs BEAM bytecode (.beam files) loaded by the runtime."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "tail_call_optimisation",
+            "continuations"
+          ],
+          "source": "Erlang Reference Manual §7 (pattern matching): https://www.erlang.org/doc/reference_manual/patterns.html; Armstrong et al. (1996) §4 (error handling); Erlang tail-call guarantee.",
+          "note": "Pattern matching is Erlang's primary dispatch mechanism (function heads, case, receive). Last-call optimisation is specified. continuations via receive/1 and process suspension."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "BEAM_code_generator",
+            "source": "Erlang compiler source: lib/compiler/src/beam_asm.erl; https://github.com/erlang/otp/tree/master/lib/compiler/src",
+            "note": "beam_asm assembles BEAM instructions into the BEAM chunked format loaded by the runtime"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "beam_peep_ssa",
+            "source": "Erlang compiler source: lib/compiler/src/beam_ssa_opt.erl; Gustafsson & Sagonas (2004)",
+            "note": "The Erlang compiler uses an SSA-based IR (beam_ssa) introduced in OTP 22 for peephole and pass-based optimisations"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "actors",
+            "native": "BEAM_processes",
+            "source": "Armstrong (2003) 'Making Reliable Distributed Systems in the Presence of Software Errors' §2.1; BEAM process model",
+            "note": "BEAM processes are the unit of concurrency: isolated heap, message queue, and reduction counter — the archetypal actor implementation"
+          },
+          {
+            "canonical": "preemptive_scheduling",
+            "native": "reduction_count_scheduler",
+            "source": "Erlang/OTP source: erts/emulator/beam/erl_process.c; Hebert (2013) 'Learn You Some Erlang' (scheduling)",
+            "note": "BEAM schedules processes by decrementing a reduction counter on each call; when it reaches zero the process is preempted and another is selected"
+          },
+          {
+            "canonical": "process_isolation",
+            "native": "per_process_heap",
+            "source": "Johansson & Wilhelmsson (2009) 'Erlang Process Memory Model'; BEAM GC: erts/emulator/beam/erl_gc.c",
+            "note": "Each BEAM process has a fully independent heap — message passing copies data between heaps, ensuring no shared mutable state"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "continuations",
+            "native": "receive_suspension",
+            "source": "Erlang Reference Manual §7.6 (receive); Armstrong et al. (1996) §4",
+            "note": "An Erlang process blocks on receive/1 and is suspended until a matching message arrives — the mailbox scan and resumption implement continuation-like semantics"
+          }
+        ]
+      }
+    }
+  ]
+}

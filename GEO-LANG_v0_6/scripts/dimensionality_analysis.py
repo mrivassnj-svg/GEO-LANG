@@ -18,6 +18,14 @@ dimensions using three methods:
 Outputs a stress-vs-k table and (if matplotlib is available) a stress curve plot.
 The elbow of the stress curve identifies the minimum useful dimensionality.
 
+Scoring rule
+------------
+All three methods are scored identically: projected distances are rescaled by
+the least-squares scalar fit to the GEO-LANG distances before computing Kruskal
+stress-1.  Spearman rho is rank-based and unaffected.  This replaces the earlier
+max-normalisation (see output/dimensionality_investigation.md, Errata E0).
+Null baselines and free-parameter counts: scripts/tree_analysis.py.
+
 Findings (pilot corpus, 10 implementations, 45 pairs)
 ------------------------------------------------------
 No clean elbow through k=7. SMACOF reaches "good" (σ < 0.10) only at k=7.
@@ -70,6 +78,20 @@ def _spearman(xs, ys):
     rx, ry = _rank_list(xs), _rank_list(ys)
     d2 = sum((rx[i] - ry[i]) ** 2 for i in range(n))
     return 1.0 - 6.0 * d2 / (n * (n * n - 1))
+
+
+def _optimal_scale(d_orig, d_proj):
+    """Scale d_proj by the least-squares scalar s = sum(o*p) / sum(p*p).
+
+    Standardised scoring rule (post-v0.7.9).  The previous convention divided
+    projected distances by their maximum, which is not scale-matched to d_orig
+    and inflated PCA / classical-MDS stress (PCA k=2: 0.529 -> 0.458).
+    """
+    den = sum(p * p for p in d_proj)
+    if den == 0:
+        return list(d_proj)
+    s = sum(o * p for o, p in zip(d_orig, d_proj)) / den
+    return [s * p for p in d_proj]
 
 
 def _kruskal_stress(d_orig, d_proj):
@@ -229,8 +251,8 @@ def run_analysis(corpus, max_k=8):
         for i, j, _ in pair_list:
             diff = coords[i] - coords[j]
             d_proj.append(math.sqrt(float(np.dot(diff, diff))))
-        max_p = max(d_proj) if d_proj else 1.0
-        return [d / max_p for d in d_proj]
+        # Same scoring rule for every method: least-squares scalar fit to d_geo.
+        return _optimal_scale(d_geo, d_proj)
 
     results = []
     for k in range(1, max_k + 1):
@@ -259,7 +281,7 @@ def run_analysis(corpus, max_k=8):
         try:
             smacof_c, smacof_stress = smacof_coords(D, k)
             d_smacof = _proj_distances(smacof_c)
-            row["smacof_stress"] = smacof_stress
+            row["smacof_stress"] = _kruskal_stress(d_geo, d_smacof)
             row["smacof_rho"] = _spearman(d_geo, d_smacof)
         except Exception:
             row["smacof_stress"] = row["smacof_rho"] = float("nan")

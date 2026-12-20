@@ -16,6 +16,17 @@ formal set theory, category theory, and geometric encoding.
 > now correctly classifies NEW clusters as topology changes.  See
 > [PHASES.md](PHASES.md) for phase status and [ROADMAP.md](ROADMAP.md) for
 > future directions.
+>
+> **Analysis errata (post-review):** the 2-D PCA stress-1 is restated as 0.46 under a
+> standardised scaling rule (0.53 as first published); null baselines show that
+> embedding stress on this data is not distinguishable from matched random
+> matrices, while the hierarchical (tree) structure is strongly supported
+> (cophenetic r = 0.913 at n = 20).  The `cut=0.73` result is two multi-member
+> families plus three singletons (wasmtime, ghc, swi_prolog), not five
+> equal-standing families.  The n = 10 feasibility study is frozen
+> ([dimensionality_investigation.md](GEO-LANG_v0_6/output/dimensionality_investigation.md));
+> the n = 20 re-run is in
+> [tree_analysis_n20/results.md](GEO-LANG_v0_6/output/tree_analysis_n20/results.md).
 
 ---
 
@@ -145,10 +156,11 @@ and WASM validation pre-pass distinguish it from both AOT-compiled and bytecode-
 | v0.7.7 | GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
 | v0.7.8 | F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2; F-CONCURRENCY upgraded APPROXIMATE → EXACT; F-COMPILATION proof added; `scripts/validate_pca.py`; 280 tests |
 | v0.7.9 | Proof-defect in §7.2.3 corrected (incomplete M4 derivation; Kosub 2019 cited); PCA validation results published (ρ=0.61, stress=0.53, 32% variance); expert_validation.py framing corrected (pilot set is not independent validation); MILESTONE_v0.8.md reconciled |
+| post-v0.7.9 | Analysis errata only (no framework, operator, or corpus change): stress scoring standardised (PCA 2-D 0.529 → 0.458; SMACOF unchanged); null baselines and free-parameter counts; tree analysis (`scripts/tree_analysis.py`); status language reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
 | v0.8 | Hypothesis property tests (INV-29b); synthetic sensitivity analysis; `cluster.py` hierarchy module; `stable_clusters()` topology monitor; Colab-compatible cluster analysis notebook; expert validation plan |
 | **v0.9** | **Current.** Corpus expanded to 20 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
-| v2.0 | Future — fresh dimensionality analysis on 20-impl corpus; independent expert validation; version-stability entries (gcc_10, gcc_13); corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
+| v2.0 | Future — n = 10 feasibility study frozen; first n = 20 diagnostics complete (`output/tree_analysis_n20/`); remaining: independent expert validation; version-stability entries (gcc_10, gcc_13); derivative tests with clang / PyPy / Scala; corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
 
 ---
 

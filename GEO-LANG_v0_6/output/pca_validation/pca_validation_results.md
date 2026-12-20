@@ -1,10 +1,13 @@
 # GEO-LANG PCA Validation Results
 
-**Generated:** v0.7.9  
+**Generated:** v0.7.9 (numbers regenerated post-review with the standardised scaling rule)  
 **Script:** `scripts/validate_pca.py`  
 **Corpus:** `data/pilot_corpus.json` (10 implementations, 45 pairs)  
 **Method:** PCA via SVD of standardised feature vectors; GEO-LANG pairwise distances vs
-projected Euclidean distances in 2-D PCA space.
+projected Euclidean distances in 2-D PCA space.  Projected distances are rescaled by the
+least-squares scalar fit to the GEO-LANG distances before scoring (Spearman ρ is
+scale-free).  The v0.7.9 publication divided by max(projected) instead, which gave
+stress-1 = 0.5290; see Errata E0 in `../dimensionality_investigation.md`.
 
 ---
 
@@ -16,7 +19,7 @@ projected Euclidean distances in 2-D PCA space.
 | PCA variance explained (PC2) | 14.7 % | |
 | Total variance explained (PC1+PC2) | **32.3 %** | Low — 2-D captures only a third of variation |
 | Spearman ρ (original vs projected) | **0.6096** | ⚠ Poor rank preservation |
-| Kruskal stress-1 | **0.5290** | ⚠ Poor fit — well above 0.10 threshold |
+| Kruskal stress-1 | **0.4578** | ⚠ Poor fit — well above 0.10 threshold |
 
 **Verdict:** The 2-D PCA projection is **not a reliable representation** of
 GEO-LANG architectural distances.  It must not be used to infer precise
@@ -42,14 +45,14 @@ relationships.
 
 ### What the stress means for the visualisation
 
-Kruskal stress-1 of 0.53 is in the "poor" range (threshold: σ < 0.10 for good,
-σ < 0.20 for fair).  This means the average squared distortion is about 53 % of
+Kruskal stress-1 of 0.46 is in the "poor" range (threshold: σ < 0.10 for good,
+σ < 0.20 for fair).  This means the average squared distortion is about 46 % of
 the average squared original distance.  Pairs that are distant in the original
 space may appear close in the 2-D view, and vice versa.
 
 The five most distorted pairs confirm this — GHC appears very close to OCaml
-in 2-D (projected distance 0.017) but their true GEO-LANG distance is 0.756.
-Similarly, LuaJIT and Erlang/OTP appear almost identical in 2-D (0.032) but
+in 2-D (projected distance 0.024) but their true GEO-LANG distance is 0.756.
+Similarly, LuaJIT and Erlang/OTP appear almost identical in 2-D (0.046) but
 have an actual distance of 0.692.
 
 ---
@@ -58,11 +61,11 @@ have an actual distance of 0.692.
 
 | Pair | GEO-LANG distance | 2-D projected (norm) | Absolute error |
 |------|------------------|-----------------------|----------------|
-| ghc / ocaml | 0.7558 | 0.0170 | **0.7388** |
-| ghc / hotspot | 0.8370 | 0.1000 | **0.7370** |
-| gcc / ghc | 0.8869 | 0.2101 | **0.6768** |
-| luajit / erlang_otp | 0.6917 | 0.0324 | **0.6593** |
-| ghc / luajit | 0.8887 | 0.2488 | **0.6399** |
+| ghc / ocaml | 0.7558 | 0.0242 | **0.7316** |
+| ghc / hotspot | 0.8370 | 0.1426 | **0.6945** |
+| luajit / erlang_otp | 0.6917 | 0.0462 | **0.6455** |
+| gcc / ghc | 0.8869 | 0.2994 | **0.5875** |
+| ghc / luajit | 0.8887 | 0.3546 | **0.5341** |
 
 GHC is systematically misplaced: it appears close to OCaml, HotSpot, and LuaJIT
 in 2-D despite being architecturally distant from all three.  This is because
@@ -76,51 +79,51 @@ that project onto PCs 3+ rather than onto PC1 or PC2.
 
 | Pair | GEO-LANG d | 2-D projected (norm) |
 |------|-----------|----------------------|
-| gcc / cpython | 0.8598 | 0.3583 |
-| gcc / ghc | 0.8869 | 0.2101 |
-| gcc / swi_prolog | 0.9535 | 0.7679 |
-| gcc / luajit | 0.8776 | 0.3804 |
-| gcc / coq | 0.8083 | 0.8187 |
-| gcc / ocaml | 0.6709 | 0.1933 |
-| gcc / rustc | 0.5565 | 0.1892 |
-| gcc / hotspot | 0.6680 | 0.1194 |
-| gcc / erlang_otp | 0.9262 | 0.3509 |
-| cpython / ghc | 0.8967 | 0.3419 |
-| cpython / swi_prolog | 0.9020 | 0.4599 |
-| cpython / luajit | 0.6875 | 0.1980 |
-| cpython / coq | 0.9271 | 0.6802 |
-| cpython / ocaml | 0.8623 | 0.3407 |
-| cpython / rustc | 0.8352 | 0.5421 |
-| cpython / hotspot | 0.8201 | 0.3018 |
-| cpython / erlang_otp | 0.6887 | 0.1766 |
-| ghc / swi_prolog | 0.9542 | 0.8008 |
-| ghc / luajit | 0.8887 | 0.2488 |
-| ghc / coq | 0.8383 | 0.6160 |
-| ghc / ocaml | 0.7558 | 0.0170 |
-| ghc / rustc | 0.8135 | 0.2943 |
-| ghc / hotspot | 0.8370 | 0.1000 |
-| ghc / erlang_otp | 0.8184 | 0.2314 |
-| swi_prolog / luajit | 0.8998 | 0.6247 |
-| swi_prolog / coq | 0.9241 | 1.0000 |
-| swi_prolog / ocaml | 0.9122 | 0.7983 |
-| swi_prolog / rustc | 0.9500 | 0.9562 |
-| swi_prolog / hotspot | 0.9282 | 0.7480 |
-| swi_prolog / erlang_otp | 0.8608 | 0.6161 |
-| luajit / coq | 0.7609 | 0.4966 |
-| luajit / ocaml | 0.7225 | 0.2576 |
-| luajit / rustc | 0.8141 | 0.5266 |
-| luajit / hotspot | 0.7928 | 0.2735 |
-| luajit / erlang_otp | 0.6917 | 0.0324 |
-| coq / ocaml | 0.6693 | 0.6328 |
-| coq / rustc | 0.7586 | 0.8956 |
-| coq / hotspot | 0.8280 | 0.6993 |
-| coq / erlang_otp | 0.7923 | 0.5274 |
-| ocaml / rustc | 0.5579 | 0.2800 |
-| ocaml / hotspot | 0.5885 | 0.0851 |
-| ocaml / erlang_otp | 0.7254 | 0.2385 |
-| rustc / hotspot | 0.5575 | 0.2562 |
-| rustc / erlang_otp | 0.7978 | 0.5017 |
-| hotspot / erlang_otp | 0.7313 | 0.2469 |
+| gcc / cpython | 0.8598 | 0.5105 |
+| gcc / ghc | 0.8869 | 0.2994 |
+| gcc / swi_prolog | 0.9535 | 1.0942 |
+| gcc / luajit | 0.8776 | 0.5421 |
+| gcc / coq | 0.8083 | 1.1666 |
+| gcc / ocaml | 0.6709 | 0.2754 |
+| gcc / rustc | 0.5565 | 0.2696 |
+| gcc / hotspot | 0.6680 | 0.1702 |
+| gcc / erlang_otp | 0.9262 | 0.5001 |
+| cpython / ghc | 0.8967 | 0.4872 |
+| cpython / swi_prolog | 0.9020 | 0.6554 |
+| cpython / luajit | 0.6875 | 0.2822 |
+| cpython / coq | 0.9271 | 0.9693 |
+| cpython / ocaml | 0.8623 | 0.4855 |
+| cpython / rustc | 0.8352 | 0.7725 |
+| cpython / hotspot | 0.8201 | 0.4301 |
+| cpython / erlang_otp | 0.6887 | 0.2516 |
+| ghc / swi_prolog | 0.9542 | 1.1412 |
+| ghc / luajit | 0.8887 | 0.3546 |
+| ghc / coq | 0.8383 | 0.8779 |
+| ghc / ocaml | 0.7558 | 0.0242 |
+| ghc / rustc | 0.8135 | 0.4194 |
+| ghc / hotspot | 0.8370 | 0.1426 |
+| ghc / erlang_otp | 0.8184 | 0.3297 |
+| swi_prolog / luajit | 0.8998 | 0.8902 |
+| swi_prolog / coq | 0.9241 | 1.4250 |
+| swi_prolog / ocaml | 0.9122 | 1.1376 |
+| swi_prolog / rustc | 0.9500 | 1.3626 |
+| swi_prolog / hotspot | 0.9282 | 1.0659 |
+| swi_prolog / erlang_otp | 0.8608 | 0.8780 |
+| luajit / coq | 0.7609 | 0.7076 |
+| luajit / ocaml | 0.7225 | 0.3670 |
+| luajit / rustc | 0.8141 | 0.7504 |
+| luajit / hotspot | 0.7928 | 0.3897 |
+| luajit / erlang_otp | 0.6917 | 0.0462 |
+| coq / ocaml | 0.6693 | 0.9018 |
+| coq / rustc | 0.7586 | 1.2762 |
+| coq / hotspot | 0.8280 | 0.9965 |
+| coq / erlang_otp | 0.7923 | 0.7515 |
+| ocaml / rustc | 0.5579 | 0.3991 |
+| ocaml / hotspot | 0.5885 | 0.1212 |
+| ocaml / erlang_otp | 0.7254 | 0.3398 |
+| rustc / hotspot | 0.5575 | 0.3651 |
+| rustc / erlang_otp | 0.7978 | 0.7150 |
+| hotspot / erlang_otp | 0.7313 | 0.3518 |
 
 Raw CSV: `shepard_data.csv` (same directory as this file).
 
@@ -132,7 +135,7 @@ Raw CSV: `shepard_data.csv` (same directory as this file).
    architectural similarity.  Label it explicitly as a low-fidelity overview.
 2. Try **t-SNE or UMAP** (non-linear dimensionality reduction) with
    `n_components=2`; these may better preserve local distance structure.
-3. Report the **3-D Kruskal stress** to determine whether three components
-   would give acceptable fit (σ < 0.10 target).
+3. 3-D stress has since been measured (`../dimensionality_investigation.md`); note that
+   stress alone is not evidence without a null baseline (`../tree_analysis/results.md`).
 4. For any structural claim about closeness, cite GEO-LANG distances directly;
    do not rely on visual proximity in the 2-D plot.
