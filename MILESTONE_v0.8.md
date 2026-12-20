@@ -1,6 +1,6 @@
 # GEO-LANG v0.8 — Mathematical and Empirical Validation Milestone
 
-**Status:** 🟢 Active — all DoD items closed or in-progress
+**Status:** 🟢 Active — all DoD items closed or in-progress (v1.0 frozen; see ROADMAP.md "Status reconciliation")
 **Created:** v0.7.7
 **Updated:** v0.8 (hypothesis property tests added; synthetic sensitivity analysis; expert validation plan created)
 **Prerequisites:** v0.7.7 (this document)
@@ -81,17 +81,25 @@ solid ground before Phase VII (experimental validation) begins.
 ### High priority
 
 - [x] **Validate PCA projections against original distances (v0.8)**
-  Status: Complete.
+  Status: Complete (n = 10 feasibility study; frozen — reproduce with
+  `--corpus data/pilot_corpus_n10.json`).
   Script `scripts/validate_pca.py` exists and results are published in
   `output/pca_validation/pca_validation_results.md`.
-  Spearman ρ = 0.6096; Kruskal stress-1 = 0.5290; variance explained = 32.3%.
+  Spearman ρ = 0.6096; Kruskal stress-1 = 0.4578 (standardised scaling; 0.5290 as originally
+  published with max-normalisation); variance explained = 32.3%.
   Higher-dimensional investigation completed: `scripts/dimensionality_analysis.py`
-  runs SMACOF and classical MDS for k=1..7.  Results match `output/dimensionality_investigation.md`:
-  no clean elbow until k=7; SMACOF reaches "good" (σ < 0.10) only at k=5 (σ = 0.075).
-  3-D SMACOF gives σ = 0.173 (fair) — a real improvement over 2-D (σ = 0.262).
-  PC3 is interpretable: the lazy-evaluation / functional-compilation axis.
-  GHC's outlier position in 2-D is fully explained by PC3.
-  Tracking: `scripts/dimensionality_analysis.py`, `output/dimensionality_investigation.md`
+  runs SMACOF and classical MDS for k=1..7 (details and errata E0–E7 in
+  `output/dimensionality_investigation.md`).
+  Corrections to earlier wording: at n = 10, SMACOF σ = 0.075 at k=5 and 0.173 at k=3 are
+  largely a free-parameter effect (35 and 24 parameters vs 45 distances) and are not
+  distinguishable from matched random-matrix nulls (k=3: 0.157; k=5: 0.067).  PC3 loads on
+  features that are nonzero for GHC alone (E5) and may be a GHC-indicator axis; this must be
+  confirmed by a leave-one-out test before it is called an architectural axis.  SMACOF
+  coordinates carry no feature loadings (E6).
+  n = 20 re-run (`output/tree_analysis_n20/results.md`): 3-D stress 0.194 vs random-metric
+  null 0.200 — still not distinguishable; cophenetic r = 0.913, p < 0.001 against all nulls.
+  Tracking: `scripts/dimensionality_analysis.py`, `scripts/tree_analysis.py`,
+  `output/dimensionality_investigation.md`
 
 - [x] **Sensitivity analysis across a synthetic larger corpus (v0.8)**
   Status: Complete.
@@ -169,3 +177,22 @@ are tracked as deferred to Phase VII.
 | `scripts/sensitivity_analysis.py` | OAT weight sweep |
 | `scripts/plot_pca.py` | PCA projection |
 | `scripts/run_experiments.py` | Reproducible runner |
+
+---
+
+## Findings added after audit (tree-vs-map diagnostics)
+
+Source: `GEO-LANG_v0_6/scripts/tree_analysis.py`, results in
+`GEO-LANG_v0_6/output/tree_analysis/results.md`.
+
+- **Positive (moderate):** average-linkage cophenetic correlation 0.891 on the
+  10-implementation pilot corpus, above the 95th percentile of random-metric
+  nulls (0.83-0.88 depending on null dimensionality; p = 0.003-0.024). Stable
+  under leave-one-out (0.84-0.92). This is the first result in the project that
+  beats a baseline; it is a moderate result at n = 10, not a strong one.
+- **Negative:** SMACOF stress at every k is indistinguishable from random
+  matrices with the same mean and sd of distances; at k >= 5 the number of free
+  parameters (35-42) approaches the number of distances (45).
+- **Correction:** the "negative eigenvalues confirm non-Euclidean" claim in
+  `dimensionality_investigation.md` section 5 does not reproduce on current code.
+- **Open:** GHC leave-one-out test of the PC3 axis (see Errata E5).

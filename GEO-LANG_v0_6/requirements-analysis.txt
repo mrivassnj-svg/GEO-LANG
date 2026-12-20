@@ -1,0 +1,5 @@
+# Analysis-only dependencies (scripts/tree_analysis.py, scripts/dimensionality_analysis.py).
+# The core geolang package keeps its zero-runtime-dependency invariant.
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7

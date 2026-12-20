@@ -160,6 +160,9 @@ implementations are needed to reduce the apparent high-dimensionality.
 - [ ] Expert judgment collection instrument (from `--save-judgments` output)
 - [ ] `phases/VII/expert_review.md` — validation results, Stream A and B
 - [ ] Revised `specs/construct_validity.md` with Phase VII evidence
+- [ ] Phylogeny deliverable: Newick tree + dendrogram with bootstrap/corpus-resampling support (`scripts/tree_analysis.py` is the baseline)
+- [ ] Null-baseline report for every embedding claim (random-metric and shuffled nulls; report free-parameter count)
+- [ ] Derivative test: close relatives attach as short branches near their scaffold — GraalVM Native Image ↔ HotSpot (0.420, mutual nearest) already confirmed at n = 20; clang, PyPy, Scala, and a second SML/ML pair remain (note: MLton clusters with Zig, not OCaml — the construct is implementation architecture, not language lineage)
 
 ---
 
