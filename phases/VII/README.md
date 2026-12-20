@@ -55,6 +55,9 @@ testing that the resulting classifications and similarity scores are
 - [ ] Validation report Notebook (`GEO-LANG_v0_7_validation.ipynb`)
 - [ ] Stability analysis script (`scripts/stability_test.py`)
 - [ ] Expert-review response document in `phases/VII/expert_review.md`
+- [ ] Phylogeny deliverable: Newick tree + dendrogram with bootstrap/corpus-resampling support (`scripts/tree_analysis.py` is the baseline)
+- [ ] Null-baseline report for every embedding claim (random-metric and shuffled nulls; report free-parameter count)
+- [ ] Derivative test: close relatives (clang, PyPy, GraalVM, Scala) attach as short branches near their scaffold
 
 ---
 

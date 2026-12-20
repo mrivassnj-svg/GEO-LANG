@@ -1,5 +1,8 @@
 # GEO-LANG — 3-D Dimensionality Investigation Results
 
+> **Revision notice (post-v0.7.9 review):** the stress values below have no null baseline, and the §5 non-Euclidean claim does not reproduce on the current code. See *Errata and revision* at the end of this document and `output/tree_analysis/results.md`.
+
+
 **Generated:** v2.0-exploration  
 **Script:** inline analysis (see below for reproducible commands)  
 **Question:** Is 3-D a viable avenue for GEO-LANG v2.0?
@@ -168,3 +171,77 @@ python scripts/validate_pca.py --output-dir output/pca_validation --no-show
 
 *Document status: v2.0-exploration preliminary findings.*  
 *Next step: add `scripts/dimensionality_analysis.py` with reproducible SMACOF and stress-curve generation.*
+
+---
+
+## Errata and revision (post-v0.7.9 review)
+
+Reproduce everything below with `python scripts/tree_analysis.py`
+(seed 0; results in `output/tree_analysis/results.md`).
+
+### E1. Stress at k >= 5 is largely a parameter-count effect
+
+For n = 10 implementations there are 45 pairwise distances. An embedding in k
+dimensions has `n*k - k(k+1)/2` free parameters (coordinates minus rigid
+motions):
+
+| k | free parameters | distances | SMACOF stress-1 (real) | shuffled-distance null | random-metric null |
+|---|---|---|---|---|---|
+| 2 | 17 | 45 | 0.262 | 0.263 | 0.257 |
+| 3 | 24 | 45 | 0.169 | 0.156 | 0.157 |
+| 5 | 35 | 45 | 0.075 | 0.060 | 0.067 |
+| 7 | 42 | 45 | 0.037 | 0.019 | 0.025 |
+
+Nulls are random matrices matched to the observed mean and sd of distances.
+The real corpus is **not distinguishable from them at any k** (slightly worse at
+k >= 3). The statements above that k = 5 gives "good" and k = 7 "excellent"
+stress should be read as a consequence of fitting 35-42 parameters to 45 data
+points, not as evidence of 5-7 intrinsic dimensions. This applies to the
+low-dimensional *Euclidean embedding*; it is not a statement that the distance
+function lacks information (see E4).
+
+### E2. The non-Euclidean claim (section 5) does not reproduce
+
+On the current code and `data/pilot_corpus.json`, the double-centred D^2 matrix
+has no negative eigenvalues (positive mass 2.934, negative mass 0.000), so D is
+exactly embeddable in R^9. The negative eigenvalues cited in section 5 were
+probably produced by an earlier distance definition (pre-v0.7.8 pair-normalised
+GED) or an earlier corpus. The "structural, not reducible" argument should be
+struck unless it is reproduced. Note that D is a *mean* of component distances,
+so Euclidean embeddability is not guaranteed in general; recheck whenever the
+corpus changes.
+
+### E3. Distances are concentrated (near-simplex geometry)
+
+Range 0.557-0.954, mean 0.800, CV 0.138. The eigenvalue spectrum is flat
+(first three components: 56.3% of variance; a regular 9-simplex gives 33%). The
+corpus was sampled for maximum architectural diversity, which produces exactly
+this geometry. Corpus expansion with close relatives (clang, PyPy, GraalVM,
+Scala) is the intended remedy.
+
+### E4. The corpus has tree-like structure
+
+Average-linkage cophenetic correlation is 0.891. Against random *metric* nulls
+(5-, 10- and 40-D point clouds matched to mean/sd) the p-values are 0.024, 0.016
+and 0.003; the shuffled-distance null (p < 0.0005) is not a valid metric and
+should not be used as the headline. Leave-one-out correlations range 0.84-0.92.
+The recovered tree groups {gcc, rustc, ocaml, hotspot} (+ coq nearby),
+{cpython, luajit, erlang_otp}, and isolates ghc and swi_prolog, which agrees
+with the expectations in `specs/phase_IV_hybrid_geometry.md`. `tree.nwk` and
+`dendrogram.png` are in `output/tree_analysis/`.
+
+### E5. Caution on the "PC3 = lazy-evaluation axis" interpretation
+
+PC3 loadings of +/-0.151 on several F-CONTROL / F-COMPILATION features equal
+1/sqrt(44), and GHC has exactly 44 nonzero features, 18 of which are nonzero for
+no other implementation. This is consistent with PC3 being a GHC indicator
+variable rather than a continuous architectural axis. The leave-one-out test in
+ROADMAP v3.0 (remove GHC, check the axis) is required before PC3 is reported as
+an architectural finding.
+
+### Revised verdict
+
+3-D remains worthwhile as an exploratory view (SMACOF, with stress annotated and
+the null baseline shown), but the corpus is better described as a **hierarchy**
+than as a map. The primary representation for v2.0 should be the tree; 3-D is
+secondary.

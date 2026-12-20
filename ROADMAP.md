@@ -195,3 +195,26 @@ v3.0 work begins only after:
 
 *Document status: v0.7.9 — initial announcement.*  
 *Maintained in: `ROADMAP.md` (this file).*
+
+---
+
+## Revision note — tree-first (post-v0.7.9 diagnostics)
+
+Diagnostics in `GEO-LANG_v0_6/output/tree_analysis/results.md` show that the
+pilot corpus is not distinguishable from noise as a low-dimensional map, but has
+significant hierarchical structure (cophenetic r = 0.891, p = 0.003-0.024 against
+random-metric nulls). Consequences for the plan above:
+
+1. **v2.0 primary deliverable is a phylogeny-style tree** (Newick + dendrogram)
+   with support values from corpus resampling; the 3-D view is secondary and must
+   be shown with its stress, its free-parameter count, and the null baseline.
+2. **Entry criterion 3 for v2.0 changes** from "3-D stress shows improvement over
+   2-D" to "3-D stress is below the random-metric null by a margin larger than
+   null variation". Improvement alone is expected from added parameters.
+3. **Corpus expansion should add close relatives** (clang, PyPy, GraalVM, Scala,
+   a second Lisp or ML) so derivative/scaffold relationships appear as short
+   branches. Test: derivatives attach near their scaffold.
+4. **Research question added:** does the relationship graph R
+   (`version_of`, `dialect_of`, `inspired_by`) agree with the distance-derived
+   tree? R is currently not used for scoring (phase_IV_hybrid_geometry.md).
+5. **Leave-one-out axis test** (GHC / PC3) moves from v3.0 to v2.0.

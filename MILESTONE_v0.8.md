@@ -151,3 +151,22 @@ v0.8 is complete when:
 | `scripts/sensitivity_analysis.py` | OAT weight sweep |
 | `scripts/plot_pca.py` | PCA projection |
 | `scripts/run_experiments.py` | Reproducible runner |
+
+---
+
+## Findings added after audit (tree-vs-map diagnostics)
+
+Source: `GEO-LANG_v0_6/scripts/tree_analysis.py`, results in
+`GEO-LANG_v0_6/output/tree_analysis/results.md`.
+
+- **Positive (moderate):** average-linkage cophenetic correlation 0.891 on the
+  10-implementation pilot corpus, above the 95th percentile of random-metric
+  nulls (0.83-0.88 depending on null dimensionality; p = 0.003-0.024). Stable
+  under leave-one-out (0.84-0.92). This is the first result in the project that
+  beats a baseline; it is a moderate result at n = 10, not a strong one.
+- **Negative:** SMACOF stress at every k is indistinguishable from random
+  matrices with the same mean and sd of distances; at k >= 5 the number of free
+  parameters (35-42) approaches the number of distances (45).
+- **Correction:** the "negative eigenvalues confirm non-Euclidean" claim in
+  `dimensionality_investigation.md` section 5 does not reproduce on current code.
+- **Open:** GHC leave-one-out test of the PC3 axis (see Errata E5).
