@@ -278,7 +278,32 @@ def main() -> None:
             ax.plot([xs[i], xs[j]], [ys[i], ys[j]],
                     color=(r, g, 0.1), alpha=0.25, linewidth=0.7, zorder=1)
 
+    # Base scatter — all points
     ax.scatter(xs, ys, s=90, color="#3b82d4", zorder=3, edgecolors="#1e3a5f", linewidths=0.6)
+
+    # GHC outlier ring — most systematically misplaced implementation in 2-D
+    # True distance from ocaml = 0.756; projected distance = 0.017 (error 0.739)
+    if "ghc" in ids:
+        ghc_idx = ids.index("ghc")
+        ax.scatter(
+            [xs[ghc_idx]], [ys[ghc_idx]],
+            s=320, facecolors="none", edgecolors="#dc2626",
+            linewidths=2.0, zorder=4,
+        )
+        ax.annotate(
+            "GHC misplaced in 2-D\n"
+            "true d(ghc, ocaml) = 0.756\n"
+            "projected = 0.017  (Δ = 0.739)",
+            xy=(xs[ghc_idx], ys[ghc_idx]),
+            xytext=(xs[ghc_idx] + (max(xs) - min(xs)) * 0.18,
+                    ys[ghc_idx] - (max(ys) - min(ys)) * 0.14),
+            fontsize=7.5,
+            color="#dc2626",
+            arrowprops=dict(arrowstyle="->", color="#dc2626", lw=1.0),
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="#fff5f5",
+                      edgecolor="#dc2626", alpha=0.85),
+            zorder=5,
+        )
 
     for iid, x, y in zip(ids, xs, ys):
         ax.annotate(

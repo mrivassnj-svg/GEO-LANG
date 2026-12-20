@@ -51,6 +51,18 @@ no visualisation changes will be made under the v1.0 label.
   GHC is the most systematically misplaced implementation in 2-D.
 - Distortion, limitations, and misplaced pairs are documented in full.
 
+**Pilot empirical findings**
+- Expert comparison (15 pairs, pilot set): Spearman ρ = 0.7188 against
+  paradigm-taxonomy distances.  Substantial positive association.
+- Sensitivity (OAT, 8 dimensions × 7 weights): all 8 dimensions show HIGH
+  influence (max MAD > 0.05).  Rankings stable under moderate weight changes
+  (ρ ≥ 0.98 at ×2 weight), shifting materially only at ×10.
+- **Construct-validity finding**: systematic over-separation on gcc/rustc,
+  ghc/ocaml, luajit/hotspot — pairs sharing paradigm family but differing
+  in implementation architecture.  GEO-LANG may be measuring a distinct
+  construct from language-family similarity.
+  See `specs/construct_validity.md` for analysis.
+
 **Pilot corpus**
 - 10 verified implementations: GCC, CPython, GHC, SWI-Prolog, LuaJIT,
   Coq, OCaml, rustc, Java HotSpot, Erlang/OTP.
@@ -100,6 +112,16 @@ v2.0 investigates whether 3-D reduces distortion to an acceptable level
    (Hypothesis: it captures the GC / ownership / manual memory axis.)
 4. Is interactive 3-D visualisation interpretable by domain experts, or
    does the added dimension obscure rather than clarify relationships?
+5. **Does GEO-LANG measure language-family similarity or implementation-
+   architecture similarity — and are these two distinct constructs?**
+   The v1.0 pilot evaluation (ρ = 0.72 against paradigm-taxonomy expert
+   distances) shows systematic over-separation for gcc/rustc, ghc/ocaml,
+   and luajit/hotspot.  These are pairs that share a *paradigm family* but
+   differ in *implementation architecture*.  The pattern is consistent and
+   directional.  v2.0 must test whether GEO-LANG distances correlate more
+   strongly with *implementation-specialist* judgments than with paradigm
+   taxonomies.  If yes, the disagreements are a contribution, not a defect.
+   See `specs/construct_validity.md` for the full analysis and test agenda.
 
 ### Planned work
 
@@ -125,6 +147,8 @@ v2.0 work begins only after:
    and 6 (expert validation plan) are closed.
 2. The pilot corpus has been expanded to at least 20 implementations.
 3. A 3-D stress-1 measurement shows measurable improvement over 2-D.
+4. The construct-validity audit of the five pilot disagreement pairs is
+   complete (`specs/construct_validity.md` §6, Test C).
 
 ---
 

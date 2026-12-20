@@ -254,19 +254,71 @@ def main():
     # Shepard plot
     try:
         import matplotlib.pyplot as plt
+        import numpy as np
+
+        d_orig = result["d_orig"]
+        d_proj_norm = result["d_proj_norm"]
+        rho = result["spearman_rho"]
+        stress = result["kruskal_stress"]
+
         fig, ax = plt.subplots(figsize=(7, 6))
-        ax.scatter(result["d_orig"], result["d_proj_norm"], s=50,
-                   color="#3b82d4", alpha=0.7, edgecolors="#1e3a5f", linewidths=0.5)
-        # Diagonal (perfect fit)
-        lim = max(max(result["d_orig"]), max(result["d_proj_norm"])) * 1.05
-        ax.plot([0, lim], [0, lim], color="#e5e7eb", linewidth=1, zorder=0)
-        ax.set_xlabel("GEO-LANG architectural distance (original space)", fontsize=10)
-        ax.set_ylabel("Euclidean distance (2-D PCA, normalised)", fontsize=10)
-        rho_label = f"Spearman ρ = {result['spearman_rho']:.3f}"
-        stress_label = f"Kruskal stress-1 = {result['kruskal_stress']:.3f}"
-        ax.set_title(f"Shepard Diagram — {rho_label},  {stress_label}", fontsize=11)
+
+        ax.scatter(
+            d_orig, d_proj_norm,
+            s=55, color="#3b82d4", alpha=0.75,
+            edgecolors="#1e3a5f", linewidths=0.5, zorder=3,
+        )
+
+        # --- Diagonal: ideal 1:1 fit (zoomed range only) ---
+        x_lo, x_hi = 0.45, 1.05
+        ax.plot(
+            [x_lo, x_hi], [x_lo, x_hi],
+            color="#e5e7eb", linewidth=1.2, linestyle="-",
+            zorder=1, label="Ideal 1:1 fit",
+        )
+
+        # --- OLS trendline to make the upward correlation visible ---
+        x_arr = np.array(d_orig)
+        y_arr = np.array(d_proj_norm)
+        m, b = np.polyfit(x_arr, y_arr, 1)
+        x_trend = np.linspace(x_lo, x_hi, 200)
+        ax.plot(
+            x_trend, m * x_trend + b,
+            color="#e5a000", linewidth=1.5, linestyle="--",
+            zorder=2, label=f"OLS trend  (ρ = {rho:.3f})",
+        )
+
+        # --- Zoom so dots fill the frame ---
+        ax.set_xlim(x_lo, x_hi)
+        ax.set_ylim(-0.05, 1.08)
+
+        # --- Axis labels with intuition ---
+        ax.set_xlabel(
+            "Architectural distance — original GEO-LANG space\n"
+            "(lower = more similar)",
+            fontsize=10,
+        )
+        ax.set_ylabel(
+            "Euclidean distance — 2-D PCA projection (normalised)",
+            fontsize=10,
+        )
+
+        # --- Title: plain English for non-technical audiences ---
+        ax.set_title(
+            f"Shepard Diagram  —  Spearman ρ = {rho:.3f}  |  "
+            f"Distortion (stress) = {stress:.3f}  (high)",
+            fontsize=11,
+        )
+
+        ax.legend(fontsize=9, loc="upper left", framealpha=0.9, edgecolor="#e5e7eb")
         ax.set_facecolor("#fafbfc")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.yaxis.grid(True, linestyle=":", color="#e5e7eb", linewidth=0.6, zorder=0)
+        ax.set_axisbelow(True)
+
         fig.tight_layout()
+
         if args.output_dir:
             fig.savefig(args.output_dir / "shepard_diagram.png", dpi=150, bbox_inches="tight")
             print(f"Plot saved to: {args.output_dir / 'shepard_diagram.png'}")
@@ -275,7 +327,7 @@ def main():
         else:
             plt.close()
     except ImportError:
-        print("matplotlib not installed — skipping plot (CSV data saved)")
+        print("matplotlib / numpy not installed — skipping plot (CSV data saved)")
 
 
 if __name__ == "__main__":
