@@ -31,7 +31,7 @@ Update it in the same commit that closes a phase deliverable.
 | III | Implementation identity specification | 🔵 In progress | `specs/phase_III_identity.md` |
 | IV | Geometric encoding and transformations | 🔵 In progress | `specs/phase_IV_component_spaces.md` |
 | V | Classification invariants and proofs | 🔵 In progress | `specs/phase_V_metric_proof.md` |
-| VI | Reference implementation | 🟢 Active (v0.7.8) | `GEO-LANG_v0_6/` |
+| VI | Reference implementation | ✅ Terminal (v1.0 / v0.7.9) | `GEO-LANG_v0_6/` |
 | VII | Experimental validation across languages | 🟡 Planned | Validation notebook |
 | VIII | Research publication and reproducible specification | 🟡 Planned | `specs/geolang_paper.tex` |
 
@@ -127,7 +127,7 @@ Deliverables:
 
 ## Phase VI — Reference Implementation
 
-**Status:** 🟢 Active (v0.7.8)
+**Status:** ✅ Terminal (v1.0 / v0.7.9)
 **Directory:** `GEO-LANG_v0_6/`
 
 Deliverables:
@@ -156,8 +156,10 @@ Deliverables:
 - [x] `project()` preserves `coordinate_schema` and `encoding_warnings` for retained dimensions
 - [x] `_angular_distance` checks method protocol compatibility (different methods → None)
 - [x] Dimension-specific operator for F-CONCURRENCY: Jaccard combined (node+edge universe); full metric (v0.7.8)
-- [ ] Semantic lattice for F-CONTROL (Phase I/IV/v0.8)
-- [ ] Sensitivity analysis for dimension weights (Phase V)
+- [ ] Semantic lattice for F-CONTROL (deferred to v2.0 or later)
+- [ ] Sensitivity analysis for dimension weights (deferred to v2.0)
+
+See [ROADMAP.md](ROADMAP.md) for the announced research trajectory.
 
 ---
 

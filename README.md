@@ -6,19 +6,16 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.7.8):** The implementation maps language implementations
-> into a typed product space `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM`
-> using Jaccard and angular-distance operators.  Every feature value carries a
-> mandatory `EvidenceState` mask (`PRESENT/UNKNOWN/NOT_APPLICABLE/CONFLICTING`).
-> Unknown vocabulary terms downgrade a dimension to `UNKNOWN` and emit a structured
-> `EncodingWarning` with `EncodingWarningKind` (`UNKNOWN_TERM` vs `MALFORMED_VALUE`).
-> F-CONCURRENCY uses **Jaccard over the combined node+edge universe** (`set(G) = N ∪ E`)
-> — a proven full metric (Theorem 7.2, `specs/phase_V_metric_proof.md §7.2`).
-> The pair-normalised GED (v0.7.6–v0.7.7) was retracted after a triangle-inequality
-> counterexample was found and formally documented (§7.1).
-> Four remaining dimensions (`F-TYPING`, `F-MEMORY`, `F-INTEROP`, `F-CONTROL`)
-> use flat-set Jaccard approximations; exact relational and semantic operators
-> are planned for v0.8.
+> **Current state (v0.7.9 / v1.0 terminal release):** GEO-LANG v1.0 is the
+> foundational, 2-D release of the framework.  The implementation maps language
+> implementations into a typed product space
+> `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM` using Jaccard and
+> angular-distance operators.  All component distances are proved to be full
+> metrics; the aggregate hybrid distance is a pseudo-metric over a fixed
+> comparison domain.  The 2-D PCA projection is published as an **exploratory
+> overview only** (Spearman ρ = 0.61, stress-1 = 0.53 — high distortion).
+> See [ROADMAP.md](ROADMAP.md) for the announced v2.0 (3-D spatial) and v3.0
+> (4-D+) research trajectories.
 
 ---
 
@@ -31,7 +28,7 @@ formal set theory, category theory, and geometric encoding.
 | [III](phases/III/README.md) | Implementation identity specification | 🔵 In progress |
 | [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🔵 In progress |
 | [V](phases/V/README.md)   | Classification invariants and proofs | 🔵 In progress |
-| [VI](phases/VI/README.md)  | Reference implementation | 🟢 Active (v0.7.8) |
+| [VI](phases/VI/README.md)  | Reference implementation | ✅ Terminal (v1.0 / v0.7.9) |
 | [VII](phases/VII/README.md) | Experimental validation across languages | 🟡 Planned |
 | [VIII](phases/VIII/README.md)| Research publication and reproducible specification | 🟡 Planned |
 
@@ -42,7 +39,7 @@ Legend: 🟢 Active · 🔵 In progress · 🟡 Planned · ✅ Complete
 ## Quick Start
 
 ```bash
-# Reference implementation (v0.7.8)
+# Reference implementation (v1.0 / v0.7.9)
 cd GEO-LANG_v0_6
 python -m geolang.demo
 python -m pytest tests/ -v
@@ -76,6 +73,7 @@ GEO-LANG/
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
+├── ROADMAP.md        # Announced v1.0 / v2.0 / v3.0 research trajectory
 └── CONTRIBUTING.md   # Contribution guide
 ```
 
@@ -148,8 +146,11 @@ appearing in the same corpus.
 | v0.7.5 | Projection preserves coordinate_schema + encoding_warnings; method protocol compatibility in `_angular_distance`; 246 tests (INV-1–INV-26) |
 | v0.7.6 | F-CONCURRENCY: `ConcurrencyGraph` + normalised GED; `EncodingWarningKind` (UNKNOWN_TERM vs MALFORMED_VALUE); `_angular_distance` non-metric warning; sensitivity analysis; PCA plot; experiment runner; JSON Schema; 276 tests (INV-1–INV-28) |
 | v0.7.7 | GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
-| **v0.7.8** | **Active** — F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2 (`specs/phase_V_metric_proof.md §7.2`); F-CONCURRENCY upgraded APPROXIMATE → EXACT; `encode_concurrency` uses upper-triangle adjacency; INV-29 updated (history + resolution + corpus proof); F-COMPILATION convex-combination proof added; `scripts/validate_pca.py` (Shepard + Spearman); `scripts/expert_validation.py` (pilot judgments); 280 tests |
-| v0.8 | Planned — `hypothesis`-based triangle ineq. property tests; synthetic sensitivity analysis; `specs/phase_VII_expert_validation.md` |
+| v0.7.8 | F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2; F-CONCURRENCY upgraded APPROXIMATE → EXACT; F-COMPILATION proof added; `scripts/validate_pca.py`; 280 tests |
+| v0.7.9 | Proof-defect in §7.2.3 corrected (incomplete M4 derivation; Kosub 2019 cited); PCA validation results published (ρ=0.61, stress=0.53, 32% variance); expert_validation.py framing corrected (pilot set is not independent validation); MILESTONE_v0.8.md reconciled |
+| **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
+| v2.0 | Future — 3-D spatial representation; MDS stress evaluation; independent expert validation; cluster stability. See [ROADMAP.md](ROADMAP.md). |
+| v3.0 | Long-term — 4-D+ geometry; temporal trajectories; higher-dimensional methods. See [ROADMAP.md](ROADMAP.md). |
 
 ---
 
