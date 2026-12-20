@@ -12,9 +12,12 @@ Update it in the same commit that closes a phase deliverable.
 | 1 | Documentation lag (corpus count, test count) | High | — | ✅ Closed v0.7.4 |
 | 2 | No geometric embedding function defined | Critical | IV | ✅ Closed v0.7 (`embed.py` functional) |
 | 3 | F-CONCURRENCY uses flat-set approximation | High | IV/V | ✅ Closed v0.7.8 — `ConcurrencyGraph` + Jaccard combined (node+edge universe); full metric proved (Theorem 7.2); `GeometryStatus.EXACT`; pair-normalised GED violation documented and replaced |
-| 3b | F-CONTROL / F-TYPING / F-MEMORY / F-INTEROP use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact relational/lattice operators deferred to v0.8 |
-| 4 | Equal dimension weighting is unjustified | High | V | ✅ Closed v0.7.6 — OAT sensitivity analysis run; all 8 dims show HIGH influence; equal weighting defensible but F-CONCURRENCY and F-EXECUTION most rank-shifting; `scripts/sensitivity_analysis.py` |
+| 3b | F-CONTROL / F-TYPING / F-MEMORY / F-INTEROP use flat-set approximation | High | IV/V | 🔵 Open — `GeometryStatus.APPROXIMATE` annotated; exact relational/lattice operators deferred to Phase VII+ |
+| 4 | Equal dimension weighting is unjustified | High | V | ✅ Closed v0.7.6 + extended v0.8 — OAT on pilot (45 pairs) and synthetic corpus (435 pairs, --synthetic 30 --seed 42) both confirm all 8 dims show non-negligible sensitivity; equal weighting defensible; `scripts/sensitivity_analysis.py --synthetic N` |
 | 9 | d_GRAPH full-metric claim incorrect | Critical | V | ✅ Closed v0.7.8 — §7.1 retracted (counterexample); §7.2 full Jaccard combined proof; INV-29 updated (history + resolution); F-CONCURRENCY upgraded APPROXIMATE → EXACT |
+| 10 | Triangle inequality not property-tested | High | V | ✅ Closed v0.8 — `TestGEDTriangleInequalityHypothesis` (INV-29b): 4 hypothesis `@given` strategies, 500/300 examples each, 0 violations; `tests/test_invariants.py` |
+| 11 | Synthetic sensitivity analysis missing | High | V | ✅ Closed v0.8 — `--synthetic N` mode added; 30 synthetic implementations (435 pairs) confirm pilot sensitivity findings |
+| 12 | Phase VII expert validation plan absent | High | VII | ✅ Closed v0.8 — `specs/phase_VII_expert_validation.md` created: full protocol, ≥3 blind assessors, Krippendorff α, Spearman ρ with CI |
 | 5 | specs/ and data/corpora/ were undocumented; __pycache__ was tracked | Medium | — | ✅ Closed v0.6 |
 | 6 | Empirical variable-domain problem | Critical | V | ✅ Closed v0.7.4 (complete domain required; partial → None) |
 | 7 | Encoding validation errors discarded silently | High | VI | ✅ Closed v0.7.4 (`EncodingWarning` diagnostic report) |
@@ -165,14 +168,16 @@ See [ROADMAP.md](ROADMAP.md) for the announced research trajectory.
 
 ## Phase VII — Experimental Validation
 
-**Status:** 🟡 Planned  
+**Status:** 🔵 In progress
 **Directory:** `phases/VII/`
 
 Deliverables:
 - [ ] Corpus entries: rustc, V8, OCaml, Erlang/OTP, LuaJIT, Coq, HotSpot, Go
 - [ ] Validation notebook
 - [ ] Stability analysis script
-- [ ] Expert-review response
+- [x] Expert validation plan — `specs/phase_VII_expert_validation.md` (v0.8): full protocol, ≥3 blind assessors, Krippendorff α, Spearman ρ with CI, construct-validity Test C
+- [ ] Independent expert validation execution (recruit assessors, collect scores, compute ρ)
+- [ ] Version stability corpus entries: gcc_10, gcc_13
 
 ---
 
