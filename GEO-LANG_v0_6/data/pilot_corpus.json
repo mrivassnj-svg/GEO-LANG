@@ -536,6 +536,130 @@
       }
     },
     {
+      "impl_id": "v8",
+      "name": "V8",
+      "research_focus": "Multi-tier JIT engine (Ignition + Sparkplug + Maglev + TurboFan) with hidden-class object model and Orinoco concurrent GC",
+      "metadata": {
+        "url": "https://v8.dev/",
+        "version_reference": "V8 12.x (Node.js 22 / Chrome 120)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "object_oriented", "functional", "scripting", "embeddable"],
+          "source": "ECMAScript 2024 specification (ECMA-262); V8 design docs: https://v8.dev/docs"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "V8 blog: 'Firing up the Ignition interpreter' (2016); 'TurboFan JIT Design' (2015). V8 executes JS via a 4-tier pipeline: Ignition (bytecode interpreter) → Sparkplug (non-optimising baseline JIT) → Maglev (mid-tier JIT) → TurboFan (optimising JIT).",
+          "note": "JIT_compiler chosen over bytecode_interpreter: the dominant execution path in real workloads is JIT-compiled native code, not bytecode interpretation."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["dynamic", "duck_typing", "weak"],
+          "source": "ECMAScript 2024 §6 (data types and values); §7.1 (type coercions). V8 implements a dynamic type system with implicit coercion.",
+          "note": "V8's internal hidden-class (Shape/Map) system is a compiler optimisation technique, not a type system visible to JS semantics."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["generational_gc", "incremental_gc", "copying_collector", "heap_allocated", "stack_allocated"],
+          "source": "V8 blog: 'Trash talk: the Orinoco garbage collector' (2019) https://v8.dev/blog/trash-talk; 'Orinoco: young generation garbage collection' (2020) https://v8.dev/blog/orinoco-parallel-scavenger.",
+          "note": "Orinoco GC: young generation uses parallel Scavenger (copying_collector); old generation uses incremental mark-sweep-compact (incremental_gc + generational_gc)."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["single_threaded", "async_await", "event_loop", "shared_memory_parallelism"],
+          "source": "HTML Living Standard §8.1.7 (event loops); ECMAScript 2024 §27.2 (SharedArrayBuffer); V8 blog: 'V8 Isolates and workers' https://v8.dev/blog/wasm-tail-calls.",
+          "note": "JS execution is single_threaded per Isolate. Workers share memory via SharedArrayBuffer (shared_memory_parallelism). async/await maps to event_loop coroutines."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_plus_plus_FFI", "embeddable_runtime", "C_ABI"],
+          "source": "V8 embedder's guide: https://v8.dev/docs/embed; V8 API header v8.h; Node.js N-API https://nodejs.org/api/n-api.html.",
+          "note": "V8 is designed for embedding: Chrome, Node.js, Deno, and others embed V8 via its C++ API (C_plus_plus_FFI + embeddable_runtime)."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "bytecode_emitter", "profiler", "jit_compiler", "optimizer", "code_generator"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "bytecode_emitter"],
+              ["bytecode_emitter", "profiler"],
+              ["profiler", "jit_compiler"],
+              ["jit_compiler", "optimizer"],
+              ["optimizer", "code_generator"]
+            ]
+          },
+          "note": "Ignition → bytecode_emitter; Sparkplug/Maglev → jit_compiler; TurboFan → optimizer + code_generator; feedback-driven profiler drives tier selection.",
+          "source": "V8 blog: 'Ignition: an interpreter for V8' (2016) https://v8.dev/blog/ignition-interpreter; 'Maglev: V8's mid-tier JIT compiler' (2023) https://v8.dev/blog/maglev; 'TurboFan: a new code generation architecture for V8' (2015) https://docs.google.com/presentation/d/1H1lLsbclvzyOF3IUR05ZUaZcqDxo7_-8f4yJIiff7Y4."
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "async_coroutines", "generators", "pattern_matching"],
+          "source": "ECMAScript 2024 §14.15 (try/catch); §27.6 (async generators); §15.5 (generator functions); V8 blog: 'Fast async functions and promises' (2018) https://v8.dev/blog/fast-async.",
+          "note": "async_coroutines covers async/await; generators covers ES6 generator functions; pattern_matching covers destructuring (structural match, not Haskell-style ADT matching)."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "Ignition",
+            "source": "V8 blog: 'Firing up the Ignition interpreter' https://v8.dev/blog/ignition-interpreter; Ignition is V8's register-based bytecode interpreter and bytecode generator",
+            "note": "Ignition both emits bytecode and interprets it; mapped to bytecode_emitter as the pipeline stage"
+          },
+          {
+            "canonical": "jit_compiler",
+            "native": "Sparkplug",
+            "source": "V8 blog: 'Sparkplug — a non-optimising JavaScript compiler' https://v8.dev/blog/sparkplug",
+            "note": "Sparkplug is V8's fast baseline JIT — compiles directly from Ignition bytecode to native code without optimisation"
+          },
+          {
+            "canonical": "jit_compiler",
+            "native": "Maglev",
+            "source": "V8 blog: 'Maglev: V8's mid-tier JIT compiler' https://v8.dev/blog/maglev",
+            "note": "Maglev is V8's mid-tier optimising JIT (between Sparkplug and TurboFan); ships in Chrome 117+"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "TurboFan",
+            "source": "V8 source: src/compiler/; Clifford et al. (2015) 'TurboFan: A new code generation architecture for V8'",
+            "note": "TurboFan is V8's top-tier optimising compiler using sea-of-nodes IR; mapped to optimizer + code_generator"
+          },
+          {
+            "canonical": "profiler",
+            "native": "feedback_vector",
+            "source": "V8 blog: 'What's up with monomorphism?' https://mrale.ph/blog/2015/01/11/whats-up-with-monomorphism.html; V8 source: src/objects/feedback-vector.h",
+            "note": "V8's inline cache / feedback vector drives tier-selection decisions for Maglev and TurboFan"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "generational_gc",
+            "native": "Orinoco",
+            "source": "V8 blog: 'Trash talk: the Orinoco garbage collector' https://v8.dev/blog/trash-talk",
+            "note": "Orinoco is V8's generational, concurrent, parallel GC; young generation uses parallel Scavenger (copying), old generation uses incremental mark-compact"
+          },
+          {
+            "canonical": "copying_collector",
+            "native": "parallel_Scavenger",
+            "source": "V8 blog: 'Orinoco: young generation garbage collection' https://v8.dev/blog/orinoco-parallel-scavenger",
+            "note": "V8's young-generation GC uses a parallel Cheney-style copying collector (Scavenger)"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "async_coroutines",
+            "native": "async_await",
+            "source": "ECMAScript 2024 §27.7 (async function objects); V8 blog: 'Fast async functions and promises' https://v8.dev/blog/fast-async",
+            "note": "ECMAScript async/await desugars to Promises and microtask-queue coroutines; mapped to async_coroutines"
+          }
+        ]
+      }
+    },
+    {
       "impl_id": "luajit",
       "name": "LuaJIT",
       "research_focus": "Tracing JIT compilation and embeddable scripting",

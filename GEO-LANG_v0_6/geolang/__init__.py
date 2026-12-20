@@ -32,5 +32,6 @@ __all__ = [
     "ConceptExtractor", "ExtractionResult",
     "Downloader", "DownloadReport",
     "DistanceMatrix", "ClusterProfile", "ClusterAssignment",
-    "cut_clusters", "classify", "export_cluster_definitions",
+    "ClusterEvent", "StabilityReport",
+    "cut_clusters", "classify", "stable_clusters", "export_cluster_definitions",
 ]

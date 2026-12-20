@@ -174,8 +174,8 @@ class TestCorpus(unittest.TestCase):
     def setUpClass(cls):
         cls.corpus = Corpus.load(CORPUS_PATH)
 
-    def test_loads_ten_implementations(self):
-        self.assertEqual(len(self.corpus), 10)
+    def test_loads_eleven_implementations(self):
+        self.assertEqual(len(self.corpus), 11)
 
     def test_expected_impl_ids(self):
         ids = set(self.corpus.impl_ids)
@@ -196,9 +196,9 @@ class TestCorpus(unittest.TestCase):
         with self.assertRaises(KeyError):
             _ = self.corpus["nonexistent"]
 
-    def test_audit_returns_ten_entries(self):
+    def test_audit_returns_eleven_entries(self):
         audits = self.corpus.audit()
-        self.assertEqual(len(audits), 10)
+        self.assertEqual(len(audits), 11)
 
     def test_audit_coverage_gcc_cpython_swi_all_verified(self):
         # GCC, CPython, SWI-Prolog, Coq, OCaml: every dimension is VERIFIED — coverage 100%
@@ -346,9 +346,9 @@ class TestCompare(unittest.TestCase):
         self.assertIsNotNone(paradigm.similarity)
 
     def test_all_pairs_count(self):
-        # C(10,2) = 45
+        # C(11,2) = 55  (10 original + V8)
         pairs = compare_all_pairs(self.corpus)
-        self.assertEqual(len(pairs), 45)
+        self.assertEqual(len(pairs), 55)
 
     def test_ghc_f_execution_is_skipped_in_comparisons(self):
         # Every pair involving GHC should have F-EXECUTION skipped (CONFLICTING)
@@ -407,7 +407,7 @@ class TestExport(unittest.TestCase):
         text = export_comparisons(self.results)
         parsed = json.loads(text)
         self.assertIn("comparisons", parsed)
-        self.assertEqual(len(parsed["comparisons"]), 45)
+        self.assertEqual(len(parsed["comparisons"]), 55)
 
     def test_deterministic_output(self):
         t1 = export_corpus(self.corpus)
@@ -830,8 +830,8 @@ class TestPhaseCCorpusSize(unittest.TestCase):
     def setUpClass(cls):
         cls.corpus = Corpus.load(CORPUS_PATH)
 
-    def test_corpus_has_ten_implementations(self):
-        self.assertEqual(len(self.corpus), 10)
+    def test_corpus_has_eleven_implementations(self):
+        self.assertEqual(len(self.corpus), 11)
 
     def test_all_impl_ids_present(self):
         ids = set(self.corpus.impl_ids)
@@ -841,15 +841,15 @@ class TestPhaseCCorpusSize(unittest.TestCase):
             self.assertIn(impl_id, ids,
                 f"Impl '{impl_id}' missing from corpus")
 
-    def test_corpus_validation_passes_for_all_ten(self):
+    def test_corpus_validation_passes_for_all_eleven(self):
         report = self.corpus.validate()
         self.assertTrue(report.is_valid,
             f"Corpus validation failed:\n{report}")
 
-    def test_pairwise_count_is_45(self):
-        """C(10, 2) = 45 pairs."""
+    def test_pairwise_count_is_55(self):
+        """C(11, 2) = 55 pairs  (10 original + V8)."""
         pairs = compare_all_pairs(self.corpus)
-        self.assertEqual(len(pairs), 45)
+        self.assertEqual(len(pairs), 55)
 
 
 class TestPhaseCNewParadigms(unittest.TestCase):

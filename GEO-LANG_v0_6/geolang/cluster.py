@@ -606,3 +606,280 @@ def load_cluster_definitions(path: Path | str) -> List[dict]:
     with path.open("r", encoding="utf-8") as fh:
         d = json.load(fh)
     return d["clusters"]
+
+
+# ---------------------------------------------------------------------------
+# stable_clusters() — topology-change detector
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ClusterEvent:
+    """
+    A topology change event detected by stable_clusters().
+
+    Attributes
+    ----------
+    event_type:
+        "SPLIT"  — one cluster from the reference run became two or more.
+        "MERGE"  — two or more clusters from the reference run became one.
+        "NEW"    — a new singleton cluster appeared that has no reference match
+                   (only possible if cut_height produces more clusters).
+        "STABLE" — no structural change; members may differ by additions only.
+    old_clusters:
+        cluster_ids from the reference run involved in this event.
+    new_clusters:
+        cluster_ids from the current run involved in this event.
+    added_members:
+        impl_ids present in the current run but not the reference run.
+    description:
+        Human-readable one-line summary.
+    """
+    event_type: str            # "SPLIT" | "MERGE" | "NEW" | "STABLE"
+    old_clusters: List[str]
+    new_clusters: List[str]
+    added_members: List[str]
+    description: str
+
+
+@dataclass
+class StabilityReport:
+    """
+    Full report comparing a reference cluster run to a new one.
+
+    Produced by stable_clusters().  Print it or inspect .events for
+    programmatic use.
+
+    Attributes
+    ----------
+    is_stable:
+        True if the cluster topology is unchanged (only new members absorbed
+        into existing clusters without causing splits or merges).
+    n_ref:
+        Number of clusters in the reference run.
+    n_new:
+        Number of clusters in the new run.
+    events:
+        One ClusterEvent per changed cluster.  Empty when is_stable is True.
+    added_impls:
+        impl_ids present in the new corpus but not the reference.
+    cut_height:
+        The cut threshold used for both runs.
+    summary:
+        Single-line human-readable verdict.
+    """
+    is_stable: bool
+    n_ref: int
+    n_new: int
+    events: List[ClusterEvent]
+    added_impls: List[str]
+    cut_height: float
+    summary: str
+
+    def __str__(self) -> str:
+        lines = [
+            f"StabilityReport  cut={self.cut_height}  "
+            f"ref={self.n_ref} clusters → new={self.n_new} clusters  "
+            f"{'✓ STABLE' if self.is_stable else '⚠ TOPOLOGY CHANGED'}",
+        ]
+        if self.added_impls:
+            lines.append(f"  New implementations: {self.added_impls}")
+        for ev in self.events:
+            lines.append(f"  [{ev.event_type}] {ev.description}")
+        return "\n".join(lines)
+
+
+def stable_clusters(
+    ref_corpus: Corpus,
+    new_corpus: Corpus,
+    cut_height: float = 0.73,
+) -> StabilityReport:
+    """
+    Detect cluster topology changes after adding new implementations.
+
+    Runs average-linkage hierarchical clustering on BOTH corpora at
+    ``cut_height`` and compares the resulting cluster partitions.  Reports
+    whether the topology is stable (new implementations slot into existing
+    clusters without causing splits or merges) or whether a structural
+    change occurred.
+
+    Algorithm
+    ---------
+    1. Build distance matrices and linkage for both corpora.
+    2. Cut both at ``cut_height`` to get reference and new partitions.
+    3. For every reference cluster R, find the new cluster(s) N that contain
+       its members:
+         - If all R members are in a single N: STABLE (or NEW_MEMBER_ABSORBED).
+         - If R members are spread across two+ N clusters: SPLIT.
+    4. For every new cluster N, check if it contains members from two+ R
+       clusters: MERGE.
+    5. Any N cluster containing only new implementations (not in ref): NEW.
+
+    Parameters
+    ----------
+    ref_corpus:
+        The corpus before the new implementations were added.
+    new_corpus:
+        The expanded corpus (must be a superset of ref_corpus by impl_id).
+    cut_height:
+        Distance threshold for cutting both linkage trees.
+
+    Returns
+    -------
+    StabilityReport describing whether the topology changed and how.
+
+    Usage
+    -----
+    ::
+
+        from geolang.cluster import stable_clusters
+        from geolang.corpus import Corpus
+
+        ref  = Corpus.load('data/pilot_corpus_v1.json')   # 10 impls
+        new  = Corpus.load('data/pilot_corpus.json')       # 11 impls (+ V8)
+        report = stable_clusters(ref, new, cut_height=0.73)
+        print(report)
+    """
+    # ── Build both distance matrices and linkage ──────────────────────────────
+    dm_ref = DistanceMatrix.from_corpus(ref_corpus)
+    dm_new = DistanceMatrix.from_corpus(new_corpus)
+
+    Z_ref = compute_linkage(dm_ref.condensed(), dm_ref.n())
+    Z_new = compute_linkage(dm_new.condensed(), dm_new.n())
+
+    clusters_ref = cut_clusters(Z_ref, dm_ref.ids, cut_height=cut_height)
+    clusters_new = cut_clusters(Z_new, dm_new.ids, cut_height=cut_height)
+
+    # ── Identify added implementations ───────────────────────────────────────
+    ref_ids = set(dm_ref.ids)
+    new_ids = set(dm_new.ids)
+    added_impls = sorted(new_ids - ref_ids)
+
+    # ── Build lookup: impl_id → cluster_id for each run ──────────────────────
+    def _membership(clusters: List[RawCluster]) -> Dict[str, int]:
+        """impl_id → cluster index"""
+        result = {}
+        for i, c in enumerate(clusters):
+            for m in c.members:
+                result[m] = i
+        return result
+
+    mem_ref = _membership(clusters_ref)
+    mem_new = _membership(clusters_new)
+
+    # ── Compare partitions ───────────────────────────────────────────────────
+    events: List[ClusterEvent] = []
+
+    # Check each reference cluster for splits
+    for r_idx, rc in enumerate(clusters_ref):
+        ref_members = [m for m in rc.members]
+        # Where do the reference members land in the new partition?
+        new_indices = set(mem_new[m] for m in ref_members if m in mem_new)
+
+        if len(new_indices) == 1:
+            # All reference members landed in one new cluster — stable or absorbed
+            n_idx = list(new_indices)[0]
+            new_cluster = clusters_new[n_idx]
+            absorbed = [m for m in new_cluster.members if m in added_impls]
+            if absorbed:
+                events.append(ClusterEvent(
+                    event_type="STABLE",
+                    old_clusters=[f"ref_C{r_idx+1}({rc.members})"],
+                    new_clusters=[f"new_C{n_idx+1}({new_cluster.members})"],
+                    added_members=absorbed,
+                    description=(
+                        f"Cluster {{{', '.join(ref_members)}}} absorbed "
+                        f"{{{', '.join(absorbed)}}} — topology unchanged."
+                    ),
+                ))
+        elif len(new_indices) > 1:
+            # Reference cluster members spread across multiple new clusters → SPLIT
+            involved_new = [
+                f"new_C{ni+1}({clusters_new[ni].members})"
+                for ni in sorted(new_indices)
+            ]
+            events.append(ClusterEvent(
+                event_type="SPLIT",
+                old_clusters=[f"ref_C{r_idx+1}({ref_members})"],
+                new_clusters=involved_new,
+                added_members=[m for m in added_impls
+                               if any(m in clusters_new[ni].members
+                                      for ni in new_indices)],
+                description=(
+                    f"⚠ SPLIT: {{{', '.join(ref_members)}}} split into "
+                    f"{len(new_indices)} clusters after adding "
+                    f"{{{', '.join(added_impls)}}}."
+                ),
+            ))
+
+    # Check each new cluster for merges (members from 2+ reference clusters)
+    for n_idx, nc in enumerate(clusters_new):
+        old_indices = set(
+            mem_ref[m] for m in nc.members if m in mem_ref
+        )
+        if len(old_indices) > 1:
+            involved_ref = [
+                f"ref_C{ri+1}({clusters_ref[ri].members})"
+                for ri in sorted(old_indices)
+            ]
+            events.append(ClusterEvent(
+                event_type="MERGE",
+                old_clusters=involved_ref,
+                new_clusters=[f"new_C{n_idx+1}({nc.members})"],
+                added_members=[m for m in nc.members if m in added_impls],
+                description=(
+                    f"⚠ MERGE: {len(old_indices)} reference clusters merged "
+                    f"into {{{', '.join(nc.members)}}}."
+                ),
+            ))
+
+    # Check for genuinely new clusters (contain ONLY new implementations)
+    for n_idx, nc in enumerate(clusters_new):
+        if all(m in added_impls for m in nc.members):
+            events.append(ClusterEvent(
+                event_type="NEW",
+                old_clusters=[],
+                new_clusters=[f"new_C{n_idx+1}({nc.members})"],
+                added_members=list(nc.members),
+                description=(
+                    f"NEW cluster formed from new implementations only: "
+                    f"{{{', '.join(nc.members)}}}."
+                ),
+            ))
+
+    # ── Determine overall stability ───────────────────────────────────────────
+    structural_changes = [e for e in events if e.event_type in ("SPLIT", "MERGE")]
+    is_stable = len(structural_changes) == 0
+
+    if is_stable:
+        if added_impls:
+            summary = (
+                f"✓ STABLE — {len(added_impls)} new implementation(s) "
+                f"({', '.join(added_impls)}) absorbed into existing clusters "
+                f"without topology change.  {len(clusters_ref)} → "
+                f"{len(clusters_new)} clusters."
+            )
+        else:
+            summary = f"✓ STABLE — no changes detected."
+    else:
+        n_splits = sum(1 for e in structural_changes if e.event_type == "SPLIT")
+        n_merges = sum(1 for e in structural_changes if e.event_type == "MERGE")
+        parts = []
+        if n_splits:
+            parts.append(f"{n_splits} split(s)")
+        if n_merges:
+            parts.append(f"{n_merges} merge(s)")
+        summary = (
+            f"⚠ TOPOLOGY CHANGED — {' and '.join(parts)} detected after "
+            f"adding {{{', '.join(added_impls)}}}.  "
+            f"Review cluster definitions."
+        )
+
+    return StabilityReport(
+        is_stable=is_stable,
+        n_ref=len(clusters_ref),
+        n_new=len(clusters_new),
+        events=events,
+        added_impls=added_impls,
+        cut_height=cut_height,
+        summary=summary,
+    )
