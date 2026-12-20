@@ -6,21 +6,22 @@
       "cluster_id": "C1_aot_compiled",
       "label": "AOT Compiled",
       "members": [
+        "coq",
         "gcc",
         "go_runtime",
         "hotspot",
         "kotlin_native",
+        "mlton",
         "ocaml",
-        "rustc"
+        "rustc",
+        "zig"
       ],
-      "merge_height": 0.621018,
+      "merge_height": 0.727595,
       "centroid": {
         "F-PARADIGM": [
-          "concurrent",
           "functional",
           "generic",
           "imperative",
-          "object_oriented",
           "structured"
         ],
         "F-EXECUTION": [
@@ -33,20 +34,16 @@
           "strong"
         ],
         "F-MEMORY": [
-          "generational_gc",
           "heap_allocated",
           "stack_allocated"
         ],
         "F-CONCURRENCY": [
-          "atomic_operations",
           "os_threads",
           "shared_memory_mutexes"
         ],
         "F-INTEROP": [
           "C_ABI",
-          "C_FFI",
-          "embeddable_runtime",
-          "system_V_ABI"
+          "C_FFI"
         ],
         "F-COMPILATION": [
           "AST",
@@ -59,97 +56,96 @@
           "type_checker"
         ],
         "F-CONTROL": [
-          "continuations",
           "exceptions",
           "pattern_matching",
-          "tail_call_absent"
+          "tail_call_optimisation"
         ]
       },
       "discriminating_terms": {
         "F-PARADIGM": [
           {
             "term": "generic",
-            "delta": 0.8571
-          },
-          {
-            "term": "imperative",
-            "delta": 0.5714
-          },
-          {
-            "term": "concurrent",
-            "delta": 0.5238
+            "delta": 0.7222
           },
           {
             "term": "structured",
-            "delta": 0.5238
+            "delta": 0.3889
           },
           {
-            "term": "declarative",
-            "delta": -0.4286
-          },
-          {
-            "term": "functional",
-            "delta": -0.3571
-          },
-          {
-            "term": "scripting",
-            "delta": -0.2857
-          },
-          {
-            "term": "purely_functional",
-            "delta": -0.2857
+            "term": "imperative",
+            "delta": 0.3889
           },
           {
             "term": "embeddable",
-            "delta": -0.2857
+            "delta": -0.3333
           },
           {
-            "term": "object_oriented",
-            "delta": 0.2381
+            "term": "scripting",
+            "delta": -0.3333
+          },
+          {
+            "term": "functional",
+            "delta": -0.2778
+          },
+          {
+            "term": "concurrent",
+            "delta": 0.2778
+          },
+          {
+            "term": "declarative",
+            "delta": -0.2222
+          },
+          {
+            "term": "constraint",
+            "delta": -0.1667
+          },
+          {
+            "term": "type_class_polymorphism",
+            "delta": -0.1667
           }
         ],
         "F-EXECUTION": [
           {
             "term": "ahead_of_time_compiler",
-            "delta": 0.6905
+            "delta": 0.8889
           },
           {
             "term": "bytecode_interpreter",
-            "delta": -0.2857
+            "delta": -0.3333
           },
           {
             "term": "JIT_compiler",
-            "delta": -0.1429
+            "delta": -0.1667
           },
           {
             "term": "WAM_bytecode_interpreter",
-            "delta": -0.1429
+            "delta": -0.1667
           }
         ],
         "F-TYPING": [
           {
-            "term": "parametric",
-            "delta": 0.8333
-          },
-          {
-            "term": "nominative",
-            "delta": 0.8333
-          },
-          {
             "term": "static",
-            "delta": 0.7143
+            "delta": 0.8333
           },
           {
             "term": "dynamic",
-            "delta": -0.7143
+            "delta": -0.8333
+          },
+          {
+            "term": "parametric",
+            "delta": 0.7778
+          },
+          {
+            "term": "nominative",
+            "delta": 0.5556
           },
           {
             "term": "duck_typing",
-            "delta": -0.4286
+            "delta": -0.5
           },
           {
-            "term": "subtyping",
-            "delta": 0.3333
+            "term": "inferred",
+            "delta": 0.4444
           },
           {
             "term": "structural",
@@ -157,163 +153,163 @@
           },
           {
             "term": "strong",
-            "delta": 0.2857
+            "delta": 0.3333
           },
           {
             "term": "optional_type_checking",
-            "delta": -0.2857
+            "delta": -0.3333
           },
           {
-            "term": "inferred_Hindley_Milner",
-            "delta": 0.1905
+            "term": "subtyping",
+            "delta": 0.2222
           }
         ],
         "F-MEMORY": [
           {
-            "term": "stack_allocated",
-            "delta": 0.8571
+            "term": "heap_allocated",
+            "delta": 0.7222
           },
           {
-            "term": "heap_allocated",
-            "delta": 0.5476
+            "term": "stack_allocated",
+            "delta": 0.7222
           },
           {
             "term": "private_heap",
-            "delta": -0.4286
+            "delta": -0.5
           },
           {
             "term": "no_gc",
             "delta": 0.3333
           },
           {
-            "term": "copying_collector",
-            "delta": -0.2381
-          },
-          {
-            "term": "major_heap",
-            "delta": 0.1667
-          },
-          {
-            "term": "region_based",
-            "delta": 0.1667
-          },
-          {
-            "term": "minor_heap",
-            "delta": 0.1667
-          },
-          {
-            "term": "ownership",
-            "delta": 0.1667
-          },
-          {
             "term": "manual",
-            "delta": 0.1667
+            "delta": 0.2222
+          },
+          {
+            "term": "reference_counting",
+            "delta": -0.2222
+          },
+          {
+            "term": "global_stack",
+            "delta": -0.1667
+          },
+          {
+            "term": "fixed_size_allocator",
+            "delta": -0.1667
+          },
+          {
+            "term": "process_isolation",
+            "delta": -0.1667
+          },
+          {
+            "term": "heap_allocated_thunks",
+            "delta": -0.1667
           }
         ],
         "F-CONCURRENCY": [
           {
-            "term": "shared_memory_mutexes",
-            "delta": 0.8333
-          },
-          {
             "term": "os_threads",
-            "delta": 0.6905
+            "delta": 0.6111
           },
           {
-            "term": "atomic_operations",
-            "delta": 0.5
-          },
-          {
-            "term": "single_threaded",
-            "delta": -0.4286
-          },
-          {
-            "term": "channels",
-            "delta": 0.3333
-          },
-          {
-            "term": "message_queues",
-            "delta": -0.2857
+            "term": "shared_memory_mutexes",
+            "delta": 0.5556
           },
           {
             "term": "event_loop",
-            "delta": -0.2857
+            "delta": -0.3333
           },
           {
-            "term": "no_native_threads",
-            "delta": -0.2857
+            "term": "message_queues",
+            "delta": -0.3333
           },
           {
-            "term": "domain_parallelism",
-            "delta": 0.1667
+            "term": "atomic_operations",
+            "delta": 0.3333
           },
           {
-            "term": "virtual_threads",
-            "delta": 0.1667
+            "term": "channels",
+            "delta": 0.2222
+          },
+          {
+            "term": "multiprocessing",
+            "delta": -0.2222
+          },
+          {
+            "term": "tabling",
+            "delta": -0.1667
+          },
+          {
+            "term": "MVars",
+            "delta": -0.1667
+          },
+          {
+            "term": "preemptive_scheduling",
+            "delta": -0.1667
           }
         ],
         "F-INTEROP": [
           {
             "term": "system_V_ABI",
-            "delta": 0.5
-          },
-          {
-            "term": "plugin_API",
-            "delta": 0.3333
+            "delta": 0.4444
           },
           {
             "term": "LTO_IR",
             "delta": 0.3333
           },
           {
-            "term": "C_FFI",
-            "delta": -0.3333
-          },
-          {
-            "term": "C_ABI",
-            "delta": 0.2857
-          },
-          {
-            "term": "JNI",
-            "delta": 0.1667
-          },
-          {
             "term": "Windows_ABI",
-            "delta": 0.1667
+            "delta": 0.2222
           },
           {
-            "term": "reflection",
-            "delta": 0.1667
+            "term": "plugin_API",
+            "delta": 0.2222
           },
           {
-            "term": "HTTP_server",
-            "delta": -0.1429
+            "term": "OCaml_C_FFI",
+            "delta": 0.2222
+          },
+          {
+            "term": "C_plus_plus_FFI",
+            "delta": -0.2222
+          },
+          {
+            "term": "C_FFI",
+            "delta": -0.2222
+          },
+          {
+            "term": "Erlang_NIF",
+            "delta": -0.1667
           },
           {
             "term": "Erlang_port",
-            "delta": -0.1429
+            "delta": -0.1667
+          },
+          {
+            "term": "cffi",
+            "delta": -0.1667
           }
         ],
         "F-COMPILATION": [
           {
             "term": "linker",
-            "delta": 0.8333
-          },
-          {
-            "term": "code_generator",
-            "delta": 0.7143
+            "delta": 0.7778
           },
           {
             "term": "MIR",
-            "delta": 0.6667
+            "delta": 0.5556
           },
           {
-            "term": "bytecode_emitter",
-            "delta": -0.5238
+            "term": "code_generator",
+            "delta": 0.5556
           },
           {
             "term": "HIR",
-            "delta": 0.5238
+            "delta": 0.5
+          },
+          {
+            "term": "bytecode_emitter",
+            "delta": -0.5
           },
           {
             "term": "assembler",
@@ -321,61 +317,61 @@
           },
           {
             "term": "tokenizer",
-            "delta": -0.2857
+            "delta": -0.3333
           },
           {
-            "term": "LIR",
-            "delta": 0.1905
+            "term": "type_checker",
+            "delta": 0.3333
           },
           {
-            "term": "borrow_checker",
-            "delta": 0.1667
+            "term": "lowering",
+            "delta": -0.2222
           },
           {
-            "term": "macro_expansion",
-            "delta": 0.1667
+            "term": "jit_compiler",
+            "delta": -0.2222
           }
         ],
         "F-CONTROL": [
           {
-            "term": "continuations",
-            "delta": 0.3571
+            "term": "generators",
+            "delta": -0.3333
+          },
+          {
+            "term": "pattern_matching",
+            "delta": 0.2778
+          },
+          {
+            "term": "tail_call_optimisation",
+            "delta": 0.2222
+          },
+          {
+            "term": "imprecise_exceptions",
+            "delta": -0.1667
+          },
+          {
+            "term": "lazy_evaluation",
+            "delta": -0.1667
           },
           {
             "term": "tail_call_absent",
-            "delta": 0.3571
-          },
-          {
-            "term": "generators",
-            "delta": -0.2857
-          },
-          {
-            "term": "setjmp_longjmp",
             "delta": 0.1667
-          },
-          {
-            "term": "signals",
-            "delta": 0.1667
-          },
-          {
-            "term": "computed_goto",
-            "delta": 0.1667
-          },
-          {
-            "term": "effect_handlers",
-            "delta": 0.1667
-          },
-          {
-            "term": "assert_retract",
-            "delta": -0.1429
           },
           {
             "term": "if_then_else",
-            "delta": -0.1429
+            "delta": -0.1667
           },
           {
-            "term": "context_managers",
-            "delta": -0.1429
+            "term": "exceptions",
+            "delta": 0.1667
+          },
+          {
+            "term": "STM_retry",
+            "delta": -0.1667
+          },
+          {
+            "term": "assert_retract",
+            "delta": -0.1667
           }
         ]
       }
@@ -442,49 +438,49 @@
         "F-PARADIGM": [
           {
             "term": "generic",
-            "delta": -0.7778
-          },
-          {
-            "term": "scripting",
-            "delta": 0.5
+            "delta": -0.8182
           },
           {
             "term": "embeddable",
             "delta": 0.5
           },
           {
-            "term": "functional",
-            "delta": 0.4444
+            "term": "scripting",
+            "delta": 0.5
           },
           {
-            "term": "meta_programming",
-            "delta": -0.3333
+            "term": "functional",
+            "delta": 0.4545
           },
           {
             "term": "object_oriented",
-            "delta": 0.3056
+            "delta": 0.3864
+          },
+          {
+            "term": "meta_programming",
+            "delta": -0.3636
           },
           {
             "term": "purely_functional",
-            "delta": -0.2222
-          },
-          {
-            "term": "concurrent",
-            "delta": -0.1944
+            "delta": -0.2727
           },
           {
             "term": "structured",
-            "delta": -0.1944
+            "delta": -0.2045
           },
           {
-            "term": "proof_assistant",
-            "delta": -0.1111
+            "term": "concurrent",
+            "delta": -0.1136
+          },
+          {
+            "term": "constraint",
+            "delta": -0.0909
           }
         ],
         "F-EXECUTION": [
           {
             "term": "ahead_of_time_compiler",
-            "delta": -0.6667
+            "delta": -0.7273
           },
           {
             "term": "bytecode_interpreter",
@@ -496,17 +492,17 @@
           },
           {
             "term": "WAM_bytecode_interpreter",
-            "delta": -0.1111
+            "delta": -0.0909
           }
         ],
         "F-TYPING": [
           {
             "term": "static",
-            "delta": -0.8889
+            "delta": -0.9091
           },
           {
             "term": "dynamic",
-            "delta": 0.8889
+            "delta": 0.9091
           },
           {
             "term": "duck_typing",
@@ -514,19 +510,23 @@
           },
           {
             "term": "parametric",
-            "delta": -0.5556
+            "delta": -0.6364
           },
           {
             "term": "nominative",
-            "delta": -0.5556
-          },
-          {
-            "term": "inferred_Hindley_Milner",
-            "delta": -0.3333
+            "delta": -0.4545
           },
           {
             "term": "inferred",
-            "delta": -0.3333
+            "delta": -0.3636
+          },
+          {
+            "term": "inferred_Hindley_Milner",
+            "delta": -0.3636
+          },
+          {
+            "term": "structural",
+            "delta": -0.2727
           },
           {
             "term": "optional_gradual",
@@ -535,10 +535,6 @@
           {
             "term": "weak",
             "delta": 0.25
-          },
-          {
-            "term": "higher_kinded",
-            "delta": -0.2222
           }
         ],
         "F-MEMORY": [
@@ -547,73 +543,73 @@
             "delta": 0.75
           },
           {
-            "term": "stack_allocated",
-            "delta": -0.4167
+            "term": "heap_allocated",
+            "delta": -0.4773
           },
           {
-            "term": "heap_allocated",
-            "delta": -0.4167
+            "term": "stack_allocated",
+            "delta": -0.4773
           },
           {
             "term": "incremental_gc",
-            "delta": 0.2778
+            "delta": 0.3182
           },
           {
-            "term": "process_isolation",
-            "delta": 0.25
-          },
-          {
-            "term": "custom_allocator",
-            "delta": 0.25
+            "term": "no_gc",
+            "delta": -0.2727
           },
           {
             "term": "fixed_size_allocator",
             "delta": 0.25
           },
           {
-            "term": "no_gc",
-            "delta": -0.2222
+            "term": "process_isolation",
+            "delta": 0.25
+          },
+          {
+            "term": "manual",
+            "delta": -0.1818
+          },
+          {
+            "term": "custom_allocator",
+            "delta": 0.1591
           },
           {
             "term": "cyclic_gc",
-            "delta": 0.1389
-          },
-          {
-            "term": "local_stack",
-            "delta": -0.1111
+            "delta": 0.1591
           }
         ],
         "F-CONCURRENCY": [
           {
             "term": "os_threads",
-            "delta": -0.6667
-          },
-          {
-            "term": "shared_memory_mutexes",
-            "delta": -0.5556
+            "delta": -0.7273
           },
           {
             "term": "event_loop",
             "delta": 0.5
           },
           {
-            "term": "single_threaded",
-            "delta": 0.3889
-          },
-          {
-            "term": "async_await",
-            "delta": 0.3889
+            "term": "shared_memory_mutexes",
+            "delta": -0.4545
           },
           {
             "term": "multiprocessing",
-            "delta": 0.3889
+            "delta": 0.4091
+          },
+          {
+            "term": "async_await",
+            "delta": 0.3182
           },
           {
             "term": "atomic_operations",
-            "delta": -0.3333
+            "delta": -0.2727
           },
           {
-            "term": "GIL_threads",
+            "term": "preemptive_scheduling",
+            "delta": 0.25
+          },
+          {
+            "term": "process_isolation",
             "delta": 0.25
           },
           {
@@ -621,18 +617,26 @@
             "delta": 0.25
           },
           {
-            "term": "preemptive_scheduling",
+            "term": "GIL_threads",
             "delta": 0.25
           }
         ],
         "F-INTEROP": [
           {
             "term": "embeddable_runtime",
-            "delta": 0.4167
+            "delta": 0.4773
           },
           {
             "term": "system_V_ABI",
-            "delta": -0.3333
+            "delta": -0.3636
+          },
+          {
+            "term": "LTO_IR",
+            "delta": -0.2727
+          },
+          {
+            "term": "Erlang_NIF",
+            "delta": 0.25
           },
           {
             "term": "Erlang_port",
@@ -643,11 +647,7 @@
             "delta": 0.25
           },
           {
-            "term": "Lua_C_API",
-            "delta": 0.25
-          },
-          {
-            "term": "Erlang_NIF",
+            "term": "ctypes",
             "delta": 0.25
           },
           {
@@ -655,58 +655,54 @@
             "delta": 0.25
           },
           {
-            "term": "ctypes",
+            "term": "Lua_C_API",
             "delta": 0.25
           },
           {
-            "term": "plugin_API",
-            "delta": -0.2222
-          },
-          {
-            "term": "OCaml_C_FFI",
-            "delta": -0.2222
+            "term": "Windows_ABI",
+            "delta": -0.1818
           }
         ],
         "F-COMPILATION": [
           {
-            "term": "bytecode_emitter",
-            "delta": 0.5556
-          },
-          {
             "term": "linker",
-            "delta": -0.5556
+            "delta": -0.6364
           },
           {
             "term": "HIR",
-            "delta": -0.5556
+            "delta": -0.6364
+          },
+          {
+            "term": "bytecode_emitter",
+            "delta": 0.6364
           },
           {
             "term": "code_generator",
-            "delta": -0.5278
+            "delta": -0.5682
           },
           {
             "term": "MIR",
-            "delta": -0.4444
+            "delta": -0.4545
           },
           {
             "term": "jit_compiler",
-            "delta": 0.3889
-          },
-          {
-            "term": "lowering",
-            "delta": -0.3333
-          },
-          {
-            "term": "LIR",
-            "delta": -0.3333
+            "delta": 0.4091
           },
           {
             "term": "type_checker",
-            "delta": -0.3056
+            "delta": -0.3864
           },
           {
-            "term": "guard_checker",
-            "delta": 0.25
+            "term": "lowering",
+            "delta": -0.2727
+          },
+          {
+            "term": "assembler",
+            "delta": -0.2727
+          },
+          {
+            "term": "LIR",
+            "delta": -0.2727
           }
         ],
         "F-CONTROL": [
@@ -716,421 +712,45 @@
           },
           {
             "term": "coroutines",
-            "delta": 0.2778
+            "delta": 0.3182
           },
           {
             "term": "context_managers",
             "delta": 0.25
           },
           {
-            "term": "pattern_matching",
-            "delta": 0.1944
-          },
-          {
-            "term": "tail_call_optimisation",
-            "delta": 0.1667
+            "term": "CPS_transform",
+            "delta": -0.1818
           },
           {
             "term": "async_coroutines",
-            "delta": 0.1389
+            "delta": 0.1591
           },
           {
-            "term": "assert_retract",
-            "delta": -0.1111
-          },
-          {
-            "term": "if_then_else",
-            "delta": -0.1111
-          },
-          {
-            "term": "lazy_evaluation",
-            "delta": -0.1111
-          },
-          {
-            "term": "CPS_transform",
-            "delta": -0.1111
-          }
-        ]
-      }
-    },
-    {
-      "cluster_id": "C3_aot_compiled",
-      "label": "AOT Compiled",
-      "members": [
-        "coq"
-      ],
-      "merge_height": 0.0,
-      "centroid": {
-        "F-PARADIGM": [
-          "declarative",
-          "functional",
-          "meta_programming",
-          "proof_assistant",
-          "purely_functional"
-        ],
-        "F-EXECUTION": [
-          "ahead_of_time_compiler"
-        ],
-        "F-TYPING": [
-          "coercions",
-          "dependent",
-          "inferred",
-          "proof_term",
-          "static",
-          "strong",
-          "universe_polymorphism"
-        ],
-        "F-MEMORY": [
-          "copying_collector",
-          "generational_gc",
-          "heap_allocated"
-        ],
-        "F-CONCURRENCY": [
-          "no_native_threads",
-          "single_threaded"
-        ],
-        "F-INTEROP": [
-          "C_FFI",
-          "OCaml_C_FFI",
-          "extraction"
-        ],
-        "F-COMPILATION": [
-          "bytecode_emitter",
-          "elaborator",
-          "extractor",
-          "lexer",
-          "optimizer",
-          "parser",
-          "proof_checker",
-          "term_normaliser",
-          "type_checker"
-        ],
-        "F-CONTROL": [
-          "exceptions",
-          "pattern_matching",
-          "proof_search",
-          "tactic_monad",
-          "tactics",
-          "tail_call_optimisation"
-        ]
-      },
-      "discriminating_terms": {
-        "F-PARADIGM": [
-          {
-            "term": "proof_assistant",
-            "delta": 1.0
-          },
-          {
-            "term": "purely_functional",
-            "delta": 0.9167
-          },
-          {
-            "term": "declarative",
-            "delta": 0.8333
-          },
-          {
-            "term": "meta_programming",
-            "delta": 0.8333
-          },
-          {
-            "term": "imperative",
-            "delta": -0.75
-          },
-          {
-            "term": "generic",
-            "delta": -0.5833
-          },
-          {
-            "term": "object_oriented",
-            "delta": -0.5833
-          },
-          {
-            "term": "concurrent",
-            "delta": -0.4167
-          },
-          {
-            "term": "structured",
-            "delta": -0.4167
-          },
-          {
-            "term": "functional",
-            "delta": 0.3333
-          }
-        ],
-        "F-EXECUTION": [
-          {
-            "term": "ahead_of_time_compiler",
-            "delta": 0.5833
-          },
-          {
-            "term": "bytecode_interpreter",
-            "delta": -0.1667
-          },
-          {
-            "term": "JIT_compiler",
-            "delta": -0.0833
-          },
-          {
-            "term": "WAM_bytecode_interpreter",
-            "delta": -0.0833
-          }
-        ],
-        "F-TYPING": [
-          {
-            "term": "proof_term",
-            "delta": 1.0
-          },
-          {
-            "term": "coercions",
-            "delta": 1.0
-          },
-          {
-            "term": "dependent",
-            "delta": 1.0
-          },
-          {
-            "term": "universe_polymorphism",
-            "delta": 1.0
-          },
-          {
-            "term": "inferred",
-            "delta": 0.8333
-          },
-          {
-            "term": "parametric",
-            "delta": -0.4167
-          },
-          {
-            "term": "nominative",
-            "delta": -0.4167
-          },
-          {
-            "term": "static",
-            "delta": 0.4167
-          },
-          {
-            "term": "dynamic",
-            "delta": -0.4167
-          },
-          {
-            "term": "duck_typing",
-            "delta": -0.25
-          }
-        ],
-        "F-MEMORY": [
-          {
-            "term": "stack_allocated",
-            "delta": -0.5833
-          },
-          {
-            "term": "copying_collector",
-            "delta": 0.5833
-          },
-          {
-            "term": "generational_gc",
-            "delta": 0.5
-          },
-          {
-            "term": "heap_allocated",
-            "delta": 0.5
-          },
-          {
-            "term": "incremental_gc",
-            "delta": -0.3333
-          },
-          {
-            "term": "private_heap",
-            "delta": -0.25
-          },
-          {
-            "term": "reference_counting",
-            "delta": -0.25
-          },
-          {
-            "term": "mark_sweep",
-            "delta": -0.25
-          },
-          {
-            "term": "no_gc",
-            "delta": -0.1667
-          },
-          {
-            "term": "cyclic_gc",
-            "delta": -0.1667
-          }
-        ],
-        "F-CONCURRENCY": [
-          {
-            "term": "no_native_threads",
-            "delta": 0.9167
-          },
-          {
-            "term": "single_threaded",
-            "delta": 0.8333
-          },
-          {
-            "term": "os_threads",
-            "delta": -0.5
-          },
-          {
-            "term": "shared_memory_mutexes",
-            "delta": -0.4167
-          },
-          {
-            "term": "lightweight_threads",
-            "delta": -0.3333
-          },
-          {
-            "term": "multiprocessing",
-            "delta": -0.25
-          },
-          {
-            "term": "async_await",
-            "delta": -0.25
-          },
-          {
-            "term": "atomic_operations",
-            "delta": -0.25
-          },
-          {
-            "term": "message_queues",
-            "delta": -0.1667
-          },
-          {
-            "term": "STM",
-            "delta": -0.1667
-          }
-        ],
-        "F-INTEROP": [
-          {
-            "term": "extraction",
-            "delta": 1.0
-          },
-          {
-            "term": "OCaml_C_FFI",
-            "delta": 0.9167
-          },
-          {
-            "term": "C_ABI",
-            "delta": -0.9167
-          },
-          {
-            "term": "embeddable_runtime",
-            "delta": -0.5
-          },
-          {
-            "term": "system_V_ABI",
-            "delta": -0.25
-          },
-          {
-            "term": "C_plus_plus_FFI",
-            "delta": -0.25
-          },
-          {
-            "term": "plugin_API",
-            "delta": -0.1667
-          },
-          {
-            "term": "LTO_IR",
-            "delta": -0.1667
-          },
-          {
-            "term": "C_FFI",
-            "delta": 0.1667
-          },
-          {
-            "term": "HTTP_server",
-            "delta": -0.0833
-          }
-        ],
-        "F-COMPILATION": [
-          {
-            "term": "proof_checker",
-            "delta": 1.0
-          },
-          {
-            "term": "term_normaliser",
-            "delta": 1.0
-          },
-          {
-            "term": "AST",
-            "delta": -1.0
-          },
-          {
-            "term": "extractor",
-            "delta": 1.0
-          },
-          {
-            "term": "elaborator",
-            "delta": 1.0
-          },
-          {
-            "term": "lexer",
-            "delta": 0.75
-          },
-          {
-            "term": "code_generator",
-            "delta": -0.6667
-          },
-          {
-            "term": "type_checker",
-            "delta": 0.5833
-          },
-          {
-            "term": "bytecode_emitter",
-            "delta": 0.4167
-          },
-          {
-            "term": "linker",
-            "delta": -0.4167
-          }
-        ],
-        "F-CONTROL": [
-          {
-            "term": "tactics",
-            "delta": 1.0
-          },
-          {
-            "term": "tactic_monad",
-            "delta": 1.0
+            "term": "pattern_matching",
+            "delta": 0.1136
           },
           {
             "term": "proof_search",
-            "delta": 1.0
+            "delta": -0.0909
           },
           {
-            "term": "tail_call_optimisation",
-            "delta": 0.6667
+            "term": "imprecise_exceptions",
+            "delta": -0.0909
           },
           {
-            "term": "pattern_matching",
-            "delta": 0.4167
+            "term": "lazy_evaluation",
+            "delta": -0.0909
           },
           {
-            "term": "continuations",
-            "delta": -0.3333
-          },
-          {
-            "term": "coroutines",
-            "delta": -0.3333
-          },
-          {
-            "term": "tail_call_absent",
-            "delta": -0.3333
-          },
-          {
-            "term": "async_coroutines",
-            "delta": -0.1667
-          },
-          {
-            "term": "generators",
-            "delta": -0.1667
+            "term": "computed_goto",
+            "delta": -0.0909
           }
         ]
       }
     },
     {
-      "cluster_id": "C4_purely_functional",
+      "cluster_id": "C3_purely_functional",
       "label": "Purely Functional",
       "members": [
         "ghc"
@@ -1201,179 +821,179 @@
           },
           {
             "term": "purely_functional",
-            "delta": 0.9167
+            "delta": 0.8571
           },
           {
             "term": "imperative",
-            "delta": -0.75
+            "delta": -0.7857
           },
           {
             "term": "object_oriented",
-            "delta": -0.5833
-          },
-          {
-            "term": "generic",
-            "delta": 0.5
-          },
-          {
-            "term": "concurrent",
-            "delta": -0.4167
+            "delta": -0.5
           },
           {
             "term": "structured",
-            "delta": -0.4167
+            "delta": -0.4286
+          },
+          {
+            "term": "generic",
+            "delta": 0.4286
           },
           {
             "term": "functional",
-            "delta": 0.3333
+            "delta": 0.3571
           },
           {
-            "term": "declarative",
-            "delta": -0.25
+            "term": "concurrent",
+            "delta": -0.3571
+          },
+          {
+            "term": "meta_programming",
+            "delta": -0.2857
           }
         ],
         "F-EXECUTION": [
           {
             "term": "ahead_of_time_compiler",
-            "delta": -0.5
+            "delta": -0.5714
           },
           {
             "term": "bytecode_interpreter",
-            "delta": -0.1667
+            "delta": -0.1429
           },
           {
             "term": "JIT_compiler",
-            "delta": -0.0833
+            "delta": -0.0714
           },
           {
             "term": "WAM_bytecode_interpreter",
-            "delta": -0.0833
+            "delta": -0.0714
           }
         ],
         "F-TYPING": [
           {
             "term": "type_classes",
-            "delta": 1.0
+            "delta": 0.9286
           },
           {
             "term": "higher_kinded",
-            "delta": 0.9167
+            "delta": 0.9286
           },
           {
             "term": "dependent_via_GADTs",
-            "delta": 0.9167
+            "delta": 0.9286
           },
           {
             "term": "inferred_Hindley_Milner",
-            "delta": 0.8333
+            "delta": 0.7857
           },
           {
             "term": "parametric",
-            "delta": -0.4167
-          },
-          {
-            "term": "nominative",
-            "delta": -0.4167
+            "delta": -0.5
           },
           {
             "term": "static",
-            "delta": 0.4167
+            "delta": 0.3571
           },
           {
             "term": "dynamic",
-            "delta": -0.4167
+            "delta": -0.3571
           },
           {
-            "term": "duck_typing",
-            "delta": -0.25
+            "term": "nominative",
+            "delta": -0.3571
           },
           {
             "term": "inferred",
-            "delta": -0.25
+            "delta": -0.2857
+          },
+          {
+            "term": "duck_typing",
+            "delta": -0.2143
           }
         ],
         "F-MEMORY": [
-          {
-            "term": "pinned_memory",
-            "delta": 1.0
-          },
           {
             "term": "heap_allocated_thunks",
             "delta": 1.0
           },
           {
+            "term": "pinned_memory",
+            "delta": 1.0
+          },
+          {
             "term": "stack_allocated",
-            "delta": -0.5833
+            "delta": -0.6429
           },
           {
             "term": "heap_allocated",
-            "delta": -0.5833
-          },
-          {
-            "term": "copying_collector",
-            "delta": 0.5833
+            "delta": -0.6429
           },
           {
             "term": "generational_gc",
-            "delta": 0.5
+            "delta": 0.5714
           },
           {
-            "term": "incremental_gc",
-            "delta": -0.3333
-          },
-          {
-            "term": "private_heap",
-            "delta": -0.25
-          },
-          {
-            "term": "reference_counting",
-            "delta": -0.25
+            "term": "copying_collector",
+            "delta": 0.5714
           },
           {
             "term": "mark_sweep",
-            "delta": -0.25
+            "delta": -0.2857
+          },
+          {
+            "term": "incremental_gc",
+            "delta": -0.2857
+          },
+          {
+            "term": "reference_counting",
+            "delta": -0.2143
+          },
+          {
+            "term": "private_heap",
+            "delta": -0.2143
           }
         ],
         "F-CONCURRENCY": [
-          {
-            "term": "sparks",
-            "delta": 1.0
-          },
           {
             "term": "MVars",
             "delta": 1.0
           },
           {
-            "term": "STM",
-            "delta": 0.9167
+            "term": "sparks",
+            "delta": 1.0
           },
           {
             "term": "work_stealing",
-            "delta": 0.9167
+            "delta": 0.9286
+          },
+          {
+            "term": "STM",
+            "delta": 0.9286
           },
           {
             "term": "lightweight_threads",
-            "delta": 0.75
+            "delta": 0.7857
           },
           {
             "term": "os_threads",
-            "delta": -0.5
-          },
-          {
-            "term": "shared_memory_mutexes",
-            "delta": -0.4167
+            "delta": -0.5714
           },
           {
             "term": "single_threaded",
-            "delta": -0.25
+            "delta": -0.3571
           },
           {
-            "term": "multiprocessing",
-            "delta": -0.25
+            "term": "shared_memory_mutexes",
+            "delta": -0.3571
           },
           {
             "term": "async_await",
-            "delta": -0.25
+            "delta": -0.2857
+          },
+          {
+            "term": "atomic_operations",
+            "delta": -0.2143
           }
         ],
         "F-INTEROP": [
@@ -1383,39 +1003,39 @@
           },
           {
             "term": "embeddable_runtime",
-            "delta": -0.5
+            "delta": -0.4286
           },
           {
             "term": "system_V_ABI",
-            "delta": -0.25
-          },
-          {
-            "term": "C_plus_plus_FFI",
-            "delta": -0.25
-          },
-          {
-            "term": "plugin_API",
-            "delta": -0.1667
+            "delta": -0.2857
           },
           {
             "term": "LTO_IR",
-            "delta": -0.1667
+            "delta": -0.2143
           },
           {
-            "term": "OCaml_C_FFI",
-            "delta": -0.1667
+            "term": "C_plus_plus_FFI",
+            "delta": -0.2143
           },
           {
-            "term": "C_FFI",
-            "delta": 0.1667
+            "term": "Windows_ABI",
+            "delta": -0.1429
           },
           {
             "term": "C_ABI",
-            "delta": 0.1667
+            "delta": 0.1429
           },
           {
-            "term": "HTTP_server",
-            "delta": -0.0833
+            "term": "plugin_API",
+            "delta": -0.1429
+          },
+          {
+            "term": "OCaml_C_FFI",
+            "delta": -0.1429
+          },
+          {
+            "term": "C_FFI",
+            "delta": 0.1429
           }
         ],
         "F-COMPILATION": [
@@ -1425,87 +1045,87 @@
           },
           {
             "term": "lowering",
-            "delta": 0.8333
+            "delta": 0.8571
           },
           {
             "term": "LIR",
-            "delta": 0.8333
-          },
-          {
-            "term": "bytecode_emitter",
-            "delta": -0.6667
+            "delta": 0.8571
           },
           {
             "term": "HIR",
-            "delta": 0.6667
+            "delta": 0.5714
           },
           {
-            "term": "type_checker",
-            "delta": 0.5833
-          },
-          {
-            "term": "code_generator",
-            "delta": 0.4167
+            "term": "bytecode_emitter",
+            "delta": -0.5714
           },
           {
             "term": "linker",
-            "delta": -0.4167
+            "delta": -0.5
+          },
+          {
+            "term": "type_checker",
+            "delta": 0.5
           },
           {
             "term": "MIR",
-            "delta": -0.3333
+            "delta": -0.3571
+          },
+          {
+            "term": "code_generator",
+            "delta": 0.3571
           },
           {
             "term": "lexer",
-            "delta": -0.3333
+            "delta": -0.2857
           }
         ],
         "F-CONTROL": [
           {
-            "term": "exceptions",
-            "delta": -1.0
+            "term": "imprecise_exceptions",
+            "delta": 1.0
           },
           {
             "term": "lazy_evaluation",
             "delta": 1.0
           },
           {
-            "term": "CPS_transform",
-            "delta": 1.0
+            "term": "exceptions",
+            "delta": -1.0
           },
           {
             "term": "STM_retry",
             "delta": 1.0
           },
           {
-            "term": "imprecise_exceptions",
-            "delta": 1.0
+            "term": "CPS_transform",
+            "delta": 0.9286
           },
           {
             "term": "pattern_matching",
-            "delta": -0.6667
+            "delta": -0.7143
           },
           {
             "term": "tail_call_optimisation",
-            "delta": -0.4167
-          },
-          {
-            "term": "continuations",
-            "delta": -0.3333
+            "delta": -0.5
           },
           {
             "term": "coroutines",
-            "delta": -0.3333
+            "delta": -0.2857
+          },
+          {
+            "term": "continuations",
+            "delta": -0.2857
           },
           {
             "term": "tail_call_absent",
-            "delta": -0.3333
+            "delta": -0.2857
           }
         ]
       }
     },
     {
-      "cluster_id": "C5_logic___wam",
+      "cluster_id": "C4_logic___wam",
       "label": "Logic / WAM",
       "members": [
         "swi_prolog"
@@ -1568,44 +1188,44 @@
       "discriminating_terms": {
         "F-PARADIGM": [
           {
-            "term": "logic",
-            "delta": 1.0
-          },
-          {
             "term": "constraint",
             "delta": 1.0
           },
           {
+            "term": "logic",
+            "delta": 1.0
+          },
+          {
             "term": "declarative",
-            "delta": 0.8333
+            "delta": 0.8571
           },
           {
             "term": "meta_programming",
-            "delta": 0.8333
+            "delta": 0.7857
           },
           {
             "term": "imperative",
-            "delta": -0.75
+            "delta": -0.7857
           },
           {
             "term": "functional",
-            "delta": -0.75
+            "delta": -0.7143
           },
           {
             "term": "generic",
-            "delta": -0.5833
+            "delta": -0.6429
           },
           {
             "term": "object_oriented",
-            "delta": -0.5833
-          },
-          {
-            "term": "concurrent",
-            "delta": -0.4167
+            "delta": -0.5
           },
           {
             "term": "structured",
-            "delta": -0.4167
+            "delta": -0.4286
+          },
+          {
+            "term": "concurrent",
+            "delta": -0.3571
           }
         ],
         "F-EXECUTION": [
@@ -1615,57 +1235,57 @@
           },
           {
             "term": "ahead_of_time_compiler",
-            "delta": -0.5
+            "delta": -0.5714
           },
           {
             "term": "bytecode_interpreter",
-            "delta": -0.1667
+            "delta": -0.1429
           },
           {
             "term": "JIT_compiler",
-            "delta": -0.0833
+            "delta": -0.0714
           }
         ],
         "F-TYPING": [
-          {
-            "term": "unification_based",
-            "delta": 1.0
-          },
           {
             "term": "untyped_terms",
             "delta": 1.0
           },
           {
+            "term": "unification_based",
+            "delta": 1.0
+          },
+          {
             "term": "strong",
-            "delta": -0.9167
+            "delta": -0.9286
           },
           {
             "term": "optional_type_checking",
-            "delta": 0.9167
+            "delta": 0.9286
           },
           {
             "term": "static",
-            "delta": -0.6667
+            "delta": -0.7143
           },
           {
             "term": "dynamic",
-            "delta": 0.6667
+            "delta": 0.7143
           },
           {
             "term": "parametric",
-            "delta": -0.4167
+            "delta": -0.5
           },
           {
             "term": "nominative",
-            "delta": -0.4167
+            "delta": -0.3571
           },
           {
-            "term": "duck_typing",
-            "delta": -0.25
+            "term": "inferred",
+            "delta": -0.2857
           },
           {
             "term": "inferred_Hindley_Milner",
-            "delta": -0.25
+            "delta": -0.2857
           }
         ],
         "F-MEMORY": [
@@ -1674,32 +1294,32 @@
             "delta": 1.0
           },
           {
-            "term": "trail_stack",
-            "delta": 1.0
-          },
-          {
             "term": "global_stack",
             "delta": 1.0
           },
           {
+            "term": "trail_stack",
+            "delta": 1.0
+          },
+          {
             "term": "reference_counting",
-            "delta": 0.8333
+            "delta": 0.8571
           },
           {
             "term": "mark_sweep",
-            "delta": 0.8333
+            "delta": 0.7857
           },
           {
             "term": "stack_allocated",
-            "delta": -0.5833
-          },
-          {
-            "term": "generational_gc",
-            "delta": -0.5833
+            "delta": -0.6429
           },
           {
             "term": "heap_allocated",
-            "delta": -0.5833
+            "delta": -0.6429
+          },
+          {
+            "term": "generational_gc",
+            "delta": -0.5
           },
           {
             "term": "copying_collector",
@@ -1707,91 +1327,91 @@
           },
           {
             "term": "incremental_gc",
-            "delta": -0.3333
+            "delta": -0.2857
           }
         ],
         "F-CONCURRENCY": [
-          {
-            "term": "engines",
-            "delta": 1.0
-          },
           {
             "term": "tabling",
             "delta": 1.0
           },
           {
+            "term": "engines",
+            "delta": 1.0
+          },
+          {
             "term": "message_queues",
-            "delta": 0.9167
+            "delta": 0.9286
           },
           {
             "term": "os_threads",
-            "delta": 0.5833
-          },
-          {
-            "term": "shared_memory_mutexes",
-            "delta": -0.4167
-          },
-          {
-            "term": "lightweight_threads",
-            "delta": -0.3333
+            "delta": 0.5
           },
           {
             "term": "single_threaded",
-            "delta": -0.25
+            "delta": -0.3571
           },
           {
-            "term": "multiprocessing",
-            "delta": -0.25
+            "term": "shared_memory_mutexes",
+            "delta": -0.3571
           },
           {
             "term": "async_await",
-            "delta": -0.25
+            "delta": -0.2857
+          },
+          {
+            "term": "lightweight_threads",
+            "delta": -0.2857
           },
           {
             "term": "atomic_operations",
-            "delta": -0.25
+            "delta": -0.2143
+          },
+          {
+            "term": "multiprocessing",
+            "delta": -0.2143
           }
         ],
         "F-INTEROP": [
-          {
-            "term": "HTTP_server",
-            "delta": 1.0
-          },
           {
             "term": "Java_interop",
             "delta": 1.0
           },
           {
+            "term": "HTTP_server",
+            "delta": 1.0
+          },
+          {
             "term": "C_ABI",
-            "delta": -0.9167
+            "delta": -0.9286
           },
           {
             "term": "C_plus_plus_FFI",
-            "delta": 0.8333
+            "delta": 0.8571
           },
           {
             "term": "embeddable_runtime",
-            "delta": -0.5
+            "delta": -0.4286
           },
           {
             "term": "system_V_ABI",
-            "delta": -0.25
-          },
-          {
-            "term": "plugin_API",
-            "delta": -0.1667
+            "delta": -0.2857
           },
           {
             "term": "LTO_IR",
-            "delta": -0.1667
+            "delta": -0.2143
+          },
+          {
+            "term": "Windows_ABI",
+            "delta": -0.1429
+          },
+          {
+            "term": "plugin_API",
+            "delta": -0.1429
           },
           {
             "term": "OCaml_C_FFI",
-            "delta": -0.1667
-          },
-          {
-            "term": "C_FFI",
-            "delta": 0.1667
+            "delta": -0.1429
           }
         ],
         "F-COMPILATION": [
@@ -1804,49 +1424,41 @@
             "delta": 1.0
           },
           {
-            "term": "optimizer",
-            "delta": -0.9167
+            "term": "tokenizer",
+            "delta": 0.9286
           },
           {
-            "term": "tokenizer",
-            "delta": 0.9167
+            "term": "optimizer",
+            "delta": -0.9286
           },
           {
             "term": "lowering",
-            "delta": 0.8333
+            "delta": 0.8571
           },
           {
             "term": "code_generator",
-            "delta": -0.6667
+            "delta": -0.7143
           },
           {
             "term": "type_checker",
+            "delta": -0.5714
+          },
+          {
+            "term": "linker",
+            "delta": -0.5
+          },
+          {
+            "term": "HIR",
             "delta": -0.5
           },
           {
             "term": "bytecode_emitter",
-            "delta": 0.4167
-          },
-          {
-            "term": "linker",
-            "delta": -0.4167
-          },
-          {
-            "term": "HIR",
-            "delta": -0.4167
+            "delta": 0.5
           }
         ],
         "F-CONTROL": [
           {
-            "term": "assert_retract",
-            "delta": 1.0
-          },
-          {
             "term": "if_then_else",
-            "delta": 1.0
-          },
-          {
-            "term": "cut",
             "delta": 1.0
           },
           {
@@ -1854,7 +1466,7 @@
             "delta": 1.0
           },
           {
-            "term": "constraints",
+            "term": "cut",
             "delta": 1.0
           },
           {
@@ -1862,20 +1474,28 @@
             "delta": 1.0
           },
           {
+            "term": "constraints",
+            "delta": 1.0
+          },
+          {
+            "term": "assert_retract",
+            "delta": 1.0
+          },
+          {
             "term": "pattern_matching",
-            "delta": -0.6667
+            "delta": -0.7143
           },
           {
             "term": "tail_call_optimisation",
-            "delta": -0.4167
-          },
-          {
-            "term": "continuations",
-            "delta": -0.3333
+            "delta": -0.5
           },
           {
             "term": "coroutines",
-            "delta": -0.3333
+            "delta": -0.2857
+          },
+          {
+            "term": "continuations",
+            "delta": -0.2857
           }
         ]
       }

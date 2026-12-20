@@ -798,6 +798,234 @@
       }
     },
     {
+      "impl_id": "zig",
+      "name": "Zig compiler",
+      "research_focus": "Systems language with comptime metaprogramming, explicit allocators, no hidden control flow, and no GC or runtime",
+      "metadata": {
+        "url": "https://ziglang.org/",
+        "version_reference": "Zig 0.13"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "structured", "generic", "meta_programming"],
+          "source": "Zig language reference: https://ziglang.org/documentation/0.13.0/; Andrew Kelley (2019) 'Zig: A programming language designed for robustness, optimality, and clarity'. comptime is Zig's compile-time metaprogramming system."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Zig documentation §Build System: https://ziglang.org/documentation/0.13.0/#Zig-Build-System. Zig compiles to native binaries via LLVM or its own self-hosted backend. No VM, no JIT.",
+          "note": "Zig uses LLVM as its primary backend (like rustc/Kotlin/Native); a self-hosted backend is in development."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "strong", "inferred", "structural", "parametric"],
+          "source": "Zig language reference §Types: https://ziglang.org/documentation/0.13.0/#Types; comptime generics are structural/duck-typed at compile time.",
+          "note": "inferred: Zig type inference for const/var; structural: comptime generics use structural duck typing; parametric: generic functions via anytype/comptime T."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["manual", "no_gc", "stack_allocated", "heap_allocated", "custom_allocator"],
+          "source": "Zig documentation §Memory: https://ziglang.org/documentation/0.13.0/#Memory; Loris Cro (2021) 'Zig's Allocators'. Zig has no GC and requires explicit allocators passed as parameters.",
+          "note": "custom_allocator: Zig's Allocator interface is passed explicitly to any function that allocates; this is a core language design principle (no_gc + custom_allocator)."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "async_await", "single_threaded"],
+          "source": "Zig language reference §Async Functions: https://ziglang.org/documentation/0.13.0/#Async-Functions; Zig std.Thread: https://ziglang.org/documentation/0.13.0/#Threads",
+          "note": "Zig async/await is stackless and compile-time transformed (no runtime scheduler); os_threads via std.Thread. Note: async is suspended in Zig 0.11+ pending redesign."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI", "system_V_ABI", "Windows_ABI", "LTO_IR"],
+          "source": "Zig documentation §C Interoperability: https://ziglang.org/documentation/0.13.0/#C-Interoperability; Zig @cImport: https://ziglang.org/documentation/0.13.0/#cImport",
+          "note": "Zig can @cImport C headers directly; produces C-ABI-compatible exports; uses LLVM LTO IR."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "type_checker", "HIR", "optimizer", "code_generator", "linker"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "type_checker"],
+              ["type_checker", "HIR"],
+              ["HIR", "optimizer"],
+              ["optimizer", "code_generator"],
+              ["code_generator", "linker"]
+            ]
+          },
+          "note": "Zig pipeline: parser → AST (Zig AST, comptime-evaluated) → type_checker (Sema + comptime execution) → HIR (ZIR = Zig Intermediate Representation) → optimizer (LLVM IR passes) → code_generator (LLVM backend) → linker (zld or LLD).",
+          "source": "Zig compiler source: src/Sema.zig, src/Air.zig, src/codegen.zig; Andrew Kelley (2021) 'Zig's self-hosted compiler' https://ziglang.org/devlog/2021/"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "tail_call_optimisation", "pattern_matching"],
+          "source": "Zig language reference §Errors: https://ziglang.org/documentation/0.13.0/#Errors (error unions = exceptions); §Switch: pattern matching over enums and error sets; Zig guarantees TCO for tail-position calls.",
+          "note": "exceptions: Zig error unions (try/catch) are the exception mechanism; no stack unwinding. pattern_matching: Zig switch over tagged unions and enums."
+        }
+      },
+      "term_maps": {
+        "F-MEMORY": [
+          {
+            "canonical": "custom_allocator",
+            "native": "Allocator_interface",
+            "source": "Zig std.mem.Allocator: https://ziglang.org/documentation/0.13.0/std/#A;std:mem.Allocator; Loris Cro (2021) 'Zig's Allocators'",
+            "note": "Zig's Allocator is an interface passed explicitly to allocation functions; callers choose the allocator (arena, GPA, fixed buffer, etc.)"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "type_checker",
+            "native": "Sema",
+            "source": "Zig compiler source: src/Sema.zig",
+            "note": "Sema is Zig's semantic analysis and comptime execution engine; performs type checking and comptime evaluation simultaneously"
+          },
+          {
+            "canonical": "HIR",
+            "native": "ZIR",
+            "source": "Zig compiler source: src/Zir.zig; Zig devlog https://ziglang.org/devlog/",
+            "note": "ZIR (Zig Intermediate Representation) is the untyped, pre-Sema IR; maps to HIR"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "LLVM_IR",
+            "source": "Zig compiler source: src/codegen/llvm.zig; LLVM documentation",
+            "note": "Zig emits LLVM IR and uses LLVM optimisation passes; also has an in-development self-hosted backend (src/arch/)"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "exceptions",
+            "native": "error_unions",
+            "source": "Zig language reference §Errors: https://ziglang.org/documentation/0.13.0/#Errors",
+            "note": "Zig error unions (T!Error) + try/catch provide exception-like control flow without stack unwinding"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "mlton",
+      "name": "MLton",
+      "research_focus": "Whole-program optimising SML compiler with monomorphisation, contification, and region-inferred memory — no GC pause at runtime",
+      "metadata": {
+        "url": "http://mlton.org/",
+        "version_reference": "MLton 20210117"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["functional", "purely_functional", "imperative", "generic"],
+          "source": "Successor ML / Standard ML definition (Milner et al. 1997); MLton documentation: http://mlton.org/Features. SML is functional-first with imperative refs and arrays; MLton adds whole-program monomorphisation."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "MLton compiles Standard ML to C or native code via whole-program analysis. http://mlton.org/CompileTimeOptions; Weeks (2006) 'Whole-program compilation in MLton'.",
+          "note": "MLton does not have a runtime interpreter or JIT. The entire program is compiled to a single native binary at compile time."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "strong", "inferred_Hindley_Milner", "parametric", "type_classes"],
+          "source": "Milner et al. (1997) 'The Definition of Standard ML (Revised)' §4 (type system); Damas & Milner (1982) HM inference. MLton adds type-class-like functors.",
+          "note": "inferred_Hindley_Milner: SML uses Damas-Milner Algorithm W; type_classes: SML functors provide parametric module-level polymorphism analogous to Haskell type classes."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["copying_collector", "mark_sweep", "stack_allocated", "heap_allocated"],
+          "source": "MLton runtime documentation: http://mlton.org/GarbageCollection; Appel (1992) 'Compiling with Continuations' §GC; MLton source: runtime/gc/.",
+          "note": "MLton uses a generational copying collector for the young generation (copying_collector) and mark-compact for the old generation (mark_sweep). No incremental GC — collection is stop-the-world. Region inference at compile time reduces live heap substantially."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "single_threaded"],
+          "source": "MLton threading documentation: http://mlton.org/MLtonThread; MLton CML library: http://mlton.org/ConcurrentML",
+          "note": "MLton's primary execution model is single_threaded (no parallelism in the base compiler). Concurrent ML (CML) adds cooperative threads via continuations. MLton does not support shared-memory parallelism by default."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI"],
+          "source": "MLton FFI documentation: http://mlton.org/ForeignFunctionInterface; MLton generates C code or uses a C-compatible ABI for native targets.",
+          "note": "MLton's FFI is C-only; no C++ bindings. The generated code uses the C calling convention."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "type_checker", "HIR", "MIR", "optimizer", "code_generator", "assembler", "linker"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "type_checker"],
+              ["type_checker", "HIR"],
+              ["HIR", "MIR"],
+              ["MIR", "optimizer"],
+              ["optimizer", "code_generator"],
+              ["code_generator", "assembler"],
+              ["assembler", "linker"]
+            ]
+          },
+          "note": "MLton pipeline: parser → AST → type_checker (HM elaboration) → HIR (SSA-like intermediate) → MIR (monomorphised flat IR) → optimizer (contification, loop unrolling, inlining) → code_generator (C or asm) → assembler → linker.",
+          "source": "Weeks (2006) 'Whole-program compilation in MLton' §3; MLton source: mlton/ssa/, mlton/backend/; http://mlton.org/CompilerOverview"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "CPS_transform", "tail_call_optimisation", "pattern_matching"],
+          "source": "SML definition §8.1 (exception); Appel (1992) CPS compilation; MLton compiles with CPS internally before defunctionalisation; tail call guarantee in SML; pattern matching over datatypes.",
+          "note": "CPS_transform: MLton uses CPS as an internal compilation phase before closure conversion; tail_call_optimisation: SML mandates TCO; pattern_matching: SML algebraic data type matching."
+        }
+      },
+      "term_maps": {
+        "F-TYPING": [
+          {
+            "canonical": "inferred_Hindley_Milner",
+            "native": "Damas_Milner_inference",
+            "source": "Damas & Milner (1982) 'Principal type schemes for functional programs'; SML definition §4.10",
+            "note": "SML type inference uses Algorithm W (Damas-Milner); MLton elaborates the full module system before HM inference"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "copying_collector",
+            "native": "generational_copying_GC",
+            "source": "MLton runtime: runtime/gc/copy.c; Appel (1992) 'Simple generational garbage collection and fast allocation'",
+            "note": "MLton young generation: semi-space copying (Cheney scan). Old generation: mark-compact."
+          },
+          {
+            "canonical": "mark_sweep",
+            "native": "mark_compact_old_gen",
+            "source": "MLton runtime: runtime/gc/mark-compact.c",
+            "note": "MLton old generation uses mark-compact (a variant of mark-sweep that compacts live objects in place)"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "SSA_IR",
+            "source": "MLton source: mlton/ssa/ssa.sig; Weeks (2006) §3.2",
+            "note": "MLton's high-level intermediate representation is SSA-based; mapped to HIR"
+          },
+          {
+            "canonical": "MIR",
+            "native": "SSA2_IR",
+            "source": "MLton source: mlton/ssa/ssa2.sig; Weeks (2006) §3.3",
+            "note": "MLton's SSA2 is a monomorphised, flattened form after representation analysis; mapped to MIR"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "contification",
+            "source": "Might & Shivers (2003) 'Improving flow analyses via ΓCFA'; MLton source: mlton/ssa/contify.fun",
+            "note": "Contification is MLton's key whole-program optimisation: converts escaping continuations to local jumps"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "CPS_transform",
+            "native": "CPS_compilation_phase",
+            "source": "Appel (1992) 'Compiling with Continuations'; MLton source: mlton/closure-convert/",
+            "note": "MLton uses CPS internally as a compilation phase before closure conversion and defunctionalisation"
+          }
+        ]
+      }
+    },
+    {
       "impl_id": "go_runtime",
       "name": "Go runtime (gc toolchain)",
       "research_focus": "Goroutine-based concurrency with M:N scheduler, tricolor concurrent GC, and channels as primary synchronisation primitive",
