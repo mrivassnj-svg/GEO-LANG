@@ -46,6 +46,7 @@ F_PARADIGM: FrozenSet[str] = frozenset({
     "proof_assistant",           # interactive theorem proving (Coq, Agda, Lean)
     "scripting",                 # lightweight embeddable scripting (Lua, Tcl)
     "embeddable",                # designed to be embedded in a host application
+    "stack_based",               # stack-machine execution model (WebAssembly, JVM)
 })
 
 # F-EXECUTION — execution architecture (Categorical: exactly one per entry)
@@ -113,6 +114,8 @@ F_MEMORY: FrozenSet[str] = frozenset({
     "heap_allocated_thunks",     # lazy thunks on heap (GHC-specific concept)
     "private_heap",              # runtime manages its own heap arena
     "fixed_size_allocator",      # allocator optimised for fixed-size objects (LuaJIT)
+    "bump_allocator",            # sequential bump-pointer allocator (MicroPython, arenas)
+    "linear_memory",             # flat contiguous byte array (WebAssembly linear memory)
     # Special structures
     "global_stack",              # Prolog global stack
     "local_stack",               # Prolog local (environment) stack
@@ -193,6 +196,8 @@ F_INTEROP: FrozenSet[str] = frozenset({
     "JNI",                       # Java Native Interface (JVM ↔ C/C++)
     "Erlang_NIF",                # Erlang NIF (Native Implemented Functions, C extension)
     "Erlang_port",               # Erlang port (external OS process bridge)
+    # WebAssembly
+    "WASI",                      # WebAssembly System Interface (capability-based OS API)
 })
 
 # F-CONTROL — control flow mechanisms

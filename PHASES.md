@@ -168,16 +168,46 @@ See [ROADMAP.md](ROADMAP.md) for the announced research trajectory.
 
 ## Phase VII — Experimental Validation
 
-**Status:** 🔵 In progress
+**Status:** 🟢 Active
 **Directory:** `phases/VII/`
 
+**Corpus progress:** 20 implementations  ← Phase VII target reached
+
+| impl_id | Cluster (cut=0.73) | Added in |
+|---|---|---|
+| gcc, cpython, ghc, swi_prolog, luajit, coq, ocaml | C1/C2/C3/C4 | Phase C baseline |
+| rustc, hotspot, erlang_otp | C1/C2 | Phase D |
+| v8, kotlin_native, go_runtime, mlton, zig | C1/C2 | Phase VII batch 1 |
+| graalvm_native | C1 AOT Compiled | Phase VII batch 2 |
+| janet, micropython, racket | C2 Bytecode/VM | Phase VII batch 2 |
+| wasmtime | **C5 JIT Compiled (NEW)** | Phase VII batch 2 |
+
+**Cluster topology (cut=0.73, 20 impls):**
+
+| Cluster | Members |
+|---|---|
+| C1 AOT Compiled (10) | gcc, go_runtime, graalvm_native, hotspot, kotlin_native, mlton, ocaml, rustc, zig, coq |
+| C2 Bytecode/VM (7) | cpython, erlang_otp, janet, luajit, micropython, racket, v8 |
+| C3 Purely Functional (1) | ghc |
+| C4 Logic/WAM (1) | swi_prolog |
+| **C5 JIT Compiled (1)** | **wasmtime** ← NEW singleton at cut=0.73; merges into C1 at cut=0.78 |
+
+**Topology events (batch 2, cut=0.73):**
+- ✓ STABLE — `graalvm_native` absorbed into C1 (AOT via Substrate VM)
+- ✓ STABLE — `janet`, `micropython`, `racket` absorbed into C2 (bytecode VMs)
+- ⚠ NEW — `wasmtime` (Wasm/Cranelift) forms C5 singleton; linear memory model + JIT execution is sufficiently distinct from both C1 and C2 at fine granularity; merges into C1 at cut=0.78
+
 Deliverables:
-- [ ] Corpus entries: rustc, V8, OCaml, Erlang/OTP, LuaJIT, Coq, HotSpot, Go
-- [ ] Validation notebook
-- [ ] Stability analysis script
+- [x] Corpus entries: rustc, V8, OCaml, Erlang/OTP, LuaJIT, Coq, HotSpot, Go (Phase C/D)
+- [x] Corpus entries: kotlin_native, go_runtime, mlton, zig, v8 (Phase VII batch 1 — 15 total)
+- [x] Corpus entries: graalvm_native, wasmtime, micropython, racket, janet (Phase VII batch 2 — 20 total)
+- [x] Cluster topology analysis — `data/cluster_definitions.json` (20 impls, cut=0.73)
+- [x] `stable_clusters()` topology monitor — `geolang/cluster.py`
+- [x] `GEO-LANG_cluster_analysis.ipynb` — 13-section visual notebook (Colab-compatible)
 - [x] Expert validation plan — `specs/phase_VII_expert_validation.md` (v0.8): full protocol, ≥3 blind assessors, Krippendorff α, Spearman ρ with CI, construct-validity Test C
 - [ ] Independent expert validation execution (recruit assessors, collect scores, compute ρ)
 - [ ] Version stability corpus entries: gcc_10, gcc_13
+- [ ] Corpus expansion to 25+ implementations (stress C3 Purely Functional; add Lean/Agda for proof-cluster split test)
 
 ---
 

@@ -175,7 +175,7 @@ class TestCorpus(unittest.TestCase):
         cls.corpus = Corpus.load(CORPUS_PATH)
 
     def test_loads_fifteen_implementations(self):
-        self.assertEqual(len(self.corpus), 15)
+        self.assertEqual(len(self.corpus), 20)
 
     def test_expected_impl_ids(self):
         ids = set(self.corpus.impl_ids)
@@ -198,7 +198,7 @@ class TestCorpus(unittest.TestCase):
 
     def test_audit_returns_fifteen_entries(self):
         audits = self.corpus.audit()
-        self.assertEqual(len(audits), 15)
+        self.assertEqual(len(audits), 20)
 
     def test_audit_coverage_gcc_cpython_swi_all_verified(self):
         # GCC, CPython, SWI-Prolog, Coq, OCaml: every dimension is VERIFIED — coverage 100%
@@ -346,9 +346,9 @@ class TestCompare(unittest.TestCase):
         self.assertIsNotNone(paradigm.similarity)
 
     def test_all_pairs_count(self):
-        # C(15,2) = 105  (10 original + V8 + Kotlin/Native + Go + MLton + Zig)
+        # C(20,2) = 190  (15 original + GraalVM + Wasmtime + MicroPython + Racket + Janet)
         pairs = compare_all_pairs(self.corpus)
-        self.assertEqual(len(pairs), 105)
+        self.assertEqual(len(pairs), 190)
 
     def test_ghc_f_execution_is_skipped_in_comparisons(self):
         # Every pair involving GHC should have F-EXECUTION skipped (CONFLICTING)
@@ -407,7 +407,7 @@ class TestExport(unittest.TestCase):
         text = export_comparisons(self.results)
         parsed = json.loads(text)
         self.assertIn("comparisons", parsed)
-        self.assertEqual(len(parsed["comparisons"]), 105)
+        self.assertEqual(len(parsed["comparisons"]), 190)
 
     def test_deterministic_output(self):
         t1 = export_corpus(self.corpus)
@@ -831,7 +831,7 @@ class TestPhaseCCorpusSize(unittest.TestCase):
         cls.corpus = Corpus.load(CORPUS_PATH)
 
     def test_corpus_has_fifteen_implementations(self):
-        self.assertEqual(len(self.corpus), 15)
+        self.assertEqual(len(self.corpus), 20)
 
     def test_all_impl_ids_present(self):
         ids = set(self.corpus.impl_ids)
@@ -847,9 +847,9 @@ class TestPhaseCCorpusSize(unittest.TestCase):
             f"Corpus validation failed:\n{report}")
 
     def test_pairwise_count_is_105(self):
-        """C(15, 2) = 105 pairs  (10 original + V8 + Kotlin/Native + Go + MLton + Zig)."""
+        """C(20, 2) = 190 pairs  (15 original + GraalVM + Wasmtime + MicroPython + Racket + Janet)."""
         pairs = compare_all_pairs(self.corpus)
-        self.assertEqual(len(pairs), 105)
+        self.assertEqual(len(pairs), 190)
 
 
 class TestPhaseCNewParadigms(unittest.TestCase):

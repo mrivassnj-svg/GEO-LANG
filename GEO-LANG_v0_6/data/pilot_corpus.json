@@ -1844,6 +1844,507 @@
           }
         ]
       }
+    },
+    {
+      "impl_id": "graalvm_native",
+      "name": "GraalVM Native Image",
+      "research_focus": "Substrate VM ahead-of-time compilation via the Graal compiler — polyglot runtime with PGO",
+      "metadata": {
+        "url": "https://www.graalvm.org/latest/reference-manual/native-image/",
+        "version_reference": "GraalVM 23.1 (JDK 21 based)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "object_oriented", "generic", "meta_programming"],
+          "source": "GraalVM Native Image documentation: https://www.graalvm.org/latest/reference-manual/native-image/ — Native Image compiles JVM bytecode (Java/Kotlin/Scala) ahead-of-time; supports reflection via metadata; polyglot via Truffle API."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Wimmer et al. (2019) 'Initialize Once, Start Fast: Application Initialization at Build Time' (OOPSLA 2019); GraalVM Native Image Reference Manual — 'Native Image is a technology to compile Java code ahead-of-time to a standalone executable.'"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "manifest", "strong", "nominative", "parametric"],
+          "source": "Java Language Specification (JLS) §4; GraalVM Native Image inherits JVM static type system. Generics: JLS §8.1.2 (parametric polymorphism via type erasure)."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["generational_gc", "heap_allocated", "stack_allocated", "pinned_memory", "no_gc"],
+          "source": "GraalVM Serial GC documentation: https://www.graalvm.org/latest/reference-manual/native-image/optimizations-and-performance/MemoryManagement/ — Serial GC is the default; G1GC optional. 'no_gc' reflects epsilon GC option. Pinned memory: Native Image supports @Uninterruptible regions and pinned objects for C interop (SubstrateVM API).",
+          "note": "Default GC in Native Image is Serial GC (generational, stop-the-world). G1 GC available for throughput. Epsilon GC (no_gc) available for latency-sensitive short-lived processes."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "shared_memory_mutexes", "atomic_operations", "virtual_threads"],
+          "source": "GraalVM Native Image threading: https://www.graalvm.org/latest/reference-manual/native-image/dynamic-features/Threads/ — Native Image supports Java threading (os_threads). Virtual threads (Project Loom) supported since GraalVM 23 on JDK 21 (JEP 444).",
+          "note": "Native Image maps Java threads to OS threads. Virtual threads (JEP 444) are lightweight M:N fibers scheduled by a ForkJoinPool carrier thread pool, available from GraalVM 23.1+."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_ABI", "JNI", "C_FFI", "reflection", "embeddable_runtime"],
+          "source": "GraalVM Native Image C interop: https://www.graalvm.org/latest/reference-manual/native-image/dynamic-features/JNI/ — JNI is supported with restrictions. C interop via @CFunction annotations (SubstrateVM). Shared library mode: 'native-image --shared' creates a .so/.dylib embeddable in C hosts."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "HIR", "type_checker", "optimizer", "lowering", "code_generator", "linker"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "HIR"],
+              ["HIR", "type_checker"],
+              ["type_checker", "optimizer"],
+              ["optimizer", "lowering"],
+              ["lowering", "code_generator"],
+              ["code_generator", "linker"]
+            ]
+          },
+          "note": "GraalVM Native Image pipeline: Java/JVM bytecode → Graal IR (HIR) → type-flow analysis (type_checker stage) → Graal compiler optimisations (inlining, escape analysis) → LIR lowering → code_generator (AMD64/AArch64) → static linker. Source: Wimmer et al. (2019) OOPSLA; SubstrateVM source: com.oracle.svm.core.",
+          "source": "Wimmer et al. (2019) 'Initialize Once, Start Fast' OOPSLA 2019; GraalVM Native Image internals: https://github.com/oracle/graal/tree/master/substratevm"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "pattern_matching", "tail_call_absent", "signals"],
+          "source": "JLS §14.20 (exceptions); GraalVM Native Image exception handling: https://www.graalvm.org/latest/reference-manual/native-image/dynamic-features/ExceptionHandling/ — exceptions are compiled to native unwinding. No guaranteed TCO in JVM/Native Image: JLS does not mandate tail-call optimisation.",
+          "note": "pattern_matching refers to Java 21 pattern matching for switch (JEP 441). Exceptions are fully supported as native zero-cost paths."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "Graal_IR",
+            "source": "Duboscq et al. (2013) 'Graal IR: An Extensible Declarative Intermediate Representation' (APPLC 2013); https://github.com/oracle/graal/blob/master/compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/nodes/StructuredGraph.java",
+            "note": "Graal IR is a sea-of-nodes graph IR representing the high-level program structure — analogous to GCC GIMPLE or LLVM IR at HIR level"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "Graal_compiler_phases",
+            "source": "GraalVM compiler source: compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/phases/; Würthinger et al. (2017) 'Practical Partial Evaluation for High-Performance Dynamic Language Runtimes' (PLDI 2017)",
+            "note": "Graal compiler runs dozens of optimisation phases: inlining, escape analysis (partial escape), CCP, GVN, loop unrolling — all operating on the sea-of-nodes Graal IR"
+          },
+          {
+            "canonical": "type_checker",
+            "native": "type_flow_analysis",
+            "source": "Wimmer et al. (2019) OOPSLA §3.2 — 'The points-to analysis and type-flow analysis determine the closed-world types reachable from entry points'",
+            "note": "Native Image's static analysis (PointsToAnalysis) replaces JVM dynamic class loading with a closed-world type-flow analysis at build time"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "virtual_threads",
+            "native": "Project_Loom_VirtualThread",
+            "source": "JEP 444 (Java 21): https://openjdk.org/jeps/444; GraalVM 23.1 release notes: https://www.graalvm.org/release-notes/JDK_21/",
+            "note": "Virtual threads are M:N green threads scheduled by a ForkJoinPool, requiring no OS thread per task — supported in GraalVM Native Image from JDK 21 release"
+          }
+        ],
+        "F-INTEROP": [
+          {
+            "canonical": "C_FFI",
+            "native": "CFunction_annotation",
+            "source": "GraalVM Native Image C interop: https://www.graalvm.org/latest/reference-manual/native-image/dynamic-features/CInterface/ — @CFunction, @CStruct, @CPointer annotations in SubstrateVM",
+            "note": "SubstrateVM's C interop annotations allow calling C functions directly by declaring them with @CFunction — zero-cost at runtime (no JNI marshalling overhead)"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "wasmtime",
+      "name": "Wasmtime",
+      "research_focus": "WebAssembly runtime using Cranelift JIT compiler with WASI capability security model",
+      "metadata": {
+        "url": "https://wasmtime.dev/",
+        "version_reference": "Wasmtime 18.0 (Bytecode Alliance, 2024)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "stack_based", "embeddable"],
+          "source": "WebAssembly Core Specification 2.0 (W3C, 2022) §2 — 'WebAssembly is a stack machine'; Wasmtime documentation: https://docs.wasmtime.dev/ — 'Wasmtime is a standalone runtime for WebAssembly'. stack_based: W3C Wasm spec §4.4 (stack-based execution semantics). embeddable: Wasmtime C API and Rust API for host embedding."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "Wasmtime internals documentation: https://docs.wasmtime.dev/contributing-architecture.html — 'Wasmtime uses Cranelift as its default code generation backend to compile WebAssembly to native machine code at instantiation time.' Cranelift: https://cranelift.dev/",
+          "note": "Wasmtime can also run in interpreted mode (winch, the baseline interpreter) or ahead-of-time via 'wasmtime compile'. The primary production path is Cranelift JIT compilation at module instantiation."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "manifest", "strong"],
+          "source": "WebAssembly Core Specification 2.0 §3 (Validation) — 'WebAssembly is statically typed; every instruction has a type that is checked at validation time.' W3C Wasm spec: https://webassembly.github.io/spec/core/valid/index.html",
+          "note": "Wasm types are: i32, i64, f32, f64, v128, funcref, externref. The type system is minimal and manifest — all types are explicit in the binary format."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["linear_memory", "manual", "no_gc"],
+          "source": "WebAssembly Core Specification 2.0 §2.3 (Memory) — 'Linear memory is a contiguous, mutable array of raw bytes.' Manual: memory.grow/memory.size opcodes. no_gc: Wasm MVP has no GC; garbage collection is host responsibility. Wasmtime Wasm GC proposal (optional extension) adds managed types.",
+          "note": "Wasm linear memory is a flat byte array up to 4 GiB (32-bit address space). The host (Wasmtime) allocates it; the guest manages it manually. The Wasm GC proposal (not yet stable in Wasmtime 18) would add reference-typed heap."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "atomic_operations", "shared_memory_mutexes"],
+          "source": "WebAssembly Threads proposal (W3C CG draft): https://github.com/WebAssembly/threads/blob/main/proposals/threads/Overview.md — SharedArrayBuffer + atomics. Wasmtime WASI threads: https://github.com/bytecodealliance/wasmtime/blob/main/crates/wasi-threads/",
+          "note": "Wasm threads are implemented via the host (WASI threads proposal: wasi_thread_spawn). Atomic instructions (i32.atomic.load etc.) operate on shared linear memory. Wasmtime maps wasi_thread_spawn to OS threads."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_ABI", "WASI", "embeddable_runtime", "C_FFI"],
+          "source": "WASI (WebAssembly System Interface): https://wasi.dev/ — standardised OS abstraction for Wasm. Wasmtime C API: https://docs.wasmtime.dev/c-api/ — full C embedding API. Component Model: https://component-model.bytecodealliance.org/ — high-level typed composition of Wasm modules.",
+          "note": "WASI provides a capability-based OS interface (filesystem, networking, clocks) to Wasm modules. The Component Model adds interface types and high-level composition above the core Wasm binary format."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "type_checker", "optimizer", "lowering", "register_allocator", "code_generator"],
+            "edges": [
+              ["parser", "type_checker"],
+              ["type_checker", "optimizer"],
+              ["optimizer", "lowering"],
+              ["lowering", "register_allocator"],
+              ["register_allocator", "code_generator"]
+            ]
+          },
+          "note": "Wasmtime/Cranelift pipeline: Wasm binary parser → Wasm validator (type_checker) → Cranelift CLIF IR (HIR) → mid-end optimisations (GVN, LICM) → lowering to VCode → register allocation (backtracking allocator) → code emission (x86-64/aarch64/riscv64). Source: Cranelift design docs: https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/docs",
+          "source": "Cranelift design documentation: https://github.com/bytecodealliance/wasmtime/tree/main/cranelift/docs; Fallin et al. (2021) 'Cranelift, a Rust-based Code Generator' (SysTEX 2021)"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "tail_call_optimisation"],
+          "source": "WebAssembly Exception Handling proposal (Phase 4): https://github.com/WebAssembly/exception-handling — try/catch/throw instructions. Wasm tail calls proposal (Phase 4, W3C): https://github.com/WebAssembly/tail-call — return_call and return_call_indirect opcodes mandate TCO.",
+          "note": "Exception handling and tail calls are both Phase 4 proposals (standardised). Wasmtime 18 supports both. Wasm tail call: return_call guarantees O(1) stack space for direct tail calls."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "parser",
+            "native": "wasmparser_crate",
+            "source": "Bytecode Alliance wasmparser: https://github.com/bytecodealliance/wasmparser — 'A Rust parser library for WebAssembly binary format'",
+            "note": "wasmparser is a streaming, zero-copy Wasm binary parser used by Wasmtime as the first pipeline stage"
+          },
+          {
+            "canonical": "type_checker",
+            "native": "wasmparser_validator",
+            "source": "WebAssembly Core Specification 2.0 §3 (Validation); wasmparser Validator: https://docs.rs/wasmparser/latest/wasmparser/struct.Validator.html",
+            "note": "Validation checks all Wasm instructions for type safety before JIT compilation begins — this is a mandatory pre-pass enforced by the spec"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "cranelift_egraph_opts",
+            "source": "Cranelift e-graph optimiser (Phase 2 mid-end): https://github.com/bytecodealliance/wasmtime/blob/main/cranelift/codegen/src/egraph.rs; Tate et al. (2009) 'Equality Saturation'",
+            "note": "Cranelift's mid-end uses e-graph equality saturation for GVN, constant folding, and algebraic simplification — a novel approach replacing a traditional pass-manager"
+          },
+          {
+            "canonical": "lowering",
+            "native": "cranelift_vcode_emission",
+            "source": "Cranelift VCode: https://github.com/bytecodealliance/wasmtime/blob/main/cranelift/codegen/src/machinst/vcode.rs",
+            "note": "VCode (virtual-register code) is Cranelift's low-level MachInst IR representing target-specific instructions before register allocation"
+          }
+        ],
+        "F-INTEROP": [
+          {
+            "canonical": "WASI",
+            "native": "WASI_preview2",
+            "source": "WASI Preview 2 specification: https://github.com/WebAssembly/WASI/tree/main/preview2; Wasmtime WASI implementation: https://github.com/bytecodealliance/wasmtime/tree/main/crates/wasi",
+            "note": "WASI Preview 2 is the Component Model-based version of WASI, using WIT (Wasm Interface Types) IDL to define typed interfaces for file I/O, networking, clocks, and random"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "micropython",
+      "name": "MicroPython",
+      "research_focus": "Minimal Python 3 bytecode interpreter for microcontrollers with arena-based memory management",
+      "metadata": {
+        "url": "https://micropython.org/",
+        "version_reference": "MicroPython 1.22 (2024)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "object_oriented", "scripting", "embeddable"],
+          "source": "MicroPython documentation: https://docs.micropython.org/en/latest/ — 'MicroPython is a lean and efficient implementation of the Python 3 programming language.' Embeddable: MicroPython can be compiled as a C library and embedded in host applications (MicroPython port guide: https://docs.micropython.org/en/latest/develop/porting.html)."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "MicroPython internals — py/compile.c compiles Python AST to MicroPython bytecode; py/vm.c is the bytecode interpreter. Source: https://github.com/micropython/micropython/blob/master/py/vm.c — 'MicroPython bytecode interpreter'.",
+          "note": "MicroPython uses a compact bytecode format (not CPython's). The .mpy precompiled format allows distributing bytecode without source."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["dynamic", "duck_typing", "strong"],
+          "source": "Python Language Reference §3 (Data Model) — MicroPython implements a subset of Python 3 semantics. Dynamic typing: https://docs.micropython.org/en/latest/differences.html — MicroPython follows Python 3 dynamic typing. Strong typing: type errors raise TypeError at runtime.",
+          "note": "MicroPython does not support Python 3 type annotations or the typing module (resource constraints). duck_typing follows CPython semantics: __getattr__, __setattr__, special methods."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["mark_sweep", "heap_allocated", "stack_allocated", "bump_allocator", "no_gc"],
+          "source": "MicroPython GC: py/gc.c — 'A simple stop-the-world mark-and-sweep garbage collector.' MicroPython heap: py/heap.c. Bump allocator: MicroPython uses a simple bump allocator within its heap for sequential allocation. Source: https://github.com/micropython/micropython/blob/master/py/gc.c",
+          "note": "MicroPython's GC is a simple two-pointer mark-and-sweep over a fixed-size heap. The heap size is typically set at boot time. 'no_gc' reflects the gc.disable() API and the option to compile without GC on the most constrained targets."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["cooperative_threads", "async_await", "no_native_threads"],
+          "source": "MicroPython asyncio: https://docs.micropython.org/en/latest/library/asyncio.html — 'MicroPython includes an asynchronous scheduler'. uasyncio implements cooperative multitasking via async/await. No pre-emptive threads: https://github.com/micropython/micropython/blob/master/docs/library/asyncio.rst",
+          "note": "MicroPython has no OS thread support in the base port (no_native_threads). uasyncio provides cooperative async_await coroutines. Some ports (Unix, Windows) support threading via the _thread module but this is non-standard."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI", "embeddable_runtime"],
+          "source": "MicroPython C extension modules: https://docs.micropython.org/en/latest/develop/extendingmicropython.html — C modules are compiled in. MicroPython embedding: https://docs.micropython.org/en/latest/develop/porting.html — MicroPython can be linked as a library.",
+          "note": "MicroPython external C modules use the mp_obj_t/mp_obj_fun_builtin pattern for direct C integration — no dynamic loading; C extensions are compiled into the firmware."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["lexer", "parser", "AST", "type_checker", "bytecode_emitter", "marshal"],
+            "edges": [
+              ["lexer", "parser"],
+              ["parser", "AST"],
+              ["AST", "type_checker"],
+              ["type_checker", "bytecode_emitter"],
+              ["bytecode_emitter", "marshal"]
+            ]
+          },
+          "note": "MicroPython pipeline: lexer (py/lexer.c) → parser (py/parse.c, recursive descent) → AST (py/ast.c) → scope analysis/type_checker (py/scope.c + compile.c) → bytecode_emitter (py/compile.c → emit_bc.c) → optional .mpy marshal (py/persistentcode.c). Source: https://github.com/micropython/micropython/tree/master/py",
+          "source": "MicroPython source: https://github.com/micropython/micropython/tree/master/py — py/compile.c, py/vm.c; George (2017) 'MicroPython: Python for microcontrollers' (EuroPython 2017)"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "generators", "async_coroutines", "context_managers"],
+          "source": "MicroPython supports Python 3 exceptions (py/objexcept.c), generators (py/objgenerator.c), async/await coroutines (uasyncio), and with-statement context managers. Source: https://github.com/micropython/micropython/blob/master/py/objgenerator.c",
+          "note": "MicroPython generators and async coroutines share the generator object implementation. context_managers (with/as) are fully supported. No first-class continuations."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "emit_bc",
+            "source": "MicroPython source: py/emit_bc.c — 'Bytecode emitter for the MicroPython bytecode format'; https://github.com/micropython/micropython/blob/master/py/emit_bc.c",
+            "note": "emit_bc.c serialises the compiled AST into MicroPython's compact bytecode format, which is distinct from CPython's .pyc bytecode"
+          },
+          {
+            "canonical": "marshal",
+            "native": "persistentcode",
+            "source": "MicroPython source: py/persistentcode.c — '.mpy file format reader/writer'; https://github.com/micropython/micropython/blob/master/py/persistentcode.c",
+            "note": "MicroPython .mpy files are precompiled bytecode modules equivalent to CPython .pyc files — they avoid re-parsing Python source on each import"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "mark_sweep",
+            "native": "gc_mark_and_sweep",
+            "source": "MicroPython GC: py/gc.c — 'Simple stop-the-world mark-and-sweep GC'; https://github.com/micropython/micropython/blob/master/py/gc.c",
+            "note": "MicroPython GC uses a bitmap to track object liveness and two-pass mark-and-sweep over the fixed heap — deliberately simple to minimise code size on constrained targets"
+          },
+          {
+            "canonical": "bump_allocator",
+            "native": "gc_alloc_sequential",
+            "source": "MicroPython heap allocation: py/gc.c gc_alloc() — sequential block allocation from the first free block in the heap bitmap; https://github.com/micropython/micropython/blob/master/py/gc.c",
+            "note": "MicroPython allocates from the heap by scanning the bitmap for a contiguous free run of blocks — effectively a bump-pointer within free spans"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "async_await",
+            "native": "uasyncio",
+            "source": "MicroPython uasyncio documentation: https://docs.micropython.org/en/latest/library/asyncio.html; MicroPython source: extmod/uasyncio/ — event-loop-based cooperative scheduler",
+            "note": "uasyncio is MicroPython's asyncio-compatible cooperative scheduler — it runs coroutines on a single-threaded event loop using Python 3 async/await syntax"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "racket",
+      "name": "Racket",
+      "research_focus": "Language-oriented programming platform with hygienic macro tower, JIT via Chez Scheme, and Typed Racket gradual typing",
+      "metadata": {
+        "url": "https://racket-lang.org/",
+        "version_reference": "Racket 8.12 (2024, Chez Scheme backend)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["functional", "imperative", "meta_programming", "object_oriented", "scripting"],
+          "source": "Racket Guide: https://docs.racket-lang.org/guide/ — 'Racket is a general-purpose programming language as well as the world's leading language for language-oriented programming.' meta_programming: Racket's hygienic macro system (syntax-parse, define-syntax). OOP: Racket class system (racket/class). Flatt (2012) '#lang: A Language for Making Languages'.",
+          "note": "Racket's meta_programming encompasses its layered macro system — from reader macros to full #lang language definitions. The Racket macro expander is Racket itself."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "Racket CS (Chez Scheme backend) since Racket 8.0: Flatt et al. (2020) 'Rebuilding Racket on Chez Scheme' (ICFP 2020) — Racket CS compiles to Chez Scheme which uses a native-code compiler. Chez Scheme compilation: Dybvig (2006) 'The Development of Chez Scheme' (ICFP 2006) — Chez compiles to native code via an optimising compiler.",
+          "note": "Racket CS compiles Racket to Chez Scheme and then to native code via Chez's ahead-of-time/JIT compiler. The boundary is JIT_compiler (Chez compiles at load time, not at build time). The older BC backend used a bytecode VM."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["dynamic", "duck_typing", "gradual", "optional_gradual"],
+          "source": "Racket Guide §2 — 'Racket is a dynamically typed language.' Typed Racket: Tobin-Hochstadt & Felleisen (2008) 'The Design and Implementation of Typed Racket' (POPL 2008) — gradual typing via #lang typed/racket. optional_gradual: Type annotations are optional; untyped modules interoperate with typed modules via contracts.",
+          "note": "Racket's gradual typing (Typed Racket) is opt-in per module via #lang typed/racket. Type-soundness is enforced at typed/untyped boundaries by contract wrappers."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["generational_gc", "heap_allocated", "stack_allocated"],
+          "source": "Chez Scheme GC: https://cisco.github.io/ChezScheme/csug10.0/garbage-collection.html — Chez Scheme uses a generational, mostly-copying garbage collector. Racket CS inherits Chez's GC. Dybvig (1994) 'Chez Scheme Version 4 User's Guide' — 'Chez Scheme uses a generational garbage collector.'",
+          "note": "Racket CS runs on Chez Scheme's generational GC. Continuations (call/cc) require a GC that handles heap-allocated continuation frames — Chez captures continuations as heap objects."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "lightweight_threads", "channels", "async_await"],
+          "source": "Racket threads: https://docs.racket-lang.org/reference/threads.html — 'Racket threads run concurrently using a scheduler.' Lightweight threads: Racket threads are green threads multiplexed over OS threads. Channels: https://docs.racket-lang.org/reference/channel.html. Async: Racket futures and places (https://docs.racket-lang.org/reference/places.html).",
+          "note": "Racket has two concurrency models: green threads (lightweight_threads, non-parallel) and places (true parallel using OS threads with message-passing). channels are synchronous Racket channels (racket/channel)."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI", "embeddable_runtime"],
+          "source": "Racket FFI: https://docs.racket-lang.org/foreign/ — 'The Racket FFI (racket/foreign) allows calling C functions.' C_ABI: Racket FFI uses libffi for C calling conventions. Embeddable: Racket can be embedded via the Racket embedding API (https://docs.racket-lang.org/inside/index.html).",
+          "note": "Racket's FFI uses _fun type descriptors to declare C function signatures — libffi handles argument marshalling and calling conventions automatically."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "macro_expansion", "AST", "desugarer", "optimizer", "lowering", "code_generator"],
+            "edges": [
+              ["parser", "macro_expansion"],
+              ["macro_expansion", "AST"],
+              ["AST", "desugarer"],
+              ["desugarer", "optimizer"],
+              ["optimizer", "lowering"],
+              ["lowering", "code_generator"]
+            ]
+          },
+          "note": "Racket CS pipeline: reader (parser) → macro expander (macro_expansion, recursive application of define-syntax rules) → fully-expanded AST → Racket→Chez-Scheme compiler (desugarer) → Chez Scheme compiler backend (optimizer, lowering, code_generator via nanopass passes). Source: Flatt et al. (2020) ICFP; Racket CS source: https://github.com/racket/racket/tree/master/racket/src/cs",
+          "source": "Flatt et al. (2020) 'Rebuilding Racket on Chez Scheme' ICFP 2020; Racket source: https://github.com/racket/racket"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["continuations", "delimited_continuations", "tail_call_optimisation", "exceptions", "pattern_matching", "coroutines"],
+          "source": "Racket continuations: https://docs.racket-lang.org/reference/cont.html — 'Racket supports first-class continuations via call-with-current-continuation (call/cc).' Delimited: https://docs.racket-lang.org/reference/cont.html#%28def._%28%28quote._~23~25kernel%29._call-with-continuation-prompt%29%29 — continuation prompts. TCO: Racket specification mandates proper tail calls (R6RS §11.3). Exceptions: https://docs.racket-lang.org/reference/exns.html. Pattern matching: racket/match.",
+          "note": "Racket's delimited continuations (continuation prompts) are a generalisation of shift/reset — used extensively in the implementation of Racket's thread and exception systems."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "macro_expansion",
+            "native": "racket_macro_expander",
+            "source": "Flatt (2016) 'Binding as Sets of Scopes' (POPL 2016) — Racket's hygienic macro expansion uses a scope-set model; Racket source: racket/src/expander/",
+            "note": "Racket's macro expander is a full tower: reader macros first, then syntax-parse/define-syntax rules applied recursively until a fully-expanded form is reached — uniquely, the expander is itself a Racket program"
+          },
+          {
+            "canonical": "desugarer",
+            "native": "racket_to_chez_compiler",
+            "source": "Flatt et al. (2020) ICFP 2020 §3 — 'The Racket-to-Chez compiler translates fully-expanded Racket to Chez Scheme'; Racket source: racket/src/cs/compiled/",
+            "note": "The Racket-to-Chez-Scheme translation desugars Racket-specific forms (modules, continuations, threads) into Chez Scheme primitives — not a simple 1:1 mapping"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "chez_nanopass_compiler",
+            "source": "Keep & Dybvig (2013) 'A Nanopass Framework for Commercial Compiler Development' (ICFP 2013); Chez Scheme source: https://github.com/cisco/ChezScheme/tree/main/s/",
+            "note": "Chez Scheme uses a nanopass architecture with ~30 small single-purpose compiler passes — each transforms a small fragment of the language and is independently testable"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "delimited_continuations",
+            "native": "continuation_prompts",
+            "source": "Flatt et al. (2007) 'Adding Delimited and Composable Control to a Production Programming Environment' (ICFP 2007); Racket Reference: https://docs.racket-lang.org/reference/cont.html",
+            "note": "Racket continuation prompts (call-with-continuation-prompt, abort-current-continuation) implement delimited continuations — the foundation for Racket's exception system, threads, and dynamic binding"
+          }
+        ]
+      }
+    },
+    {
+      "impl_id": "janet",
+      "name": "Janet",
+      "research_focus": "Embeddable Lisp/scripting language with fiber-based concurrency and C-interop-first design",
+      "metadata": {
+        "url": "https://janet-lang.org/",
+        "version_reference": "Janet 1.35.2 (2024)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["functional", "imperative", "scripting", "embeddable", "meta_programming"],
+          "source": "Janet documentation: https://janet-lang.org/docs/index.html — 'Janet is a functional and imperative programming language... It can be used as a scripting language and can easily be embedded in C.' meta_programming: Janet macros (defmacro, quasiquote) allow compile-time code transformation. Source: https://janet-lang.org/docs/macros.html",
+          "note": "Janet is designed with embeddability as a first-class goal — single C source amalgam (janet.c + janet.h) for integration into host applications."
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Janet internals: https://janet-lang.org/docs/bytecode.html — 'Janet compiles to its own bytecode format and executes it on a register-based virtual machine.' Source: https://github.com/janet-lang/janet/blob/master/src/core/vm.c",
+          "note": "Janet uses a register-based (not stack-based) bytecode VM — an unusual choice for a Lisp dialect. This improves bytecode locality and reduces instruction count vs stack machines."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["dynamic", "duck_typing", "strong"],
+          "source": "Janet documentation §Types: https://janet-lang.org/docs/data_structures/index.html — 'Janet is a dynamically typed language.' Type errors raise runtime errors. No static type system. duck_typing: Janet dispatches on runtime type tags (janet_type) — the strong type discipline is enforced by explicit type predicates (integer?, string? etc.).",
+          "note": "Janet has 16 primitive types (nil, boolean, number, string, symbol, keyword, tuple, array, table, struct, buffer, function, cfunction, fiber, abstract, pointer). Type errors are runtime exceptions."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["mark_sweep", "heap_allocated", "stack_allocated"],
+          "source": "Janet GC: https://janet-lang.org/api/index.html#gc — 'Janet uses a simple mark-and-sweep garbage collector.' Source: https://github.com/janet-lang/janet/blob/master/src/core/gc.c — 'Simple stop-the-world tracing GC'.",
+          "note": "Janet GC uses a tri-color mark-sweep (white/grey/black) with a fixed GC interval threshold. No generational GC — the heap is flat. Fibers have their own value stacks (heap_allocated)."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["coroutines", "cooperative_threads", "no_native_threads"],
+          "source": "Janet fibers: https://janet-lang.org/docs/fibers/index.html — 'Fibers are Janet's mechanism for concurrency and cooperative multitasking. A fiber is a lightweight coroutine.' Source: https://github.com/janet-lang/janet/blob/master/src/core/fiber.c. No OS threads: https://janet-lang.org/api/index.html — Janet has no built-in thread library.",
+          "note": "Janet fibers are asymmetric coroutines — they can yield values, signal errors, and be resumed from C or Janet code. The fiber model maps to coroutines. No preemptive scheduling; all concurrency is cooperative."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI", "embeddable_runtime"],
+          "source": "Janet C API: https://janet-lang.org/capi/index.html — 'Janet has a comprehensive C API for embedding and extending.' CFunction type: Janet functions can be implemented in C as janet_cfunctions — called directly from Janet code with no marshalling overhead. Single-file embedding: janet.c amalgam.",
+          "note": "Janet's C embedding API is a core design goal — the entire runtime is a ~1 MB single-file C amalgam (janet.c) with a stable ABI. C functions registered as JanetReg entries are indistinguishable from Janet functions at the call site."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "macro_expansion", "AST", "bytecode_emitter"],
+            "edges": [
+              ["parser", "macro_expansion"],
+              ["macro_expansion", "AST"],
+              ["AST", "bytecode_emitter"]
+            ]
+          },
+          "note": "Janet pipeline: reader/parser (src/core/parse.c — PEG-based reader) → macro expansion (compile-time defmacro evaluation) → AST (Janet value tree) → compiler/bytecode_emitter (src/core/compile.c → register-based bytecode). Source: https://github.com/janet-lang/janet/tree/master/src/core",
+          "source": "Janet source code: https://github.com/janet-lang/janet/tree/master/src/core — parse.c, compile.c, vm.c; Janet Bytecode reference: https://janet-lang.org/docs/bytecode.html"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "coroutines", "tail_call_optimisation", "pattern_matching"],
+          "source": "Janet exceptions: https://janet-lang.org/docs/flow.html — try/catch via (try expr (catch :err e body)). Janet tail calls: https://janet-lang.org/docs/index.html — 'Janet supports tail call optimisation for direct and indirect self-tail-calls.' Pattern matching: https://janet-lang.org/api/index.html#match — (match expr [pattern body] ...).",
+          "note": "Janet coroutines (fibers) implement cooperative control transfer via (yield) and (resume fiber). Exceptions propagate through fibers as :error signals. The match macro implements structural pattern matching over Janet data types."
+        }
+      },
+      "term_maps": {
+        "F-COMPILATION": [
+          {
+            "canonical": "bytecode_emitter",
+            "native": "janet_compiler",
+            "source": "Janet source: src/core/compile.c — 'Compile Janet values directly into bytecode'; https://github.com/janet-lang/janet/blob/master/src/core/compile.c",
+            "note": "Janet's compiler translates the AST (Janet tuple/value tree after macro expansion) directly to register-based bytecode instructions — there is no separate IR stage"
+          },
+          {
+            "canonical": "macro_expansion",
+            "native": "janet_defmacro",
+            "source": "Janet macros: https://janet-lang.org/docs/macros.html — 'Macros in Janet are functions that run at compile time and return code'; src/core/compile.c (macro invocation path)",
+            "note": "Janet macros are ordinary Janet functions called at compile time — defmacro registers a function as a macro; the compiler calls it and splices the returned value back into the AST"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "coroutines",
+            "native": "janet_fiber",
+            "source": "Janet fiber documentation: https://janet-lang.org/docs/fibers/index.html; src/core/fiber.c — 'Janet fiber implementation'",
+            "note": "Janet fibers are asymmetric coroutines implemented as heap-allocated stacks with a status (new, alive, dead, error, pending) — they can be suspended with (yield) and resumed with (resume fiber value)"
+          }
+        ]
+      }
     }
   ]
 }
