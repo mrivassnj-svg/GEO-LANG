@@ -1,0 +1,608 @@
+"""
+cluster.py — Cluster derivation, labelling, centroid, and classification for GEO-LANG.
+
+This module provides the data-layer primitives that underpin the
+GEO-LANG_cluster_analysis.ipynb notebook.  It is intentionally free of
+matplotlib/scipy dependencies so it can be imported in any context.
+
+Workflow
+--------
+1.  Build a full distance matrix from a Corpus:
+        dm = DistanceMatrix.from_corpus(corpus)
+
+2.  Run average-linkage hierarchical clustering and cut at a threshold:
+        tree = dm.linkage()                # scipy Z matrix
+        clusters = cut_clusters(tree, dm.ids, cut_height=0.73)
+
+3.  Profile each cluster — centroid features + discriminating terms:
+        profiles = [ClusterProfile.build(c, corpus) for c in clusters]
+
+4.  Classify a new FeatureRecord into the nearest cluster:
+        assignment = classify(new_record, profiles, corpus)
+
+5.  Export cluster definitions to JSON:
+        export_cluster_definitions(profiles, path)
+
+Mathematical basis
+------------------
+Cluster centroid for a SET dimension: the set of terms that appear in the
+majority of cluster members (term_count >= ceil(|cluster| / 2)).
+
+Discriminating terms: terms where the within-cluster Jaccard similarity
+(average pairwise Jaccard across cluster members) differs most from the
+across-cluster Jaccard.  High positive delta → term is shared inside the
+cluster but rare outside.  High negative delta → term is absent inside but
+common outside.
+
+Classification: assign the new record to the cluster whose centroid
+minimises the aggregate GEO-LANG distance (same metric as compare.py).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, FrozenSet, List, Optional, Tuple
+
+from .compare import compare_all_pairs
+from .corpus import Corpus
+from .embed import encode_record, distance as _geo_distance
+from .model import DIMENSIONS, FeatureRecord
+from .taxonomy import TAXONOMY
+
+
+# ---------------------------------------------------------------------------
+# DistanceMatrix
+# ---------------------------------------------------------------------------
+
+@dataclass
+class DistanceMatrix:
+    """
+    Full n×n pairwise GEO-LANG distance matrix for a Corpus.
+
+    Attributes
+    ----------
+    ids:
+        Sorted list of impl_ids in the matrix.
+    matrix:
+        2-D list (n×n) of float distances.  matrix[i][j] = d(ids[i], ids[j]).
+    """
+
+    ids: List[str]
+    matrix: List[List[float]]
+
+    @classmethod
+    def from_corpus(cls, corpus: Corpus) -> "DistanceMatrix":
+        """Compute the full pairwise distance matrix from a Corpus."""
+        ids = sorted(corpus.impl_ids)
+        n = len(ids)
+        idx = {iid: i for i, iid in enumerate(ids)}
+        mat = [[0.0] * n for _ in range(n)]
+
+        pairs = compare_all_pairs(corpus)
+        for r in pairs:
+            if r.score is None:
+                continue
+            i = idx.get(r.impl_id_a)
+            j = idx.get(r.impl_id_b)
+            if i is None or j is None:
+                continue
+            mat[i][j] = r.score
+            mat[j][i] = r.score
+
+        return cls(ids=ids, matrix=mat)
+
+    def condensed(self) -> List[float]:
+        """Return upper-triangle condensed array for scipy linkage."""
+        n = len(self.ids)
+        return [
+            self.matrix[i][j]
+            for i in range(n)
+            for j in range(i + 1, n)
+        ]
+
+    def get(self, id_a: str, id_b: str) -> float:
+        idx = {iid: i for i, iid in enumerate(self.ids)}
+        return self.matrix[idx[id_a]][idx[id_b]]
+
+    def n(self) -> int:
+        return len(self.ids)
+
+
+# ---------------------------------------------------------------------------
+# Linkage computation — scipy preferred, pure-Python fallback
+# ---------------------------------------------------------------------------
+
+def compute_linkage(condensed: List[float], n: int):
+    """
+    Average-linkage hierarchical clustering.
+
+    Uses scipy.cluster.hierarchy.linkage when scipy is available (fast, exact).
+    Falls back to a pure-Python implementation when scipy is not installed.
+
+    Returns a linkage matrix Z as a list of [left, right, dist, count] rows,
+    compatible with scipy's dendrogram and our cut_clusters().
+    """
+    try:
+        import numpy as np
+        from scipy.cluster.hierarchy import linkage as _sp_linkage
+        import numpy as _np
+        arr = _np.array(condensed, dtype=float)
+        Z = _sp_linkage(arr, method="average")
+        return Z.tolist()
+    except ImportError:
+        return _avg_linkage_pure(condensed, n)
+
+
+def _avg_linkage_pure(condensed: List[float], n: int):
+    """
+    Pure-Python average-linkage.  O(n³) — only for small n (≤ 20).
+
+    Builds a (2n-1)×(2n-1) distance matrix where rows/columns beyond n
+    represent internal (merged) nodes.
+    """
+    max_nodes = 2 * n - 1
+    # Full distance matrix, pre-allocated to max_nodes size
+    mat = [[0.0] * max_nodes for _ in range(max_nodes)]
+    k = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            mat[i][j] = mat[j][i] = condensed[k]
+            k += 1
+
+    clusters: Dict[int, List[int]] = {i: [i] for i in range(n)}
+    Z = []
+    node_id = n
+
+    for _ in range(n - 1):
+        active = sorted(clusters.keys())
+        best = (float("inf"), -1, -1)
+        for a_idx in range(len(active)):
+            for b_idx in range(a_idx + 1, len(active)):
+                a, b = active[a_idx], active[b_idx]
+                ca, cb = clusters[a], clusters[b]
+                total = sum(mat[i][j] for i in ca for j in cb)
+                avg = total / (len(ca) * len(cb))
+                if avg < best[0]:
+                    best = (avg, a, b)
+
+        dist, a, b = best
+        new_members = clusters[a] + clusters[b]
+        Z.append([a, b, dist, len(new_members)])
+
+        # Compute distances from new internal node to all remaining clusters
+        for c in active:
+            if c == a or c == b:
+                continue
+            cc = clusters[c]
+            d_new = (
+                sum(mat[i][j] for i in new_members for j in cc)
+                / (len(new_members) * len(cc))
+            )
+            mat[node_id][c] = mat[c][node_id] = d_new
+
+        clusters[node_id] = new_members
+        del clusters[a]
+        del clusters[b]
+        node_id += 1
+
+    return Z
+
+
+# ---------------------------------------------------------------------------
+# Cluster cutting
+# ---------------------------------------------------------------------------
+
+@dataclass
+class RawCluster:
+    """
+    A cluster produced by cutting a linkage tree at a given height.
+
+    Attributes
+    ----------
+    members:
+        impl_ids of implementations in this cluster.
+    merge_height:
+        The linkage distance at which this cluster last merged.
+    """
+    members: List[str]
+    merge_height: float
+
+
+def cut_clusters(Z, ids: List[str], cut_height: float) -> List[RawCluster]:
+    """
+    Cut a linkage matrix at ``cut_height`` and return the resulting clusters.
+
+    Works with either our pure-Python Z (list of lists) or scipy's ndarray.
+
+    Parameters
+    ----------
+    Z:
+        Linkage matrix — list/array of [left, right, dist, count].
+    ids:
+        Ordered list of leaf node labels (impl_ids).
+    cut_height:
+        Distance threshold.  Merges above this height are cut.
+    """
+    n = len(ids)
+    # Map node_id → current cluster membership
+    clusters: Dict[int, List[str]] = {i: [ids[i]] for i in range(n)}
+    heights: Dict[int, float] = {i: 0.0 for i in range(n)}
+    node_id = n
+
+    for row in Z:
+        left, right, dist = int(row[0]), int(row[1]), float(row[2])
+        members = clusters[left] + clusters[right]
+        clusters[node_id] = members
+        heights[node_id] = dist
+        node_id += 1
+
+    # Find "active" clusters at cut_height: nodes that are not subsumed by a
+    # merge above the threshold
+    # Walk from root down; any internal node merged ABOVE cut_height is split.
+    active_ids = set(range(n))  # start with all leaves
+
+    for step_idx, row in enumerate(Z):
+        left, right, dist = int(row[0]), int(row[1]), float(row[2])
+        internal = n + step_idx
+        if dist <= cut_height:
+            # Merge is below threshold — absorb children into internal
+            active_ids.discard(left)
+            active_ids.discard(right)
+            active_ids.add(internal)
+
+    # Build RawCluster objects
+    result = []
+    for node in sorted(active_ids):
+        members = clusters[node]
+        h = heights[node]
+        result.append(RawCluster(members=sorted(members), merge_height=h))
+
+    return sorted(result, key=lambda c: -len(c.members))
+
+
+# ---------------------------------------------------------------------------
+# Centroid computation
+# ---------------------------------------------------------------------------
+
+def _majority_set(term_sets: List[FrozenSet[str]], threshold: float = 0.5) -> FrozenSet[str]:
+    """
+    Return the set of terms that appear in >= threshold fraction of term_sets.
+
+    With threshold=0.5 this is the majority centroid.
+    With threshold=1.0 this is the intersection.
+    With threshold=0.0 this is the union.
+    """
+    if not term_sets:
+        return frozenset()
+    from collections import Counter
+    counts: Counter = Counter()
+    for s in term_sets:
+        for t in s:
+            counts[t] += 1
+    n = len(term_sets)
+    return frozenset(t for t, c in counts.items() if c / n >= threshold)
+
+
+def _term_frequency(term_sets: List[FrozenSet[str]]) -> Dict[str, float]:
+    """Return per-term frequency (0–1) across a list of frozensets."""
+    if not term_sets:
+        return {}
+    from collections import Counter
+    counts: Counter = Counter()
+    for s in term_sets:
+        for t in s:
+            counts[t] += 1
+    n = len(term_sets)
+    return {t: c / n for t, c in counts.items()}
+
+
+def _jaccard(a: FrozenSet[str], b: FrozenSet[str]) -> float:
+    if not a and not b:
+        return 1.0
+    return len(a & b) / len(a | b)
+
+
+# ---------------------------------------------------------------------------
+# ClusterProfile — the core data object
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ClusterProfile:
+    """
+    A named, characterised cluster with centroid features and discriminating terms.
+
+    Attributes
+    ----------
+    cluster_id:
+        Short slug, e.g. "C1_compiled_aot".
+    label:
+        Human-readable label derived from dominant execution model.
+    members:
+        impl_ids in this cluster.
+    merge_height:
+        Linkage height at which this cluster formed.
+    centroid:
+        Dict from dim_id → majority frozenset (terms appearing in ≥50% of members).
+    term_frequencies:
+        Dict from dim_id → {term: frequency} for all cluster members.
+    discriminating_terms:
+        Dict from dim_id → list of (term, delta_jaccard) sorted descending.
+        delta_jaccard = within_cluster_freq − across_cluster_freq.
+        Positive: term is diagnostic for this cluster.
+        Negative: term is a "anti-marker" (present in others, absent here).
+    """
+    cluster_id: str
+    label: str
+    members: List[str]
+    merge_height: float
+    centroid: Dict[str, FrozenSet[str]]
+    term_frequencies: Dict[str, Dict[str, float]]
+    discriminating_terms: Dict[str, List[Tuple[str, float]]]
+
+    @classmethod
+    def build(
+        cls,
+        raw: RawCluster,
+        corpus: Corpus,
+        all_clusters: Optional[List[RawCluster]] = None,
+        cluster_index: int = 0,
+    ) -> "ClusterProfile":
+        """
+        Build a ClusterProfile from a RawCluster and the full corpus.
+
+        Parameters
+        ----------
+        raw:
+            The cluster to characterise.
+        corpus:
+            The full corpus (needed to access feature values).
+        all_clusters:
+            All sibling clusters — used to compute discriminating terms.
+            If None, discriminating terms are skipped.
+        cluster_index:
+            Integer index used to generate the cluster_id slug.
+        """
+        members = raw.members
+
+        # Gather per-dimension term sets for members
+        dim_term_sets: Dict[str, List[FrozenSet[str]]] = {d: [] for d in DIMENSIONS}
+        exec_modes: List[str] = []
+
+        for impl_id in members:
+            rec = corpus.get(impl_id)
+            if rec is None:
+                continue
+            for dim_id in DIMENSIONS:
+                ann = rec.get(dim_id)
+                v = ann.value
+                if hasattr(v, "nodes"):          # Graph type
+                    dim_term_sets[dim_id].append(frozenset(v.nodes))
+                elif isinstance(v, (set, frozenset)):
+                    dim_term_sets[dim_id].append(frozenset(v))
+                elif isinstance(v, list):
+                    dim_term_sets[dim_id].append(frozenset(v))
+                elif isinstance(v, str):
+                    dim_term_sets[dim_id].append(frozenset({v}))
+                    if dim_id == "F-EXECUTION":
+                        exec_modes.append(v)
+                else:
+                    dim_term_sets[dim_id].append(frozenset())
+
+        # Centroid: majority (≥50%) per dimension
+        centroid = {
+            dim_id: _majority_set(dim_term_sets[dim_id])
+            for dim_id in DIMENSIONS
+        }
+
+        # Term frequencies within this cluster
+        term_frequencies = {
+            dim_id: _term_frequency(dim_term_sets[dim_id])
+            for dim_id in DIMENSIONS
+        }
+
+        # Discriminating terms vs all other clusters combined
+        discriminating: Dict[str, List[Tuple[str, float]]] = {}
+        if all_clusters:
+            other_members = [
+                m for c in all_clusters for m in c.members
+                if m not in members
+            ]
+            other_dim_sets: Dict[str, List[FrozenSet[str]]] = {d: [] for d in DIMENSIONS}
+            for impl_id in other_members:
+                rec = corpus.get(impl_id)
+                if rec is None:
+                    continue
+                for dim_id in DIMENSIONS:
+                    ann = rec.get(dim_id)
+                    v = ann.value
+                    if hasattr(v, "nodes"):
+                        other_dim_sets[dim_id].append(frozenset(v.nodes))
+                    elif isinstance(v, (set, frozenset)):
+                        other_dim_sets[dim_id].append(frozenset(v))
+                    elif isinstance(v, list):
+                        other_dim_sets[dim_id].append(frozenset(v))
+                    elif isinstance(v, str):
+                        other_dim_sets[dim_id].append(frozenset({v}))
+                    else:
+                        other_dim_sets[dim_id].append(frozenset())
+
+            for dim_id in DIMENSIONS:
+                in_freq = term_frequencies[dim_id]
+                out_freq = _term_frequency(other_dim_sets[dim_id])
+
+                # All terms that appear in either side
+                all_terms = set(in_freq) | set(out_freq)
+                deltas = []
+                for term in all_terms:
+                    delta = in_freq.get(term, 0.0) - out_freq.get(term, 0.0)
+                    deltas.append((term, round(delta, 4)))
+
+                # Sort by absolute delta descending
+                deltas.sort(key=lambda x: -abs(x[1]))
+                discriminating[dim_id] = deltas[:10]  # top-10 per dim
+
+        # Auto-label from dominant execution model
+        exec_label = _infer_label(exec_modes, centroid)
+        cluster_id = f"C{cluster_index + 1}_{exec_label.lower().replace(' ', '_').replace('/', '_')}"
+
+        return cls(
+            cluster_id=cluster_id,
+            label=exec_label,
+            members=members,
+            merge_height=raw.merge_height,
+            centroid=centroid,
+            term_frequencies=term_frequencies,
+            discriminating_terms=discriminating,
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "cluster_id": self.cluster_id,
+            "label": self.label,
+            "members": self.members,
+            "merge_height": round(self.merge_height, 6),
+            "centroid": {
+                dim_id: sorted(terms)
+                for dim_id, terms in self.centroid.items()
+            },
+            "discriminating_terms": {
+                dim_id: [{"term": t, "delta": d} for t, d in pairs]
+                for dim_id, pairs in self.discriminating_terms.items()
+            },
+        }
+
+
+def _infer_label(exec_modes: List[str], centroid: Dict[str, FrozenSet[str]]) -> str:
+    """Derive a short human label from execution modes and paradigm centroid."""
+    exec_map = {
+        "ahead_of_time_compiler":    "AOT Compiled",
+        "bytecode_interpreter":      "Bytecode / VM",
+        "WAM_bytecode_interpreter":  "Logic / WAM",
+        "JIT_compiler":              "JIT Compiled",
+        "hybrid_AOT_JIT":            "Hybrid AOT+JIT",
+        "tree_walking_interpreter":  "Tree-walking Interp",
+        "transpiler":                "Transpiler",
+    }
+    if exec_modes:
+        from collections import Counter
+        most_common = Counter(exec_modes).most_common(1)[0][0]
+        if most_common in exec_map:
+            return exec_map[most_common]
+
+    # Fall back to paradigm centroid
+    pars = centroid.get("F-PARADIGM", frozenset())
+    if "logic" in pars or "proof_assistant" in pars:
+        return "Logic / Proof"
+    if "purely_functional" in pars or "lazy" in pars:
+        return "Purely Functional"
+    if "concurrent" in pars or "actors" in pars:
+        return "Concurrent / Actor"
+    return "Mixed"
+
+
+# ---------------------------------------------------------------------------
+# Classification of a new FeatureRecord
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ClusterAssignment:
+    """Result of classifying a new FeatureRecord into the cluster space."""
+    impl_id: str
+    assigned_cluster_id: str
+    assigned_label: str
+    distance_to_centroid: float
+    runner_up_cluster_id: Optional[str]
+    runner_up_distance: float
+    confidence_gap: float            # distance_runner_up − distance_assigned
+    per_cluster_distances: Dict[str, float]
+
+
+def classify(
+    record: FeatureRecord,
+    profiles: List[ClusterProfile],
+    corpus: Corpus,
+) -> ClusterAssignment:
+    """
+    Classify a FeatureRecord into the nearest ClusterProfile.
+
+    Distance from the new record to a cluster is computed as the mean
+    GEO-LANG distance from the new record to all existing cluster members.
+    This is the "average linkage" classification rule — consistent with how
+    the clusters were built.
+
+    Parameters
+    ----------
+    record:
+        The new FeatureRecord to classify.
+    profiles:
+        List of ClusterProfile objects from build().
+    corpus:
+        The original corpus (used to retrieve member records for distance).
+    """
+    per_cluster: Dict[str, float] = {}
+
+    for profile in profiles:
+        dists = []
+        for member_id in profile.members:
+            member = corpus.get(member_id)
+            if member is None:
+                continue
+            # Use GEO-LANG aggregate distance via embed
+            from .taxonomy import get_vocabulary_for_dimension
+            shared_vocabs = {d: get_vocabulary_for_dimension(d) for d in DIMENSIONS}
+            enc_new = encode_record(record, vocabularies=shared_vocabs)
+            enc_mem = encode_record(member, vocabularies=shared_vocabs)
+            d = _geo_distance(enc_new, enc_mem)
+            if d is not None:
+                dists.append(d)
+        per_cluster[profile.cluster_id] = (
+            sum(dists) / len(dists) if dists else float("inf")
+        )
+
+    sorted_clusters = sorted(per_cluster.items(), key=lambda x: x[1])
+    best_id, best_dist = sorted_clusters[0]
+    runner_id, runner_dist = sorted_clusters[1] if len(sorted_clusters) > 1 else (None, float("inf"))
+
+    best_profile = next(p for p in profiles if p.cluster_id == best_id)
+
+    return ClusterAssignment(
+        impl_id=record.impl_id,
+        assigned_cluster_id=best_id,
+        assigned_label=best_profile.label,
+        distance_to_centroid=round(best_dist, 6),
+        runner_up_cluster_id=runner_id,
+        runner_up_distance=round(runner_dist, 6),
+        confidence_gap=round(runner_dist - best_dist, 6),
+        per_cluster_distances={k: round(v, 6) for k, v in per_cluster.items()},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Export / import cluster definitions
+# ---------------------------------------------------------------------------
+
+def export_cluster_definitions(profiles: List[ClusterProfile], path: Path | str) -> None:
+    """Write cluster definitions to JSON for use by the nomenclature builder and future classifiers."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "geolang_version": "0.8",
+        "description": (
+            "GEO-LANG cluster definitions — derived by average-linkage "
+            "hierarchical clustering of the pilot corpus pairwise distance matrix."
+        ),
+        "clusters": [p.to_dict() for p in profiles],
+    }
+    with path.open("w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2, ensure_ascii=False)
+
+
+def load_cluster_definitions(path: Path | str) -> List[dict]:
+    """Load cluster definitions from JSON."""
+    path = Path(path)
+    with path.open("r", encoding="utf-8") as fh:
+        d = json.load(fh)
+    return d["clusters"]

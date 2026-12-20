@@ -1,5 +1,5 @@
 """
-GEO-LANG v0.7.6 — Geometric Extensible Ontology for Language ANalysis.
+GEO-LANG v0.8 — Geometric Extensible Ontology for Language ANalysis.
 
 Public surface area:
     from geolang.evidence     import Annotated, EvidenceLevel
@@ -13,9 +13,11 @@ Public surface area:
     from geolang.bibliography import BibEntry, Bibliography
     from geolang.extractor    import ConceptExtractor, ExtractionResult
     from geolang.downloader   import Downloader, DownloadReport
+    from geolang.cluster      import DistanceMatrix, ClusterProfile, ClusterAssignment,
+                                     cut_clusters, classify, export_cluster_definitions
 """
 
-__version__ = "0.7.9"
+__version__ = "0.8.0"
 __all__ = [
     "Annotated", "EvidenceLevel",
     "FeatureRecord", "DIMENSIONS", "PipelineGraph", "ConcurrencyGraph", "EmpiricalMeasurement",
@@ -29,4 +31,6 @@ __all__ = [
     "BibEntry", "Bibliography",
     "ConceptExtractor", "ExtractionResult",
     "Downloader", "DownloadReport",
+    "DistanceMatrix", "ClusterProfile", "ClusterAssignment",
+    "cut_clusters", "classify", "export_cluster_definitions",
 ]
