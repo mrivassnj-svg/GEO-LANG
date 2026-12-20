@@ -13,9 +13,13 @@ formal set theory, category theory, and geometric encoding.
 > angular-distance operators.  All component distances are proved to be full
 > metrics; the aggregate hybrid distance is a pseudo-metric over a fixed
 > comparison domain.  The 2-D PCA projection is published as an **exploratory
-> overview only** (Spearman ρ = 0.61, stress-1 = 0.53 — high distortion).
-> See [ROADMAP.md](ROADMAP.md) for the announced v2.0 (3-D spatial) and v3.0
-> (4-D+) research trajectories.
+> overview only** (Spearman ρ = 0.61, stress-1 = 0.46 under the standardised scaling rule —
+> 0.53 as originally published with max-normalisation; high distortion either
+> way).  A preliminary, frozen v2.0 feasibility study
+> ([output/dimensionality_investigation.md](GEO-LANG_v0_6/output/dimensionality_investigation.md))
+> finds that the 10-implementation pilot corpus is better described as a tree than
+> as a low-dimensional map.  See [ROADMAP.md](ROADMAP.md) for the status table and
+> the announced v2.0 (3-D spatial) and v3.0 (4-D+) trajectories.
 
 ---
 
@@ -148,8 +152,9 @@ appearing in the same corpus.
 | v0.7.7 | GED full-metric claim retracted after formal audit: pair-normalised GED violates triangle ineq. for size-mismatched graphs; `GeometryStatus` for F-CONCURRENCY reverted to APPROXIMATE; adversarial INV-29 tests (violation pinned + corpus-empirical pass); `MILESTONE_v0.8.md`; 280 tests (INV-1–INV-29) |
 | v0.7.8 | F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2; F-CONCURRENCY upgraded APPROXIMATE → EXACT; F-COMPILATION proof added; `scripts/validate_pca.py`; 280 tests |
 | v0.7.9 | Proof-defect in §7.2.3 corrected (incomplete M4 derivation; Kosub 2019 cited); PCA validation results published (ρ=0.61, stress=0.53, 32% variance); expert_validation.py framing corrected (pilot set is not independent validation); MILESTONE_v0.8.md reconciled |
+| post-v0.7.9 | Analysis errata only (no framework, operator, or corpus change): stress scoring standardised (PCA 2-D 0.529 → 0.458; SMACOF unchanged); null baselines and free-parameter counts; tree analysis (`scripts/tree_analysis.py`); status language reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
-| v2.0 | Future — 3-D spatial representation; MDS stress evaluation; independent expert validation; cluster stability. See [ROADMAP.md](ROADMAP.md). |
+| v2.0 | Preliminary feasibility study complete and frozen (`output/dimensionality_investigation.md`); full v2.0 not started — 3-D spatial representation; MDS stress evaluation; independent expert validation; cluster stability. See [ROADMAP.md](ROADMAP.md). |
 | v3.0 | Long-term — 4-D+ geometry; temporal trajectories; higher-dimensional methods. See [ROADMAP.md](ROADMAP.md). |
 
 ---

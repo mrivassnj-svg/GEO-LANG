@@ -21,7 +21,9 @@ Outputs:
    projected distances.  ρ = 1.0 means ranking is perfectly preserved;
    ρ < 0.8 means the 2-D view misorders many pairs.
 
-3. Kruskal stress (normalised): σ = sqrt(Σ(d_orig - d_proj)² / Σ d_orig²).
+3. Kruskal stress (normalised): σ = sqrt(Σ(d_orig - s·d_proj)² / Σ d_orig²), where s is the
+   least-squares scalar fit (scale convention standardised post-v0.7.9; the earlier
+   max-normalisation overstated stress for PCA, e.g. 0.529 vs 0.458 at k = 2).
    σ < 0.05 = excellent fit; σ < 0.10 = good; σ < 0.20 = fair; σ ≥ 0.20 = poor.
 
 Dependencies: stdlib only for core logic; matplotlib for the plot.
@@ -71,6 +73,20 @@ def _spearman(xs, ys):
     rx, ry = _rank_list(xs), _rank_list(ys)
     d2 = sum((rx[i] - ry[i]) ** 2 for i in range(n))
     return 1.0 - 6.0 * d2 / (n * (n * n - 1))
+
+
+def _optimal_scale(d_orig, d_proj):
+    """Scale d_proj by s = sum(o*p) / sum(p*p), the least-squares scalar fit to d_orig.
+
+    Kruskal stress-1 is only meaningful when projected distances are on the same
+    scale as the originals.  Dividing by max(d_proj) (the previous convention)
+    inflates stress for methods whose coordinates are not already distance-scaled.
+    """
+    den = sum(p * p for p in d_proj)
+    if den == 0:
+        return list(d_proj)
+    s = sum(o * p for o, p in zip(d_orig, d_proj)) / den
+    return [s * p for p in d_proj]
 
 
 def _kruskal_stress(d_orig, d_proj):
@@ -124,9 +140,10 @@ def run_shepard_analysis(corpus, coords):
         d_orig.append(r.score)
         d_proj.append(_euclidean(id_to_coord[a], id_to_coord[b]))
 
-    # Normalise projected distances to [0,1] for fair comparison
-    max_proj = max(d_proj) if d_proj else 1.0
-    d_proj_norm = [d / max_proj for d in d_proj]
+    # Rescale projected distances by the least-squares scalar so that the
+    # comparison is independent of the (arbitrary) coordinate scale.  The same
+    # rule is used for every method in dimensionality_analysis.py.
+    d_proj_norm = _optimal_scale(d_orig, d_proj)
 
     rho = _spearman(d_orig, d_proj_norm)
     stress = _kruskal_stress(d_orig, d_proj_norm)

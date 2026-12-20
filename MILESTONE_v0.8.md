@@ -1,6 +1,6 @@
 # GEO-LANG v0.8 — Mathematical and Empirical Validation Milestone
 
-**Status:** 🔵 Open  
+**Status:** 🔵 Open (remains open although v1.0 is frozen; see ROADMAP.md "Status reconciliation")  
 **Created:** v0.7.7
 **Updated:** v0.7.9 (proof defect corrected; PCA results published; expert validation framework corrected)
 **Prerequisites:** v0.7.7 (this document)
@@ -80,7 +80,8 @@ solid ground before Phase VII (experimental validation) begins.
 - [-] **Validate PCA projections against original distances**  
   Status: Script exists and runs (v0.7.8); results published in
   `output/pca_validation/pca_validation_results.md` (v0.7.9).  
-  Spearman rho = 0.6096; Kruskal stress-1 = 0.5290; variance explained = 32.3%.
+  Spearman rho = 0.6096; Kruskal stress-1 = 0.4578 (standardised scaling; 0.5290 as originally
+  published with max-normalisation); variance explained = 32.3%.
   Interpretation: 2-D projection is poor (rho < 0.80, stress >> 0.10);
   PCA visualisation must NOT be used to infer precise GEO-LANG distances.
   Open: determine whether higher-dimensional projection (3-D or MDS) gives

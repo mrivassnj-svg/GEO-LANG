@@ -44,7 +44,8 @@ no visualisation changes will be made under the v1.0 label.
 - Quantitative validation results published in
   `output/pca_validation/pca_validation_results.md`:
   - Spearman ρ = 0.6096 (poor rank preservation)
-  - Kruskal stress-1 = 0.5290 (poor fit — far above 0.10 threshold)
+  - Kruskal stress-1 = 0.4578 under the standardised scaling rule (0.5290 as
+    originally published with max-normalisation; poor fit either way — far above 0.10 threshold)
   - Variance explained: 32.3 % (PC1 = 17.7 %, PC2 = 14.7 %)
 - **The 2-D PCA plot is an exploratory overview only.**
   It must not be used to infer precise architectural distances.
@@ -82,11 +83,11 @@ and as inputs to v2.0.
 ## v2.0 — Spatial Representation  *(future research)*
 
 **Geometric dimension: 3-D**  
-**Status: Planned — not started**
+**Status: Preliminary feasibility study complete and frozen (v2.0-exploration); full v2.0 not started**
 
 ### Motivation
 
-The v1.0 PCA results (stress-1 = 0.53) confirm that 2-D is insufficient
+The v1.0 PCA results (stress-1 = 0.46; 0.53 under the original max-normalisation) confirm that 2-D is insufficient
 to represent the GEO-LANG feature space without significant distortion.
 v2.0 investigates whether 3-D reduces distortion to an acceptable level
 (Kruskal stress-1 < 0.10 is a commonly cited threshold for a "good" fit).
@@ -184,7 +185,7 @@ v3.0 work begins only after:
 | Version | Dimension | Focus | Status |
 |---------|-----------|-------|--------|
 | v1.0 | 2-D | Foundational framework; mathematical proofs; exploratory 2-D PCA | **Terminal release** |
-| v2.0 | 3-D | Spatial representation; cluster stability; independent validation | Future research |
+| v2.0 | 3-D | Spatial representation; cluster stability; independent validation | Feasibility study frozen; full study future |
 | v3.0 | 4-D+ | Temporal trajectories; higher-dimensional geometry | Long-term research |
 
 > *Each added dimension should earn its place through measurable improvement
@@ -218,3 +219,24 @@ random-metric nulls). Consequences for the plan above:
    (`version_of`, `dialect_of`, `inspired_by`) agree with the distance-derived
    tree? R is currently not used for scoring (phase_IV_hybrid_geometry.md).
 5. **Leave-one-out axis test** (GHC / PC3) moves from v3.0 to v2.0.
+
+### Status reconciliation (supersedes conflicting wording elsewhere)
+
+| Item | Status | Meaning |
+|------|--------|---------|
+| v1.0 (v0.7.9) | **Frozen** | Mathematical definitions, implementation, 2-D exploratory analysis, documented limitations. Numerical errata only (stress scaling); no new visualisation work under this label. |
+| v0.8 milestone (`MILESTONE_v0.8.md`) | **Open** | Validation items (hypothesis-based triangle tests, 30-implementation synthetic sensitivity run, expert-validation execution) remain open and are tracked there. v1.0 being frozen does not close them. |
+| Dimensionality investigation | **Frozen as preliminary v2.0 feasibility study** | `output/dimensionality_investigation.md` + `output/tree_analysis/`. Reopen only when the criteria below are met. |
+| v2.0 (full) | **Not started** | Requires: corpus >= 20 including derivative clusters (clang, PyPy, GraalVM, Scala); 3-D stress below the random-metric null by more than null variation; GHC/PC3 leave-one-out test; independent expert validation. |
+| v3.0 | **Deferred** | Only if v2.0 results justify 4-D+ or temporal modelling. |
+
+No new feature dimensions, mathematical operators, or framework redesign are
+authorised under this reconciliation.
+
+### Stress scoring rule (standardised)
+
+All stress values are Kruskal stress-1 computed after rescaling projected
+distances by the least-squares scalar fit to the GEO-LANG distances (identical
+for PCA, classical MDS, and SMACOF). Earlier figures used max-normalisation for
+PCA/cMDS and SMACOF's internal value, which overstated PCA/cMDS stress
+(PCA k=2: 0.529 -> 0.458). Spearman rho is unaffected.
