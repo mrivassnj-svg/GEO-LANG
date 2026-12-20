@@ -660,6 +660,144 @@
       }
     },
     {
+      "impl_id": "kotlin_native",
+      "name": "Kotlin/Native",
+      "research_focus": "LLVM-backed AOT Kotlin compiler with ARC memory management and Kotlin Multiplatform native target",
+      "metadata": {
+        "url": "https://kotlinlang.org/docs/native-overview.html",
+        "version_reference": "Kotlin 2.0 / Kotlin/Native 2.0"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "object_oriented", "functional", "generic", "concurrent"],
+          "source": "Kotlin language specification v1.9: https://kotlinlang.org/spec/; Kotlin/Native overview: https://kotlinlang.org/docs/native-overview.html"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Kotlin/Native compiles Kotlin source to native binaries via LLVM backend without a VM at runtime. Kotlin/Native documentation: https://kotlinlang.org/docs/native-overview.html",
+          "note": "Unlike Kotlin/JVM (hybrid_AOT_JIT via HotSpot), Kotlin/Native is strictly AOT — LLVM compiles to native machine code."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "strong", "inferred", "nominative", "parametric", "higher_kinded"],
+          "source": "Kotlin language specification §3 (type system); §4 (type inference). Kotlin uses bidirectional local type inference; generics with declaration-site variance (higher_kinded).",
+          "note": "inferred covers Kotlin's local type inference (val x = ...); higher_kinded covers declaration-site variance (in/out) and type constructors."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["reference_counting", "cyclic_gc", "stack_allocated", "heap_allocated"],
+          "source": "Kotlin/Native memory management documentation: https://kotlinlang.org/docs/native-memory-manager.html; JetBrains blog: 'New memory manager in Kotlin/Native' (2022) https://blog.jetbrains.com/kotlin/2022/08/update-regarding-kotlin-native-memory-management-on-apple-targets/",
+          "note": "Kotlin/Native uses ARC (Automatic Reference Counting = reference_counting) as the primary strategy; a separate cyclic collector (cyclic_gc) handles reference cycles. The legacy 'strict' memory model (object freezing) was removed in Kotlin 1.7.20."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["os_threads", "coroutines", "channels", "shared_memory_mutexes"],
+          "source": "Kotlin/Native concurrency guide: https://kotlinlang.org/docs/native-concurrency.html; kotlinx.coroutines native documentation: https://github.com/Kotlin/kotlinx.coroutines; Kotlin coroutines design document: https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md",
+          "note": "Kotlin coroutines compile to state machines (coroutines); channels are CSP-style from kotlinx.coroutines; os_threads are POSIX threads on Linux/macOS."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_plus_plus_FFI", "C_ABI", "Windows_ABI"],
+          "source": "Kotlin/Native interoperability with C: https://kotlinlang.org/docs/native-c-interop.html; Objective-C/Swift interop: https://kotlinlang.org/docs/native-objc-interop.html",
+          "note": "Kotlin/Native provides bidirectional Objective-C/Swift interop on Apple targets (mapped to C_plus_plus_FFI as closest canonical term — no Objective_C_interop in taxonomy yet)."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "HIR", "MIR", "optimizer", "code_generator", "linker"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "HIR"],
+              ["HIR", "MIR"],
+              ["MIR", "optimizer"],
+              ["optimizer", "code_generator"],
+              ["code_generator", "linker"]
+            ]
+          },
+          "note": "Kotlin frontend: parser → PSI/AST → IR (mapped to HIR) → backend IR (MIR) → LLVM IR (optimizer) → LLVM code generator → linker. kotlin-ir-backend-common provides the IR lowerings.",
+          "source": "Kotlin compiler source: compiler/ir/backend.native/; JetBrains blog: 'Kotlin/Native compiler internals' https://blog.jetbrains.com/kotlin/2021/02/the-kotlin-compiler-journey/; LLVM backend: https://llvm.org/docs/CodeGenerator.html"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "coroutines", "pattern_matching", "tail_call_optimisation"],
+          "source": "Kotlin language specification §9.16 (exceptions); §11.7 (coroutines); §8.3 (when expression = pattern_matching); Kotlin TCO via tailrec modifier: https://kotlinlang.org/docs/functions.html#tail-recursive-functions",
+          "note": "Kotlin when-expression provides exhaustive pattern matching over sealed classes; tailrec guarantees TCO for tail-recursive functions."
+        }
+      },
+      "term_maps": {
+        "F-MEMORY": [
+          {
+            "canonical": "reference_counting",
+            "native": "ARC",
+            "source": "Kotlin/Native memory management docs: https://kotlinlang.org/docs/native-memory-manager.html; JetBrains blog 2022 (new memory manager)",
+            "note": "ARC = Automatic Reference Counting. Kotlin/Native's primary memory management strategy since Kotlin 1.7.20"
+          },
+          {
+            "canonical": "cyclic_gc",
+            "native": "cycle_collector",
+            "source": "Kotlin/Native memory management docs §'Garbage collection algorithm': https://kotlinlang.org/docs/native-memory-manager.html#garbage-collection-algorithm",
+            "note": "A concurrent, stop-the-world-free cycle collector runs alongside ARC to collect reference cycles"
+          }
+        ],
+        "F-CONCURRENCY": [
+          {
+            "canonical": "coroutines",
+            "native": "kotlin_coroutines",
+            "source": "kotlinx.coroutines for Kotlin/Native: https://github.com/Kotlin/kotlinx.coroutines; Kotlin coroutines KEEP: https://github.com/Kotlin/KEEP/blob/master/proposals/coroutines.md",
+            "note": "Kotlin coroutines are compiler-transformed state machines; on Native they run on a thread pool"
+          },
+          {
+            "canonical": "channels",
+            "native": "Channel",
+            "source": "kotlinx.coroutines Channel API: https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.channels/-channel/",
+            "note": "CSP-style channels from kotlinx.coroutines; rendezvous, buffered, conflated variants"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "Kotlin_IR",
+            "source": "Kotlin compiler source: compiler/ir/ir.tree/; JetBrains blog 'The Kotlin compiler journey' https://blog.jetbrains.com/kotlin/2021/02/the-kotlin-compiler-journey/",
+            "note": "Kotlin IR (Intermediate Representation) is the unified high-level IR introduced in Kotlin 1.5; maps to HIR"
+          },
+          {
+            "canonical": "MIR",
+            "native": "backend_IR",
+            "source": "Kotlin/Native backend: compiler/ir/backend.native/src/; kotlinx serialization compiler plugin",
+            "note": "Kotlin/Native performs IR lowerings (desugaring, inlining, ARC insertion) before emitting LLVM IR; this lowered form maps to MIR"
+          },
+          {
+            "canonical": "optimizer",
+            "native": "LLVM_IR",
+            "source": "LLVM language reference: https://llvm.org/docs/LangRef.html; Kotlin/Native LLVM backend: compiler/ir/backend.native/src/org/jetbrains/kotlin/backend/konan/llvm/",
+            "note": "Kotlin/Native emits LLVM IR and relies on LLVM's optimisation passes (mem2reg, inlining, etc.)"
+          },
+          {
+            "canonical": "code_generator",
+            "native": "LLVM_codegen",
+            "source": "LLVM code generator: https://llvm.org/docs/CodeGenerator.html",
+            "note": "LLVM's target-specific code generation backend produces native machine code from optimised LLVM IR"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "pattern_matching",
+            "native": "when_expression",
+            "source": "Kotlin language specification §8.3 (when expression): https://kotlinlang.org/spec/expressions.html#when-expressions",
+            "note": "Kotlin when-expression over sealed classes/enums provides exhaustive structural pattern matching"
+          },
+          {
+            "canonical": "tail_call_optimisation",
+            "native": "tailrec",
+            "source": "Kotlin docs: https://kotlinlang.org/docs/functions.html#tail-recursive-functions",
+            "note": "The tailrec modifier guarantees TCO for tail-recursive functions; compiler error if not tail-recursive"
+          }
+        ]
+      }
+    },
+    {
       "impl_id": "luajit",
       "name": "LuaJIT",
       "research_focus": "Tracing JIT compilation and embeddable scripting",
