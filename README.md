@@ -6,16 +6,16 @@ A research framework for representing, classifying, and comparing programming
 language implementations using a shared mathematical ontology grounded in
 formal set theory, category theory, and geometric encoding.
 
-> **Current state (v0.7.9 / v1.0 terminal release):** GEO-LANG v1.0 is the
-> foundational, 2-D release of the framework.  The implementation maps language
-> implementations into a typed product space
-> `G = G_SET × G_CAT × G_REL × G_DGRAPH × G_GRAPH × G_SEM` using Jaccard and
-> angular-distance operators.  All component distances are proved to be full
-> metrics; the aggregate hybrid distance is a pseudo-metric over a fixed
-> comparison domain.  The 2-D PCA projection is published as an **exploratory
-> overview only** (Spearman ρ = 0.61, stress-1 = 0.53 — high distortion).
-> See [ROADMAP.md](ROADMAP.md) for the announced v2.0 (3-D spatial) and v3.0
-> (4-D+) research trajectories.
+> **Current state (v0.9 / active development):** GEO-LANG has expanded from its
+> foundational pairwise comparison framework into a hierarchical classification
+> system.  The corpus now covers **20 implementations** (307 automated tests).
+> Average-linkage clustering over the 190-pair distance matrix reveals five
+> architectural families at cut=0.73.  `IncompleteDistanceMatrix` is raised on
+> any missing pair — zero-fill is explicitly rejected.  Cluster centroids exclude
+> UNKNOWN/NOT_APPLICABLE dimensions and preserve graph edges.  `stable_clusters()`
+> now correctly classifies NEW clusters as topology changes.  See
+> [PHASES.md](PHASES.md) for phase status and [ROADMAP.md](ROADMAP.md) for
+> future directions.
 
 ---
 
@@ -29,7 +29,7 @@ formal set theory, category theory, and geometric encoding.
 | [IV](phases/IV/README.md)  | Geometric encoding and transformations | 🔵 In progress |
 | [V](phases/V/README.md)   | Classification invariants and proofs | 🔵 In progress |
 | [VI](phases/VI/README.md)  | Reference implementation | ✅ Terminal (v1.0 / v0.7.9) |
-| [VII](phases/VII/README.md) | Experimental validation across languages | 🟡 Planned |
+| [VII](phases/VII/README.md) | Experimental validation across languages | 🟢 Active |
 | [VIII](phases/VIII/README.md)| Research publication and reproducible specification | 🟡 Planned |
 
 Legend: 🟢 Active · 🔵 In progress · 🟡 Planned · ✅ Complete
@@ -68,8 +68,8 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 280+ automated tests
-│   ├── data/         # Pilot corpus (GCC, CPython, GHC, SWI-Prolog, +6)
+│   ├── tests/        # 307 automated tests
+│   ├── data/         # Pilot corpus (20 implementations)
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -79,43 +79,40 @@ GEO-LANG/
 
 ---
 
-## Corpus (10 implementations)
+## Corpus (20 implementations)
 
-| Implementation | Primary research focus |
-|----------------|------------------------|
-| GCC            | Multi-language compilation architecture |
-| CPython        | Bytecode and virtual-machine execution |
-| GHC            | Functional compilation and type systems |
-| SWI-Prolog     | Logic execution, unification, and search |
-| LuaJIT         | Trace JIT and embeddable scripting |
-| Coq            | Proof assistant and dependent types |
-| OCaml          | Functional + multi-core parallelism |
-| Rust (rustc)   | Ownership model and zero-cost abstractions |
-| Java HotSpot   | Tiered AOT/JIT and managed runtime |
-| Erlang/OTP     | Actor model and fault-tolerant concurrency |
+| Implementation | Cluster (cut=0.73) | Primary research focus |
+|----------------|-------------------|------------------------|
+| GCC            | C1 AOT Compiled   | Multi-language compilation architecture |
+| Rust (rustc)   | C1 AOT Compiled   | Ownership model and zero-cost abstractions |
+| Go (go_runtime)| C1 AOT Compiled   | Concurrent GC runtime, escape analysis |
+| Kotlin/Native  | C1 AOT Compiled   | LLVM backend, multiplatform AOT |
+| MLton          | C1 AOT Compiled   | Whole-program SML optimisation |
+| Zig            | C1 AOT Compiled   | comptime, manual memory, LLVM backend |
+| Java HotSpot   | C1 AOT Compiled   | Tiered AOT/JIT and managed runtime |
+| OCaml          | C1 AOT Compiled   | Functional + multi-core parallelism |
+| Coq            | C1 AOT Compiled   | Proof assistant and dependent types |
+| GraalVM Native | C1 AOT Compiled   | Substrate VM AOT, Graal IR, virtual threads |
+| CPython        | C2 Bytecode/VM    | Bytecode and virtual-machine execution |
+| Erlang/OTP     | C2 Bytecode/VM    | Actor model and fault-tolerant concurrency |
+| LuaJIT         | C2 Bytecode/VM    | Trace JIT and embeddable scripting |
+| V8             | C2 Bytecode/VM    | Ignition bytecode + TurboFan JIT |
+| Racket         | C2 Bytecode/VM    | Macro tower, Chez Scheme, gradual typing |
+| Janet          | C2 Bytecode/VM    | Register-based Lisp VM, fiber coroutines |
+| MicroPython    | C2 Bytecode/VM    | Constrained bytecode VM, fixed-heap GC |
+| GHC            | C3 Purely Functional | Functional compilation and type systems |
+| SWI-Prolog     | C4 Logic/WAM      | Logic execution, unification, and search |
+| Wasmtime       | C5 JIT Compiled   | Wasm/Cranelift JIT, linear memory, WASI |
 
-Selected pairwise similarity scores (8 dimensions, VERIFIED evidence only,
-equal-weight mean — see Issue 4 notes in [PHASES.md](PHASES.md)):
+**Cluster topology** at cut=0.73 (5 clusters) and cut=0.78 (4 clusters, Wasmtime merges into C1).
+Wasmtime's singleton at cut=0.73 is a genuine architectural signal: its flat linear memory model
+and WASM validation pre-pass distinguish it from both AOT-compiled and bytecode-VM families.
 
-| Pair | Score |
-|------|-------|
-| gcc / rustc | 0.443 |
-| rustc / hotspot | 0.443 |
-| ocaml / rustc | 0.442 |
-| gcc / cpython | 0.140 |
-| gcc / ghc | 0.113 |
-| cpython / ghc | 0.103 |
-| cpython / swi_prolog | 0.098 |
-| swi_prolog / erlang_otp | 0.139 |
-| gcc / swi_prolog | 0.046 |
-| ghc / swi_prolog | 0.046 |
-| **Average (45 pairs)** | **0.196** |
-
-Higher scores among the new implementations reflect genuine shared
-architectural properties (e.g. gcc/rustc both AOT-compile to native ELF,
-share C ABI and similar pipeline stages).  The ontology continues to preserve
-rather than erase differences — swi_prolog/gcc scores 0.046 despite both
-appearing in the same corpus.
+> **Note on dimensionality analysis:** the stress-curve and PCA results
+> published previously were computed on the original 10-implementation corpus.
+> They must not be interpreted as results for the current 20-implementation
+> corpus.  A fresh dimensionality analysis on all 20 implementations is planned
+> as part of Phase VII stabilisation.
 
 ---
 
@@ -149,8 +146,9 @@ appearing in the same corpus.
 | v0.7.8 | F-CONCURRENCY pair-normalised GED replaced by Jaccard combined (node+edge universe); full metric proved Theorem 7.2; F-CONCURRENCY upgraded APPROXIMATE → EXACT; F-COMPILATION proof added; `scripts/validate_pca.py`; 280 tests |
 | v0.7.9 | Proof-defect in §7.2.3 corrected (incomplete M4 derivation; Kosub 2019 cited); PCA validation results published (ρ=0.61, stress=0.53, 32% variance); expert_validation.py framing corrected (pilot set is not independent validation); MILESTONE_v0.8.md reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
-| v2.0 | Future — 3-D spatial representation; MDS stress evaluation; independent expert validation; cluster stability. See [ROADMAP.md](ROADMAP.md). |
-| v3.0 | Long-term — 4-D+ geometry; temporal trajectories; higher-dimensional methods. See [ROADMAP.md](ROADMAP.md). |
+| v0.8 | Hypothesis property tests (INV-29b); synthetic sensitivity analysis; `cluster.py` hierarchy module; `stable_clusters()` topology monitor; Colab-compatible cluster analysis notebook; expert validation plan |
+| **v0.9** | **Current.** Corpus expanded to 20 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
+| v2.0 | Future — fresh dimensionality analysis on 20-impl corpus; independent expert validation; version-stability entries (gcc_10, gcc_13); corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
 
 ---
 

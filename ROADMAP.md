@@ -91,10 +91,37 @@ and as inputs to v2.0.
 
 ---
 
+## v0.9 — Classification Framework Stabilisation  *(current active work)*
+
+**Status: Active (this release)**
+
+### What was completed in v0.9
+
+- Corpus expanded from 10 → 20 VERIFIED implementations (190 pairwise distances).
+  Five new additions: GraalVM Native Image, Wasmtime, MicroPython, Racket, Janet.
+- Hierarchical cluster module (`geolang/cluster.py`) with four correctness fixes:
+  1. `IncompleteDistanceMatrix` replaces silent zero-fill for missing pairs.
+  2. Cluster centroids skip UNKNOWN/NOT_APPLICABLE dimensions; graph edges preserved.
+  3. NEW cluster events set `is_stable = False` in `StabilityReport`.
+  4. `ClusterAssignment.mean_distance_to_members` replaces misleading `distance_to_centroid`.
+- 23 new cluster-correctness tests (`tests/test_cluster.py`) wired into CI.
+- Total: **307 automated tests** across 4 Python versions.
+- README, ROADMAP, PHASES.md reconciled with implementation state.
+
+### Open items before v2.0 can begin
+
+1. Fresh dimensionality stress-curve analysis on the 20-impl corpus
+   (prior results were computed on n=10; must not be carried forward).
+2. Independent expert validation execution (recruit ≥3 assessors per
+   `specs/phase_VII_expert_validation.md`).
+3. Version-stability corpus entries (gcc_10, gcc_13).
+
+---
+
 ## v2.0 — Spatial Representation  *(future research)*
 
-**Geometric dimension: 3-D**  
-**Status: Planned — not started**
+**Geometric dimension: 3-D**
+**Status: Planned — entry criteria not yet met (see above)**
 
 ### Motivation
 
@@ -102,53 +129,39 @@ The v1.0 PCA results (stress-1 = 0.53) confirm that 2-D is insufficient
 to represent the GEO-LANG feature space without significant distortion.
 v2.0 investigates whether 3-D reduces distortion to an acceptable level
 (Kruskal stress-1 < 0.10 is a commonly cited threshold for a "good" fit).
+The dimensionality analysis must be recomputed on the 20-impl corpus before
+any claim about optimal k can be made.
 
 ### Research questions
 
-1. Does 3-D PCA or MDS achieve stress-1 < 0.10 on the pilot corpus?
-2. Are the architectural clusters identified in 2-D (compilation-focused,
-   VM-based, logic/proof) stable in 3-D?
+1. Does 3-D PCA or MDS achieve stress-1 < 0.10 on the 20-implementation corpus?
+2. Are the five architectural clusters (AOT, Bytecode/VM, Purely Functional,
+   Logic/WAM, Wasmtime singleton) stable in 3-D?
 3. What does the third principal component represent architecturally?
-   (Hypothesis: it captures the GC / ownership / manual memory axis.)
-4. Is interactive 3-D visualisation interpretable by domain experts, or
-   does the added dimension obscure rather than clarify relationships?
-5. **Does GEO-LANG measure language-family similarity or implementation-
-   architecture similarity — and are these two distinct constructs?**
-   The v1.0 pilot evaluation (ρ = 0.72 against paradigm-taxonomy expert
-   distances) shows systematic over-separation for gcc/rustc, ghc/ocaml,
-   and luajit/hotspot.  These are pairs that share a *paradigm family* but
-   differ in *implementation architecture*.  The pattern is consistent and
-   directional.  v2.0 must test whether GEO-LANG distances correlate more
-   strongly with *implementation-specialist* judgments than with paradigm
-   taxonomies.  If yes, the disagreements are a contribution, not a defect.
-   See `specs/construct_validity.md` for the full analysis and test agenda.
+4. **Does GEO-LANG measure language-family similarity or implementation-
+   architecture similarity?**  The v1.0 pilot evaluation (ρ = 0.72) shows
+   systematic over-separation for gcc/rustc, ghc/ocaml, luajit/hotspot.
+   v2.0 must test whether GEO-LANG distances correlate more strongly with
+   *implementation-specialist* judgments than with paradigm taxonomies.
+   See `specs/construct_validity.md` for the test agenda.
 
 ### Planned work
 
-- **MDS and t-SNE / UMAP evaluation**: compare stress-1 across k = 2, 3, 4
-  components to find the elbow in the stress curve.
-- **3-D Shepard diagram**: repeat the Spearman ρ and stress-1 analysis
-  from v1.0 at k = 3.
-- **Cluster stability analysis**: compute silhouette scores for
-  qualitative architectural clusters at k = 2 and k = 3.
-- **Interactive visualisation**: Three.js or Plotly 3-D scatter, exported
-  as a self-contained HTML artefact.
-- **Corpus expansion prerequisite**: at least 20 implementations are
-  needed for 3-D MDS to be statistically meaningful (minimum n for
-  reliable stress estimation with 3 coordinates).
-- **Independent expert validation**: the Phase VII protocol defined in
-  `scripts/expert_validation.py` must be executed before any 3-D
-  visualisation is claimed to reflect expert agreement.
+- Recompute stress-vs-k curve (k = 2..7) on the full 20-impl corpus.
+- 3-D Shepard diagram: repeat Spearman ρ and stress-1 at k = 3.
+- Cluster stability: silhouette scores at the new corpus size.
+- Interactive 3-D visualisation (Plotly / Three.js, self-contained HTML).
+- Independent expert validation: execute `specs/phase_VII_expert_validation.md`.
+- Corpus expansion to 25+ (Lean/Agda for proof-cluster split test;
+  gcc_10/gcc_13 for version-stability entries).
 
 ### Entry criterion
 
 v2.0 work begins only after:
-1. MILESTONE_v0.8.md DoD items 2 (hypothesis tests), 5 (synthetic corpus),
-   and 6 (expert validation plan) are closed.
-2. The pilot corpus has been expanded to at least 20 implementations.
-3. A 3-D stress-1 measurement shows measurable improvement over 2-D.
-4. The construct-validity audit of the five pilot disagreement pairs is
-   complete (`specs/construct_validity.md` §6, Test C).
+1. Fresh dimensionality analysis on 20-impl corpus is complete and published.
+2. Independent expert validation is executed (not just planned).
+3. A 3-D stress-1 measurement shows improvement over 2-D.
+4. `specs/construct_validity.md` §6 Test C is complete.
 
 ---
 
@@ -208,8 +221,9 @@ v3.0 work begins only after:
 | Version | Dimension | Focus | Status |
 |---------|-----------|-------|--------|
 | v1.0 | 2-D | Foundational framework; mathematical proofs; exploratory 2-D PCA | **Terminal release** |
-| v2.0 | 3-D | Spatial representation; cluster stability; independent validation | Future research |
-| v3.0 | 4-D+ | Temporal trajectories; higher-dimensional geometry | Long-term research |
+| **v0.9** | 2-D | Corpus 20 impls; cluster correctness fixes; 307 tests | **Current** |
+| v2.0 | 3-D | Spatial representation; cluster stability; independent validation | Planned |
+| v3.0 | 4-D+ | Temporal trajectories; higher-dimensional geometry | Long-term |
 
 > *Each added dimension should earn its place through measurable improvement
 > and interpretability.  MDS research commonly evaluates stress across
@@ -217,5 +231,5 @@ v3.0 work begins only after:
 
 ---
 
-*Document status: v0.7.9 — initial announcement.*  
+*Document status: v0.9 — updated to reflect corpus expansion and cluster correctness work.*
 *Maintained in: `ROADMAP.md` (this file).*

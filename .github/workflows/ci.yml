@@ -34,6 +34,10 @@ jobs:
         working-directory: GEO-LANG_v0_6
         run: python -m pytest tests/test_invariants.py tests/test_invariants_hypothesis.py -v
 
+      - name: Run cluster correctness tests
+        working-directory: GEO-LANG_v0_6
+        run: python -m pytest tests/test_cluster.py -v
+
       - name: Run demo (smoke test)
         working-directory: GEO-LANG_v0_6
         run: python -m geolang.demo

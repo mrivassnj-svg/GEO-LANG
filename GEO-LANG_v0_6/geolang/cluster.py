@@ -44,11 +44,12 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, FrozenSet, List, Optional, Tuple
+from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 from .compare import compare_all_pairs
 from .corpus import Corpus
-from .embed import encode_record, distance as _geo_distance
+from .embed import encode_record, distance as _geo_distance, EvidenceState
+from .evidence import EvidenceLevel
 from .model import DIMENSIONS, FeatureRecord
 from .taxonomy import TAXONOMY
 
@@ -56,6 +57,36 @@ from .taxonomy import TAXONOMY
 # ---------------------------------------------------------------------------
 # DistanceMatrix
 # ---------------------------------------------------------------------------
+
+# Sentinel used in the internal matrix to mark a pair that produced no
+# comparable dimensions.  It is never exposed to callers — from_corpus()
+# raises IncompleteDistanceMatrix if any off-diagonal entry remains as this
+# value after all comparisons have been processed.
+_MISSING = float("nan")
+
+
+class IncompleteDistanceMatrix(ValueError):
+    """
+    Raised by DistanceMatrix.from_corpus() when one or more implementation
+    pairs produced no valid distance score.
+
+    A missing distance cannot be silently substituted with zero (which would
+    mean "identical") or any other arbitrary constant without introducing
+    mathematical artefacts into the linkage tree.  The caller must decide how
+    to handle incomparable pairs before clustering proceeds.
+    """
+    def __init__(self, missing_pairs: List[Tuple[str, str]]) -> None:
+        self.missing_pairs = missing_pairs
+        pairs_str = ", ".join(f"({a}, {b})" for a, b in missing_pairs[:5])
+        ellipsis = f" … and {len(missing_pairs) - 5} more" if len(missing_pairs) > 5 else ""
+        super().__init__(
+            f"DistanceMatrix is incomplete: {len(missing_pairs)} pair(s) "
+            f"produced no valid distance score and cannot be silently filled "
+            f"with zero (zero = identical).  Pairs: {pairs_str}{ellipsis}.  "
+            f"Inspect the corpus entries for these pairs and ensure at least "
+            f"one shared PRESENT dimension exists."
+        )
+
 
 @dataclass
 class DistanceMatrix:
@@ -75,11 +106,26 @@ class DistanceMatrix:
 
     @classmethod
     def from_corpus(cls, corpus: Corpus) -> "DistanceMatrix":
-        """Compute the full pairwise distance matrix from a Corpus."""
+        """
+        Compute the full pairwise distance matrix from a Corpus.
+
+        Raises
+        ------
+        IncompleteDistanceMatrix
+            If any implementation pair produces no valid distance score (i.e.
+            they share no PRESENT dimensions).  Silently substituting zero
+            would treat incomparable pairs as identical, corrupting the linkage
+            tree.
+        """
         ids = sorted(corpus.impl_ids)
         n = len(ids)
         idx = {iid: i for i, iid in enumerate(ids)}
-        mat = [[0.0] * n for _ in range(n)]
+        # Initialise with _MISSING sentinel — never zero — so we can detect
+        # pairs that were skipped.
+        mat: List[List[float]] = [[_MISSING] * n for _ in range(n)]
+        # Diagonal is always zero (each implementation is identical to itself).
+        for i in range(n):
+            mat[i][i] = 0.0
 
         pairs = compare_all_pairs(corpus)
         for r in pairs:
@@ -91,6 +137,16 @@ class DistanceMatrix:
                 continue
             mat[i][j] = r.score
             mat[j][i] = r.score
+
+        # Reject the matrix if any off-diagonal entry is still the sentinel.
+        missing: List[Tuple[str, str]] = []
+        for i in range(n):
+            for j in range(i + 1, n):
+                if math.isnan(mat[i][j]):
+                    missing.append((ids[i], ids[j]))
+
+        if missing:
+            raise IncompleteDistanceMatrix(missing)
 
         return cls(ids=ids, matrix=mat)
 
@@ -367,9 +423,20 @@ class ClusterProfile:
         """
         members = raw.members
 
-        # Gather per-dimension term sets for members
+        # Gather per-dimension term sets for members.
+        # Only include dimensions where the evidence state is PRESENT — skipping
+        # UNKNOWN, NOT_APPLICABLE, and CONFLICTING so that "we don't know" is
+        # never conflated with "the term is absent".
+        # For graph-valued dimensions (F-COMPILATION, F-CONCURRENCY) we extract
+        # BOTH nodes AND edges as terms (edges serialised as "src→dst") so that
+        # structural information is not discarded.
         dim_term_sets: Dict[str, List[FrozenSet[str]]] = {d: [] for d in DIMENSIONS}
         exec_modes: List[str] = []
+        _absent_levels = {
+            EvidenceLevel.UNKNOWN,
+            EvidenceLevel.NOT_APPLICABLE,
+            EvidenceLevel.CONFLICTING,
+        }
 
         for impl_id in members:
             rec = corpus.get(impl_id)
@@ -377,8 +444,21 @@ class ClusterProfile:
                 continue
             for dim_id in DIMENSIONS:
                 ann = rec.get(dim_id)
+                # Skip dimensions where we lack evidence — do NOT append an
+                # empty frozenset, which would dilute centroid frequencies.
+                if ann.level in _absent_levels or ann.value is None:
+                    continue
                 v = ann.value
-                if hasattr(v, "nodes"):          # Graph type
+                if hasattr(v, "nodes") and hasattr(v, "edges"):
+                    # Graph type (ConcurrencyGraph or similar): preserve both
+                    # nodes and edges as distinct terms.
+                    node_terms: FrozenSet[str] = frozenset(v.nodes)
+                    edge_terms: FrozenSet[str] = frozenset(
+                        f"{a}\u2192{b}" for a, b in v.edges
+                    )
+                    dim_term_sets[dim_id].append(node_terms | edge_terms)
+                elif hasattr(v, "nodes"):
+                    # Graph with nodes only
                     dim_term_sets[dim_id].append(frozenset(v.nodes))
                 elif isinstance(v, (set, frozenset)):
                     dim_term_sets[dim_id].append(frozenset(v))
@@ -388,8 +468,8 @@ class ClusterProfile:
                     dim_term_sets[dim_id].append(frozenset({v}))
                     if dim_id == "F-EXECUTION":
                         exec_modes.append(v)
-                else:
-                    dim_term_sets[dim_id].append(frozenset())
+                # Any other type: skip rather than append an empty set that
+                # would silently reduce term frequencies.
 
         # Centroid: majority (≥50%) per dimension
         centroid = {
@@ -403,7 +483,8 @@ class ClusterProfile:
             for dim_id in DIMENSIONS
         }
 
-        # Discriminating terms vs all other clusters combined
+        # Discriminating terms vs all other clusters combined.
+        # Uses the same evidence-aware extraction logic as the member loop above.
         discriminating: Dict[str, List[Tuple[str, float]]] = {}
         if all_clusters:
             other_members = [
@@ -417,8 +498,14 @@ class ClusterProfile:
                     continue
                 for dim_id in DIMENSIONS:
                     ann = rec.get(dim_id)
+                    if ann.level in _absent_levels or ann.value is None:
+                        continue
                     v = ann.value
-                    if hasattr(v, "nodes"):
+                    if hasattr(v, "nodes") and hasattr(v, "edges"):
+                        other_dim_sets[dim_id].append(
+                            frozenset(v.nodes) | frozenset(f"{a}\u2192{b}" for a, b in v.edges)
+                        )
+                    elif hasattr(v, "nodes"):
                         other_dim_sets[dim_id].append(frozenset(v.nodes))
                     elif isinstance(v, (set, frozenset)):
                         other_dim_sets[dim_id].append(frozenset(v))
@@ -426,8 +513,6 @@ class ClusterProfile:
                         other_dim_sets[dim_id].append(frozenset(v))
                     elif isinstance(v, str):
                         other_dim_sets[dim_id].append(frozenset({v}))
-                    else:
-                        other_dim_sets[dim_id].append(frozenset())
 
             for dim_id in DIMENSIONS:
                 in_freq = term_frequencies[dim_id]
@@ -509,14 +594,24 @@ def _infer_label(exec_modes: List[str], centroid: Dict[str, FrozenSet[str]]) -> 
 
 @dataclass
 class ClusterAssignment:
-    """Result of classifying a new FeatureRecord into the cluster space."""
+    """
+    Result of classifying a new FeatureRecord into the cluster space.
+
+    Attributes
+    ----------
+    mean_distance_to_members:
+        Average GEO-LANG distance from the new record to all members of the
+        assigned cluster (average-linkage rule — consistent with how the
+        clusters were built).  This is NOT the distance to a mathematical
+        centroid vector; it is the mean distance to individual members.
+    """
     impl_id: str
     assigned_cluster_id: str
     assigned_label: str
-    distance_to_centroid: float
+    mean_distance_to_members: float
     runner_up_cluster_id: Optional[str]
     runner_up_distance: float
-    confidence_gap: float            # distance_runner_up − distance_assigned
+    confidence_gap: float            # distance_runner_up − mean_distance_to_members
     per_cluster_distances: Dict[str, float]
 
 
@@ -572,7 +667,7 @@ def classify(
         impl_id=record.impl_id,
         assigned_cluster_id=best_id,
         assigned_label=best_profile.label,
-        distance_to_centroid=round(best_dist, 6),
+        mean_distance_to_members=round(best_dist, 6),
         runner_up_cluster_id=runner_id,
         runner_up_distance=round(runner_dist, 6),
         confidence_gap=round(runner_dist - best_dist, 6),
@@ -847,7 +942,11 @@ def stable_clusters(
             ))
 
     # ── Determine overall stability ───────────────────────────────────────────
-    structural_changes = [e for e in events if e.event_type in ("SPLIT", "MERGE")]
+    # A NEW cluster is a topology change: a cluster boundary that did not exist
+    # in the reference partition has emerged.  It is not safe to call the result
+    # "stable" when the number of clusters has changed, even if no existing
+    # cluster was split or merged.
+    structural_changes = [e for e in events if e.event_type in ("SPLIT", "MERGE", "NEW")]
     is_stable = len(structural_changes) == 0
 
     if is_stable:
@@ -859,15 +958,18 @@ def stable_clusters(
                 f"{len(clusters_new)} clusters."
             )
         else:
-            summary = f"✓ STABLE — no changes detected."
+            summary = "✓ STABLE — no changes detected."
     else:
         n_splits = sum(1 for e in structural_changes if e.event_type == "SPLIT")
         n_merges = sum(1 for e in structural_changes if e.event_type == "MERGE")
+        n_new    = sum(1 for e in structural_changes if e.event_type == "NEW")
         parts = []
         if n_splits:
             parts.append(f"{n_splits} split(s)")
         if n_merges:
             parts.append(f"{n_merges} merge(s)")
+        if n_new:
+            parts.append(f"{n_new} new cluster(s)")
         summary = (
             f"⚠ TOPOLOGY CHANGED — {' and '.join(parts)} detected after "
             f"adding {{{', '.join(added_impls)}}}.  "
