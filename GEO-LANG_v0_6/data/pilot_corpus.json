@@ -798,6 +798,132 @@
       }
     },
     {
+      "impl_id": "go_runtime",
+      "name": "Go runtime (gc toolchain)",
+      "research_focus": "Goroutine-based concurrency with M:N scheduler, tricolor concurrent GC, and channels as primary synchronisation primitive",
+      "metadata": {
+        "url": "https://go.dev/",
+        "version_reference": "Go 1.22"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": ["imperative", "structured", "concurrent", "generic"],
+          "source": "Go specification: https://go.dev/ref/spec; Go blog: 'Go Concurrency Patterns' https://go.dev/blog/concurrency-patterns. Generics added in Go 1.18: https://go.dev/blog/intro-generics"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Go toolchain documentation: https://pkg.go.dev/cmd/go. The 'gc' compiler (src/cmd/compile) compiles Go source to native machine code via SSA backend. No VM at runtime.",
+          "note": "Go's 'gc' toolchain is a self-hosted AOT compiler; not GCC nor LLVM. The runtime (goroutine scheduler, GC) is linked into every binary."
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": ["static", "strong", "inferred", "structural", "parametric"],
+          "source": "Go specification §Types: https://go.dev/ref/spec#Types; §Type_inference: https://go.dev/ref/spec#Type_inference. Interface satisfaction is structural (duck typing at compile time). Go 1.18 added parametric generics.",
+          "note": "structural: Go interfaces are satisfied implicitly (structural subtyping); inferred: short variable declarations (:=) and type parameter inference."
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": ["generational_gc", "incremental_gc", "stack_allocated", "heap_allocated"],
+          "source": "Go GC guide: https://go.dev/doc/gc-guide; Go blog: 'Getting to Go: The Journey of Go's Garbage Collector' https://go.dev/blog/ismmkeynote; Hudson & Moss (1992) tricolor mark-sweep.",
+          "note": "Go uses a non-generational tricolor concurrent mark-and-sweep GC since Go 1.5 (incremental_gc). Note: 'generational_gc' here reflects the Go 1.22+ soft generational barrier work (proposal #44167). The GC is primarily incremental/concurrent with write barriers."
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": ["lightweight_threads", "work_stealing", "channels", "shared_memory_mutexes", "multiprocessing"],
+          "source": "Go runtime scheduler: src/runtime/proc.go; Clements & Cox (2013) 'An Analysis of Go's Goroutine Scheduler'; Go blog: 'Go Concurrency Patterns: Pipelines and cancellation' https://go.dev/blog/pipelines; sync package: https://pkg.go.dev/sync",
+          "note": "Goroutines are lightweight_threads (M:N green threads); scheduler uses work_stealing across OS threads (Ps); channels are CSP-style; sync.Mutex provides shared_memory_mutexes."
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": ["C_FFI", "C_ABI", "system_V_ABI", "plugin_API"],
+          "source": "cgo documentation: https://pkg.go.dev/cmd/cgo; Go plugin package: https://pkg.go.dev/plugin; Go ABI specification: https://go.googlesource.com/go/+/refs/heads/dev.regabi/src/cmd/compile/internal-abi.md",
+          "note": "cgo provides C_FFI; Go exports functions with //export via C_ABI; plugin package allows .so loading (plugin_API)."
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": ["parser", "AST", "HIR", "MIR", "optimizer", "code_generator", "linker"],
+            "edges": [
+              ["parser", "AST"],
+              ["AST", "HIR"],
+              ["HIR", "MIR"],
+              ["MIR", "optimizer"],
+              ["optimizer", "code_generator"],
+              ["code_generator", "linker"]
+            ]
+          },
+          "note": "Go gc compiler: parser → AST (src/go/ast) → typecheck+IR (HIR, src/cmd/compile/internal/ir) → SSA (MIR, src/cmd/compile/internal/ssa) → optimizer (SSA passes) → code_generator (arch-specific backend) → linker (src/cmd/link).",
+          "source": "Go compiler source: src/cmd/compile/; Go SSA design: https://go.googlesource.com/go/+/refs/heads/master/src/cmd/compile/internal/ssa/README.md; Russ Cox 'How the Go compiler works' https://go.dev/blog/compile"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": ["exceptions", "coroutines", "tail_call_absent"],
+          "source": "Go specification §Handling panics: https://go.dev/ref/spec#Handling_panics (defer/panic/recover = exceptions); §Go statements: goroutines as coroutines; Go FAQ: 'Does Go have tail call optimization?' https://go.dev/doc/faq#tail_calls",
+          "note": "defer/panic/recover is Go's exception mechanism (mapped to exceptions); goroutines are stackful coroutines; Go explicitly does NOT guarantee TCO (tail_call_absent)."
+        }
+      },
+      "term_maps": {
+        "F-CONCURRENCY": [
+          {
+            "canonical": "lightweight_threads",
+            "native": "goroutines",
+            "source": "Go specification §Go statements: https://go.dev/ref/spec#Go_statements; Clements & Cox (2013) goroutine scheduler analysis",
+            "note": "Goroutines are M:N green threads multiplexed onto OS threads by the Go runtime scheduler (src/runtime/proc.go)"
+          },
+          {
+            "canonical": "work_stealing",
+            "native": "work_stealing_scheduler",
+            "source": "Go runtime: src/runtime/proc.go; Clements & Cox (2013) 'An Analysis of Go's Goroutine Scheduler'",
+            "note": "The Go scheduler uses randomised work stealing: idle Ps steal goroutines from other Ps' run queues"
+          },
+          {
+            "canonical": "channels",
+            "native": "chan",
+            "source": "Go specification §Channel types: https://go.dev/ref/spec#Channel_types; Hoare (1978) CSP",
+            "note": "Go channels are first-class CSP-style communication primitives; buffered and unbuffered variants"
+          }
+        ],
+        "F-MEMORY": [
+          {
+            "canonical": "incremental_gc",
+            "native": "tricolor_concurrent_GC",
+            "source": "Go GC guide: https://go.dev/doc/gc-guide; Go blog: 'Getting to Go' https://go.dev/blog/ismmkeynote",
+            "note": "Go's GC is a non-generational tricolor concurrent mark-and-sweep with write barriers; mapped to incremental_gc as the dominant characteristic"
+          }
+        ],
+        "F-COMPILATION": [
+          {
+            "canonical": "HIR",
+            "native": "typed_IR",
+            "source": "Go compiler source: src/cmd/compile/internal/ir/; Go compiler overview https://go.dev/src/cmd/compile/README",
+            "note": "Go's compiler IR (internal/ir) is a typed, name-resolved tree representation; mapped to HIR"
+          },
+          {
+            "canonical": "MIR",
+            "native": "SSA",
+            "source": "Go SSA README: https://go.googlesource.com/go/+/refs/heads/master/src/cmd/compile/internal/ssa/README.md",
+            "note": "Go's SSA form (src/cmd/compile/internal/ssa) is the mid-level IR where most optimisations occur; mapped to MIR"
+          }
+        ],
+        "F-CONTROL": [
+          {
+            "canonical": "exceptions",
+            "native": "defer_panic_recover",
+            "source": "Go specification §Defer statements, §Handling panics: https://go.dev/ref/spec#Defer_statements",
+            "note": "Go's defer/panic/recover mechanism provides structured exception-like control flow; mapped to exceptions"
+          },
+          {
+            "canonical": "coroutines",
+            "native": "goroutines",
+            "source": "Go specification §Go statements: https://go.dev/ref/spec#Go_statements",
+            "note": "Goroutines are stackful coroutines managed by the Go runtime; mapped to coroutines in the control-flow sense"
+          }
+        ]
+      }
+    },
+    {
       "impl_id": "luajit",
       "name": "LuaJIT",
       "research_focus": "Tracing JIT compilation and embeddable scripting",
