@@ -8,8 +8,8 @@ formal set theory, category theory, and geometric encoding.
 
 > **Current state (v0.9 / active development):** GEO-LANG has expanded from its
 > foundational pairwise comparison framework into a hierarchical classification
-> system.  The corpus now covers **20 implementations** (307 automated tests).
-> Average-linkage clustering over the 190-pair distance matrix reveals five
+> system.  The corpus now covers **30 implementations** (307 automated tests).
+> Average-linkage clustering over the 435-pair distance matrix reveals five
 > architectural families at cut=0.73.  `IncompleteDistanceMatrix` is raised on
 > any missing pair — zero-fill is explicitly rejected.  Cluster centroids exclude
 > UNKNOWN/NOT_APPLICABLE dimensions and preserve graph edges.  `stable_clusters()`
@@ -80,7 +80,7 @@ GEO-LANG/
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
 │   ├── tests/        # 307 automated tests
-│   ├── data/         # Pilot corpus (20 implementations)
+│   ├── data/         # Pilot corpus (30 implementations)
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -90,7 +90,7 @@ GEO-LANG/
 
 ---
 
-## Corpus (20 implementations)
+## Corpus (30 implementations)
 
 | Implementation | Cluster (cut=0.73) | Primary research focus |
 |----------------|-------------------|------------------------|
@@ -122,7 +122,7 @@ and WASM validation pre-pass distinguish it from both AOT-compiled and bytecode-
 > **Note on dimensionality analysis:** the stress-curve and PCA results
 > published previously were computed on the original 10-implementation corpus.
 > They must not be interpreted as results for the current 20-implementation
-> corpus.  A fresh dimensionality analysis on all 20 implementations is planned
+> corpus.  A fresh dimensionality analysis on all 30 implementations is planned
 > as part of Phase VII stabilisation.
 
 ---
@@ -159,7 +159,7 @@ and WASM validation pre-pass distinguish it from both AOT-compiled and bytecode-
 | post-v0.7.9 | Analysis errata only (no framework, operator, or corpus change): stress scoring standardised (PCA 2-D 0.529 → 0.458; SMACOF unchanged); null baselines and free-parameter counts; tree analysis (`scripts/tree_analysis.py`); status language reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
 | v0.8 | Hypothesis property tests (INV-29b); synthetic sensitivity analysis; `cluster.py` hierarchy module; `stable_clusters()` topology monitor; Colab-compatible cluster analysis notebook; expert validation plan |
-| **v0.9** | **Current.** Corpus expanded to 20 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
+| **v0.9** | **Current.** Corpus expanded to 30 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
 | v2.0 | Future — n = 10 feasibility study frozen; first n = 20 diagnostics complete (`output/tree_analysis_n20/`); remaining: independent expert validation; version-stability entries (gcc_10, gcc_13); derivative tests with clang / PyPy / Scala; corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
 
 ---
