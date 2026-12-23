@@ -94,30 +94,38 @@ GEO-LANG/
 
 | Implementation | Cluster (cut=0.73) | Primary research focus |
 |----------------|-------------------|------------------------|
-| GCC            | C1 AOT Compiled   | Multi-language compilation architecture |
-| Rust (rustc)   | C1 AOT Compiled   | Ownership model and zero-cost abstractions |
-| Go (go_runtime)| C1 AOT Compiled   | Concurrent GC runtime, escape analysis |
-| Kotlin/Native  | C1 AOT Compiled   | LLVM backend, multiplatform AOT |
-| MLton          | C1 AOT Compiled   | Whole-program SML optimisation |
-| Zig            | C1 AOT Compiled   | comptime, manual memory, LLVM backend |
-| Java HotSpot   | C1 AOT Compiled   | Tiered AOT/JIT and managed runtime |
-| OCaml          | C1 AOT Compiled   | Functional + multi-core parallelism |
-| Coq            | C1 AOT Compiled   | Proof assistant and dependent types |
-| GraalVM Native | C1 AOT Compiled   | Substrate VM AOT, Graal IR, virtual threads |
-| CPython        | C2 Bytecode/VM    | Bytecode and virtual-machine execution |
-| Erlang/OTP     | C2 Bytecode/VM    | Actor model and fault-tolerant concurrency |
-| LuaJIT         | C2 Bytecode/VM    | Trace JIT and embeddable scripting |
-| V8             | C2 Bytecode/VM    | Ignition bytecode + TurboFan JIT |
-| Racket         | C2 Bytecode/VM    | Macro tower, Chez Scheme, gradual typing |
-| Janet          | C2 Bytecode/VM    | Register-based Lisp VM, fiber coroutines |
-| MicroPython    | C2 Bytecode/VM    | Constrained bytecode VM, fixed-heap GC |
-| GHC            | C3 Purely Functional | Functional compilation and type systems |
-| SWI-Prolog     | C4 Logic/WAM      | Logic execution, unification, and search |
-| Wasmtime       | C5 JIT Compiled   | Wasm/Cranelift JIT, linear memory, WASI |
+| GCC | C1 Compiled/JIT | Multi-language compilation architecture |
+| Rust (rustc) | C1 Compiled/JIT | Ownership model and zero-cost abstractions |
+| Go (go_runtime) | C1 Compiled/JIT | Concurrent GC runtime, escape analysis |
+| Kotlin/Native | C1 Compiled/JIT | LLVM backend, multiplatform AOT |
+| MLton | C1 Compiled/JIT | Whole-program SML optimisation |
+| Zig | C1 Compiled/JIT | comptime, manual memory, LLVM backend |
+| Java HotSpot | C1 Compiled/JIT | Tiered AOT/JIT and managed runtime |
+| OCaml | C1 Compiled/JIT | Functional + multi-core parallelism |
+| GraalVM Native | C1 Compiled/JIT | Substrate VM AOT, Graal IR, virtual threads |
+| V8 | C1 Compiled/JIT | Ignition bytecode + TurboFan JIT |
+| Racket | C1 Compiled/JIT | Macro tower, Chez Scheme, gradual typing |
+| Wasmtime | C1 Compiled/JIT | Wasm/Cranelift JIT, linear memory, WASI |
+| Clang/LLVM | C1 Compiled/JIT | C/C++ frontend and LLVM IR pipeline |
+| Swift (swiftc) | C1 Compiled/JIT | ARC, value semantics and SIL optimisation |
+| .NET CLR (C#) | C1 Compiled/JIT | IL bytecode, tiered JIT and generational GC |
+| Julia | C1 Compiled/JIT | LLVM JIT, multiple dispatch and type inference |
+| Scala (Dotty/JVM) | C1 Compiled/JIT | Functional programming on the JVM |
+| D (LDC) | C1 Compiled/JIT | Native code, metaprogramming, optional GC |
+| Nim | C1 Compiled/JIT | Compile-to-C, ARC/ORC memory management |
+| CPython | C2 Bytecode/VM | Bytecode and virtual-machine execution |
+| Erlang/OTP | C2 Bytecode/VM | Actor model and fault-tolerant concurrency |
+| LuaJIT | C2 Bytecode/VM | Trace JIT and embeddable scripting |
+| Janet | C2 Bytecode/VM | Register-based Lisp VM, fiber coroutines |
+| MicroPython | C2 Bytecode/VM | Constrained bytecode VM, fixed-heap GC |
+| CRuby (MRI) | C2 Bytecode/VM | Bytecode VM, GVL and generational GC |
+| PHP (Zend Engine) | C2 Bytecode/VM | Opcode VM and request lifecycle |
+| R (GNU R) | C2 Bytecode/VM | Vectorised interpreter and lazy evaluation |
+| Coq | Singleton | Proof assistant and dependent types |
+| GHC | Singleton | Functional compilation and type systems |
+| SWI-Prolog | Singleton | Logic execution, unification, and search |
 
-**Cluster topology** at cut=0.73 (5 clusters) and cut=0.78 (4 clusters, Wasmtime merges into C1).
-Wasmtime's singleton at cut=0.73 is a genuine architectural signal: its flat linear memory model
-and WASM validation pre-pass distinguish it from both AOT-compiled and bytecode-VM families.
+**Cluster topology** at cut=0.73, n=30 (435 pairs): C1 Compiled/JIT (19), C2 Bytecode/VM (8), and singletons Coq, GHC, SWI-Prolog. Wasmtime merged into C1 at n=30; V8 and Racket moved C2 to C1. Proof, purely functional, and logic architectures remain singletons even at n=30.
 
 > **Note on dimensionality analysis:** the stress-curve and PCA results
 > published previously were computed on the original 10-implementation corpus.
