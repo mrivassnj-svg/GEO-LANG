@@ -4754,6 +4754,1164 @@
           "source": "R Language Definition; cran.r-project.org/doc/manuals"
         }
       }
+    },
+    {
+      "impl_id": "perl5",
+      "name": "Perl 5",
+      "research_focus": "Opcode VM and regex engine",
+      "metadata": {
+        "url": "https://www.perl.org/",
+        "version_reference": "Perl 5.40"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "functional",
+            "scripting"
+          ],
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions"
+          ],
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "heap_allocated"
+          ],
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime",
+            "reflection"
+          ],
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "if_then_else"
+          ],
+          "source": "Perl documentation; perlguts internals (perldoc.perl.org)"
+        }
+      }
+    },
+    {
+      "impl_id": "sbcl",
+      "name": "SBCL (Common Lisp)",
+      "research_focus": "Native compiler and image-based runtime",
+      "metadata": {
+        "url": "https://www.sbcl.org/",
+        "version_reference": "SBCL 2.4"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "object_oriented",
+            "meta_programming",
+            "imperative"
+          ],
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "gradual",
+            "strong"
+          ],
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated",
+            "stack_allocated"
+          ],
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes",
+              "atomic_operations"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ],
+              [
+                "shared_memory_mutexes",
+                "atomic_operations"
+              ]
+            ]
+          },
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "macro_expansion",
+              "type_checker",
+              "MIR",
+              "optimizer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "SBCL manual; sbcl.org/manual"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "continuations",
+            "pattern_matching"
+          ],
+          "source": "SBCL manual; sbcl.org/manual"
+        }
+      }
+    },
+    {
+      "impl_id": "clojure",
+      "name": "Clojure",
+      "research_focus": "JVM-hosted Lisp and STM",
+      "metadata": {
+        "url": "https://clojure.org/",
+        "version_reference": "Clojure 1.12"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "meta_programming",
+            "concurrent",
+            "declarative"
+          ],
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong"
+          ],
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "STM",
+              "async_await",
+              "channels"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "STM"
+              ],
+              [
+                "STM",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "channels"
+              ]
+            ]
+          },
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "Java_interop",
+            "reflection",
+            "JNI"
+          ],
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "macro_expansion",
+              "AST",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "parser",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "Clojure reference; clojure.org/reference"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "pattern_matching"
+          ],
+          "source": "Clojure reference; clojure.org/reference"
+        }
+      }
+    },
+    {
+      "impl_id": "elixir_beam",
+      "name": "Elixir (BEAM)",
+      "research_focus": "Actor model on Erlang VM, macros",
+      "metadata": {
+        "url": "https://elixir-lang.org/",
+        "version_reference": "Elixir 1.17"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "concurrent",
+            "meta_programming"
+          ],
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong"
+          ],
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "process_isolation",
+            "private_heap"
+          ],
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "actors",
+              "message_passing",
+              "lightweight_threads",
+              "preemptive_scheduling"
+            ],
+            "edges": [
+              [
+                "actors",
+                "message_passing"
+              ],
+              [
+                "message_passing",
+                "lightweight_threads"
+              ],
+              [
+                "lightweight_threads",
+                "preemptive_scheduling"
+              ]
+            ]
+          },
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "Erlang_NIF",
+            "Erlang_port",
+            "reflection"
+          ],
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "macro_expansion",
+              "AST",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "generators"
+          ],
+          "source": "Elixir documentation; hexdocs.pm/elixir"
+        }
+      }
+    },
+    {
+      "impl_id": "gnat_ada",
+      "name": "GNAT (Ada)",
+      "research_focus": "AOT compilation, contracts and tasking",
+      "metadata": {
+        "url": "https://www.adacore.com/",
+        "version_reference": "GNAT / Ada 2022"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "object_oriented",
+            "generic",
+            "concurrent"
+          ],
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "manifest",
+            "strong",
+            "nominative"
+          ],
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "message_passing",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "message_passing"
+              ],
+              [
+                "message_passing",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI"
+          ],
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "MIR",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "if_then_else"
+          ],
+          "source": "Ada Reference Manual (Ada 2022); ada-auth.org"
+        }
+      }
+    },
+    {
+      "impl_id": "gfortran",
+      "name": "GFortran",
+      "research_focus": "Array language, AOT compilation",
+      "metadata": {
+        "url": "https://gcc.gnu.org/fortran/",
+        "version_reference": "GCC Fortran 14"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "object_oriented",
+            "generic"
+          ],
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "manifest",
+            "strong",
+            "nominative"
+          ],
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_parallelism",
+              "atomic_operations"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_parallelism"
+              ],
+              [
+                "shared_memory_parallelism",
+                "atomic_operations"
+              ]
+            ]
+          },
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "LTO_IR"
+          ],
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "MIR",
+              "optimizer",
+              "code_generator",
+              "assembler",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "assembler"
+              ],
+              [
+                "assembler",
+                "linker"
+              ]
+            ]
+          },
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "if_then_else"
+          ],
+          "source": "GNU Fortran manual; gcc.gnu.org/onlinedocs/gfortran"
+        }
+      }
+    },
+    {
+      "impl_id": "crystal",
+      "name": "Crystal",
+      "research_focus": "Ruby syntax, LLVM AOT, type inference",
+      "metadata": {
+        "url": "https://crystal-lang.org/",
+        "version_reference": "Crystal 1.14"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "functional",
+            "generic",
+            "meta_programming"
+          ],
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "nominative"
+          ],
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "mark_sweep",
+            "heap_allocated",
+            "stack_allocated"
+          ],
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "cooperative_threads",
+              "channels",
+              "os_threads"
+            ],
+            "edges": [
+              [
+                "cooperative_threads",
+                "channels"
+              ],
+              [
+                "channels",
+                "os_threads"
+              ]
+            ]
+          },
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "C_ABI"
+          ],
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "macro_expansion",
+              "type_checker",
+              "MIR",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Crystal reference; crystal-lang.org/reference"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "pattern_matching"
+          ],
+          "source": "Crystal reference; crystal-lang.org/reference"
+        }
+      }
+    },
+    {
+      "impl_id": "tcl",
+      "name": "Tcl",
+      "research_focus": "Bytecode VM, everything-is-a-string",
+      "metadata": {
+        "url": "https://www.tcl-lang.org/",
+        "version_reference": "Tcl 9.0"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "scripting",
+            "functional"
+          ],
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions"
+          ],
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "heap_allocated"
+          ],
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "event_loop",
+              "message_passing"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "event_loop"
+              ],
+              [
+                "event_loop",
+                "message_passing"
+              ]
+            ]
+          },
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime",
+            "reflection"
+          ],
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Tcl manual; tcl-lang.org/man"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "coroutines"
+          ],
+          "source": "Tcl manual; tcl-lang.org/man"
+        }
+      }
+    },
+    {
+      "impl_id": "gforth",
+      "name": "Gforth (Forth)",
+      "research_focus": "Stack-based threaded code",
+      "metadata": {
+        "url": "https://gforth.org/",
+        "version_reference": "Gforth 0.7"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "stack_based",
+            "imperative",
+            "meta_programming"
+          ],
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "untyped_terms"
+          ],
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "global_stack",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "cooperative_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "cooperative_threads"
+              ]
+            ]
+          },
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Gforth manual; gforth.org/manual"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "if_then_else",
+            "computed_goto"
+          ],
+          "source": "Gforth manual; gforth.org/manual"
+        }
+      }
+    },
+    {
+      "impl_id": "solidity_solc",
+      "name": "Solidity (solc)",
+      "research_focus": "EVM bytecode and contract language",
+      "metadata": {
+        "url": "https://soliditylang.org/",
+        "version_reference": "Solidity 0.8.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "structured"
+          ],
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "manifest",
+            "strong",
+            "nominative"
+          ],
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc",
+            "linear_memory"
+          ],
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "no_native_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "no_native_threads"
+              ]
+            ]
+          },
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "reflection"
+          ],
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "MIR",
+              "optimizer",
+              "bytecode_emitter",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "Solidity documentation; docs.soliditylang.org"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "if_then_else"
+          ],
+          "source": "Solidity documentation; docs.soliditylang.org"
+        }
+      }
     }
   ]
 }
