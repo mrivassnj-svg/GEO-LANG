@@ -5912,6 +5912,1140 @@
           "source": "Solidity documentation; docs.soliditylang.org"
         }
       }
+    },
+    {
+      "impl_id": "typescript_tsc",
+      "name": "TypeScript (tsc)",
+      "research_focus": "Gradual typing compiled to JavaScript",
+      "metadata": {
+        "url": "https://www.typescriptlang.org/",
+        "version_reference": "TypeScript 5.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "functional",
+            "generic"
+          ],
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "gradual",
+            "structural"
+          ],
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "event_loop",
+              "async_await",
+              "single_threaded"
+            ],
+            "edges": [
+              [
+                "event_loop",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "single_threaded"
+              ]
+            ]
+          },
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "reflection",
+            "C_FFI"
+          ],
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "async_coroutines",
+            "pattern_matching"
+          ],
+          "source": "TypeScript handbook; typescriptlang.org/docs"
+        }
+      }
+    },
+    {
+      "impl_id": "fsharp",
+      "name": "F# (.NET)",
+      "research_focus": "Functional-first on CLR, type providers",
+      "metadata": {
+        "url": "https://fsharp.org/",
+        "version_reference": "F# 8 / .NET 8"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "object_oriented",
+            "generic",
+            "meta_programming"
+          ],
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred_Hindley_Milner",
+            "strong",
+            "nominative"
+          ],
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "async_await",
+              "channels"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "channels"
+              ]
+            ]
+          },
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "reflection",
+            "C_FFI"
+          ],
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "bytecode_emitter",
+              "jit_compiler"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "jit_compiler"
+              ]
+            ]
+          },
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "generators"
+          ],
+          "source": "F# documentation; learn.microsoft.com/dotnet/fsharp"
+        }
+      }
+    },
+    {
+      "impl_id": "groovy",
+      "name": "Groovy (JVM)",
+      "research_focus": "Dynamic JVM language, metaprogramming",
+      "metadata": {
+        "url": "https://groovy-lang.org/",
+        "version_reference": "Groovy 4.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "functional",
+            "scripting",
+            "meta_programming"
+          ],
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "gradual",
+            "strong",
+            "duck_typing"
+          ],
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "async_await",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "Java_interop",
+            "reflection",
+            "JNI"
+          ],
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "pattern_matching"
+          ],
+          "source": "Groovy documentation; docs.groovy-lang.org"
+        }
+      }
+    },
+    {
+      "impl_id": "powershell",
+      "name": "PowerShell",
+      "research_focus": "Object pipeline shell and scripting",
+      "metadata": {
+        "url": "https://learn.microsoft.com/powershell/",
+        "version_reference": "PowerShell 7.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "scripting",
+            "functional"
+          ],
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions"
+          ],
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "async_await",
+              "event_loop"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "event_loop"
+              ]
+            ]
+          },
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "reflection",
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "if_then_else"
+          ],
+          "source": "PowerShell documentation; learn.microsoft.com/powershell"
+        }
+      }
+    },
+    {
+      "impl_id": "bash",
+      "name": "Bash",
+      "research_focus": "Shell interpreter and job control",
+      "metadata": {
+        "url": "https://www.gnu.org/software/bash/",
+        "version_reference": "Bash 5.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "scripting",
+            "structured"
+          ],
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions",
+            "untyped_terms"
+          ],
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "process_isolation",
+              "multiprocessing",
+              "os_threads"
+            ],
+            "edges": [
+              [
+                "process_isolation",
+                "multiprocessing"
+              ],
+              [
+                "multiprocessing",
+                "os_threads"
+              ]
+            ]
+          },
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "embeddable_runtime"
+          ],
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "signals",
+            "if_then_else"
+          ],
+          "source": "Bash reference manual; gnu.org/software/bash/manual"
+        }
+      }
+    },
+    {
+      "impl_id": "gawk",
+      "name": "AWK (gawk)",
+      "research_focus": "Pattern-action text processing",
+      "metadata": {
+        "url": "https://www.gnu.org/software/gawk/",
+        "version_reference": "gawk 5.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "scripting",
+            "declarative"
+          ],
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions"
+          ],
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "no_native_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "no_native_threads"
+              ]
+            ]
+          },
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "if_then_else"
+          ],
+          "source": "GAWK manual; gnu.org/software/gawk/manual"
+        }
+      }
+    },
+    {
+      "impl_id": "sqlite",
+      "name": "SQLite",
+      "research_focus": "Embedded SQL engine, bytecode VDBE",
+      "metadata": {
+        "url": "https://sqlite.org/",
+        "version_reference": "SQLite 3.4x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "declarative",
+            "constraint",
+            "imperative"
+          ],
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "weak",
+            "coercions"
+          ],
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "no_gc",
+            "pinned_memory"
+          ],
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "optimizer",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "constraints",
+            "if_then_else"
+          ],
+          "source": "SQLite documentation; sqlite.org/lang.html, VDBE architecture"
+        }
+      }
+    },
+    {
+      "impl_id": "dart",
+      "name": "Dart (VM/AOT)",
+      "research_focus": "UI language, sound null safety",
+      "metadata": {
+        "url": "https://dart.dev/",
+        "version_reference": "Dart 3.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "functional",
+            "generic",
+            "concurrent"
+          ],
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "nominative"
+          ],
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated",
+            "process_isolation"
+          ],
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "event_loop",
+              "async_await",
+              "actors",
+              "message_passing"
+            ],
+            "edges": [
+              [
+                "event_loop",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "actors"
+              ],
+              [
+                "actors",
+                "message_passing"
+              ]
+            ]
+          },
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "MIR",
+              "jit_compiler",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "jit_compiler"
+              ],
+              [
+                "jit_compiler",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "Dart documentation; dart.dev/language"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "async_coroutines",
+            "pattern_matching"
+          ],
+          "source": "Dart documentation; dart.dev/language"
+        }
+      }
+    },
+    {
+      "impl_id": "objc_clang",
+      "name": "Objective-C (Clang)",
+      "research_focus": "Dynamic messaging on C runtime",
+      "metadata": {
+        "url": "https://developer.apple.com/documentation/objectivec",
+        "version_reference": "Clang ObjC"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "imperative",
+            "structured",
+            "meta_programming"
+          ],
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "static",
+            "weak",
+            "duck_typing"
+          ],
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes",
+              "atomic_operations"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ],
+              [
+                "shared_memory_mutexes",
+                "atomic_operations"
+              ]
+            ]
+          },
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "MIR",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "MIR"
+              ],
+              [
+                "MIR",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "if_then_else"
+          ],
+          "source": "Apple Objective-C runtime documentation; clang.llvm.org"
+        }
+      }
+    },
+    {
+      "impl_id": "vbnet",
+      "name": "Visual Basic .NET",
+      "research_focus": "BASIC lineage on CLR",
+      "metadata": {
+        "url": "https://learn.microsoft.com/dotnet/visual-basic/",
+        "version_reference": "VB 16.9 / .NET 8"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "structured",
+            "generic"
+          ],
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "JIT_compiler",
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "gradual",
+            "weak",
+            "coercions"
+          ],
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "async_await",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "reflection",
+            "C_FFI",
+            "Windows_ABI"
+          ],
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "bytecode_emitter",
+              "jit_compiler"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "jit_compiler"
+              ]
+            ]
+          },
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "async_coroutines"
+          ],
+          "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
+        }
+      }
     }
   ]
 }
