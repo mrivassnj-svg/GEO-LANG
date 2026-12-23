@@ -8,8 +8,8 @@ formal set theory, category theory, and geometric encoding.
 
 > **Current state (v0.9 / active development):** GEO-LANG has expanded from its
 > foundational pairwise comparison framework into a hierarchical classification
-> system.  The corpus now covers **30 implementations** (307 automated tests).
-> Average-linkage clustering over the 435-pair distance matrix reveals five
+> system.  The corpus now covers **40 implementations** (307 automated tests).
+> Average-linkage clustering over the 780-pair distance matrix reveals five
 > architectural families at cut=0.73.  `IncompleteDistanceMatrix` is raised on
 > any missing pair — zero-fill is explicitly rejected.  Cluster centroids exclude
 > UNKNOWN/NOT_APPLICABLE dimensions and preserve graph edges.  `stable_clusters()`
@@ -80,7 +80,7 @@ GEO-LANG/
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
 │   ├── tests/        # 307 automated tests
-│   ├── data/         # Pilot corpus (30 implementations)
+│   ├── data/         # Pilot corpus (40 implementations)
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
 ├── PHASES.md         # Detailed phase-by-phase status
@@ -90,47 +90,57 @@ GEO-LANG/
 
 ---
 
-## Corpus (30 implementations)
+## Corpus (40 implementations)
 
 | Implementation | Cluster (cut=0.73) | Primary research focus |
 |----------------|-------------------|------------------------|
-| GCC | C1 Compiled/JIT | Multi-language compilation architecture |
-| Rust (rustc) | C1 Compiled/JIT | Ownership model and zero-cost abstractions |
-| Go (go_runtime) | C1 Compiled/JIT | Concurrent GC runtime, escape analysis |
-| Kotlin/Native | C1 Compiled/JIT | LLVM backend, multiplatform AOT |
-| MLton | C1 Compiled/JIT | Whole-program SML optimisation |
-| Zig | C1 Compiled/JIT | comptime, manual memory, LLVM backend |
-| Java HotSpot | C1 Compiled/JIT | Tiered AOT/JIT and managed runtime |
-| OCaml | C1 Compiled/JIT | Functional + multi-core parallelism |
-| GraalVM Native | C1 Compiled/JIT | Substrate VM AOT, Graal IR, virtual threads |
-| V8 | C1 Compiled/JIT | Ignition bytecode + TurboFan JIT |
-| Racket | C1 Compiled/JIT | Macro tower, Chez Scheme, gradual typing |
-| Wasmtime | C1 Compiled/JIT | Wasm/Cranelift JIT, linear memory, WASI |
-| Clang/LLVM | C1 Compiled/JIT | C/C++ frontend and LLVM IR pipeline |
-| Swift (swiftc) | C1 Compiled/JIT | ARC, value semantics and SIL optimisation |
-| .NET CLR (C#) | C1 Compiled/JIT | IL bytecode, tiered JIT and generational GC |
-| Julia | C1 Compiled/JIT | LLVM JIT, multiple dispatch and type inference |
-| Scala (Dotty/JVM) | C1 Compiled/JIT | Functional programming on the JVM |
-| D (LDC) | C1 Compiled/JIT | Native code, metaprogramming, optional GC |
-| Nim | C1 Compiled/JIT | Compile-to-C, ARC/ORC memory management |
+| Clang/LLVM | C1 Compiled | C/C++ frontend and LLVM IR pipeline |
+| Coq | C1 Compiled | Dependent type theory and interactive proof assistance |
+| Crystal | C1 Compiled | Ruby syntax, LLVM AOT, type inference |
+| D (LDC) | C1 Compiled | Native code, metaprogramming, optional GC |
+| GCC | C1 Compiled | Multi-language compilation architecture |
+| GFortran | C1 Compiled | Array language, AOT compilation |
+| GNAT (Ada) | C1 Compiled | AOT compilation, contracts and tasking |
+| Go runtime (gc toolchain) | C1 Compiled | Goroutine-based concurrency with M:N scheduler, tricolor concurrent GC, and channels as primary synchronisation primitive |
+| GraalVM Native Image | C1 Compiled | Substrate VM ahead-of-time compilation via the Graal compiler — polyglot runtime with PGO |
+| Java HotSpot JVM | C1 Compiled | Tiered JIT compilation and virtual-thread concurrency on the JVM |
+| Kotlin/Native | C1 Compiled | LLVM-backed AOT Kotlin compiler with ARC memory management and Kotlin Multiplatform native target |
+| MLton | C1 Compiled | Whole-program optimising SML compiler with monomorphisation, contification, and region-inferred memory — no GC pause at runtime |
+| Nim | C1 Compiled | Compile-to-C, ARC/ORC memory management |
+| OCaml | C1 Compiled | Strict ML-family functional language with native and bytecode compilation |
+| Rust (rustc) | C1 Compiled | Ownership-based memory safety without garbage collection |
+| SBCL (Common Lisp) | C1 Compiled | Native compiler and image-based runtime |
+| Solidity (solc) | C1 Compiled | EVM bytecode and contract language |
+| Swift (swiftc) | C1 Compiled | ARC, value semantics and SIL optimisation |
+| Zig compiler | C1 Compiled | Systems language with comptime metaprogramming, explicit allocators, no hidden control flow, and no GC or runtime |
 | CPython | C2 Bytecode/VM | Bytecode and virtual-machine execution |
-| Erlang/OTP | C2 Bytecode/VM | Actor model and fault-tolerant concurrency |
-| LuaJIT | C2 Bytecode/VM | Trace JIT and embeddable scripting |
-| Janet | C2 Bytecode/VM | Register-based Lisp VM, fiber coroutines |
-| MicroPython | C2 Bytecode/VM | Constrained bytecode VM, fixed-heap GC |
 | CRuby (MRI) | C2 Bytecode/VM | Bytecode VM, GVL and generational GC |
+| Elixir (BEAM) | C2 Bytecode/VM | Actor model on Erlang VM, macros |
+| Erlang/OTP (BEAM) | C2 Bytecode/VM | Actor-model concurrency, fault tolerance, and soft real-time scheduling |
+| Gforth (Forth) | C2 Bytecode/VM | Stack-based threaded code |
+| Janet | C2 Bytecode/VM | Embeddable Lisp/scripting language with fiber-based concurrency and C-interop-first design |
+| LuaJIT | C2 Bytecode/VM | Tracing JIT compilation and embeddable scripting |
+| MicroPython | C2 Bytecode/VM | Minimal Python 3 bytecode interpreter for microcontrollers with arena-based memory management |
 | PHP (Zend Engine) | C2 Bytecode/VM | Opcode VM and request lifecycle |
+| Perl 5 | C2 Bytecode/VM | Opcode VM and regex engine |
 | R (GNU R) | C2 Bytecode/VM | Vectorised interpreter and lazy evaluation |
-| Coq | Singleton | Proof assistant and dependent types |
+| Racket | C2 Bytecode/VM | Language-oriented programming platform with hygienic macro tower, JIT via Chez Scheme, and Typed Racket gradual typing |
+| Tcl | C2 Bytecode/VM | Bytecode VM, everything-is-a-string |
+| V8 | C2 Bytecode/VM | Multi-tier JIT engine (Ignition + Sparkplug + Maglev + TurboFan) with hidden-class object model and Orinoco concurrent GC |
+| .NET CLR (C#) | C3 Managed JIT | IL bytecode, tiered JIT and generational GC |
+| Clojure | C3 Managed JIT | JVM-hosted Lisp and STM |
+| Julia | C3 Managed JIT | LLVM JIT, multiple dispatch and type inference |
+| Scala (Dotty/JVM) | C3 Managed JIT | Functional programming on the JVM |
 | GHC | Singleton | Functional compilation and type systems |
 | SWI-Prolog | Singleton | Logic execution, unification, and search |
+| Wasmtime | Singleton | WebAssembly runtime using Cranelift JIT compiler with WASI capability security model |
 
-**Cluster topology** at cut=0.73, n=30 (435 pairs): C1 Compiled/JIT (19), C2 Bytecode/VM (8), and singletons Coq, GHC, SWI-Prolog. Wasmtime merged into C1 at n=30; V8 and Racket moved C2 to C1. Proof, purely functional, and logic architectures remain singletons even at n=30.
+**Cluster topology** at cut=0.73, n=40 (780 pairs): C1 Compiled (19), C2 Bytecode/VM (14), C3 Managed JIT (4: .NET CLR, Julia, Scala, Clojure), and singletons Wasmtime, GHC, SWI-Prolog. Membership shifted from n=30 (Coq joined C1; V8/Racket returned to C2; Wasmtime singleton again) — families at this cut are not stable under corpus growth.
 
 > **Note on dimensionality analysis:** the stress-curve and PCA results
 > published previously were computed on the original 10-implementation corpus.
 > They must not be interpreted as results for the current 20-implementation
-> corpus.  A fresh dimensionality analysis on all 30 implementations is planned
+> corpus.  A fresh dimensionality analysis on all 40 implementations is planned
 > as part of Phase VII stabilisation.
 
 ---
@@ -167,7 +177,7 @@ GEO-LANG/
 | post-v0.7.9 | Analysis errata only (no framework, operator, or corpus change): stress scoring standardised (PCA 2-D 0.529 → 0.458; SMACOF unchanged); null baselines and free-parameter counts; tree analysis (`scripts/tree_analysis.py`); status language reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
 | v0.8 | Hypothesis property tests (INV-29b); synthetic sensitivity analysis; `cluster.py` hierarchy module; `stable_clusters()` topology monitor; Colab-compatible cluster analysis notebook; expert validation plan |
-| **v0.9** | **Current.** Corpus expanded to 30 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
+| **v0.9** | **Current.** Corpus expanded to 40 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
 | v2.0 | Future — n = 10 feasibility study frozen; first n = 20 diagnostics complete (`output/tree_analysis_n20/`); remaining: independent expert validation; version-stability entries (gcc_10, gcc_13); derivative tests with clang / PyPy / Scala; corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
 
 ---
