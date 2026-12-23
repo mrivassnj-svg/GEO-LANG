@@ -90,6 +90,21 @@ GEO-LANG/
 
 ---
 
+## Nomenclature & Epistemic Contract
+
+Every classification in this repo is basis-indexed, never a bare noun:
+
+```
+<runtime>@<corpus_snapshot> under <basis>/<weighting>/<missing_policy> at <linkage>@<cut> [E: <tier>]
+e.g. zig@n60 under D8/J0/no-zerofill at avg@0.73 [E: single-coder]
+```
+
+- **Basis (D8):** the 8 dimensions are an authored analytical basis, not Platonic language essence. Swapping dimensions creates a new basis (D8'), not a bug in D8.
+- **Weighting (J0):** flat Jaccard is a baseline symmetry assumption. Weighted (Jw) and degraded/masked (Jd) regimes are explicit experiments, not unspoken priors.
+- **Cut discipline:** bare cluster counts are banned in prose. Every clade carries linkage@cut (e.g. Clade@0.73 vs Clade@0.65); the sensitivity table is a resolution ladder, not an embarrassment.
+- **Provenance:** entries are `enc:single-coder` / `audit:unblinded` until independently re-encoded. Edge cases (Swift, V8, Racket, Wasmtime) are encoding sensitivity, documented as such.
+- **Epistemic tiers:** L1-Schema (internal coherence, current), L2-Invariant (stable across corpus scaling n=20-60: GHC/SWI-Prolog singletons), L3-BlindConcordance (blind compiler-engineer rankings via expert_validation.py — unfulfilled external gate until published).
+
 ## Corpus (60 implementations)
 
 | Implementation | Cluster (cut=0.73) | Primary research focus |
