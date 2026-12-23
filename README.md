@@ -8,9 +8,8 @@ formal set theory, category theory, and geometric encoding.
 
 > **Current state (v0.9 / active development):** GEO-LANG has expanded from its
 > foundational pairwise comparison framework into a hierarchical classification
-> system.  The corpus now covers **60 implementations** (307 automated tests).
-> Average-linkage clustering over the 1,770-pair distance matrix reveals five
-> architectural families at cut=0.73.  `IncompleteDistanceMatrix` is raised on
+> system.  The corpus now covers **60 implementations** (321 automated tests).
+> Average-linkage clustering over the 1,770-pair distance matrix reveals two multi-member families plus three singletons at avg@0.73.  `IncompleteDistanceMatrix` is raised on
 > any missing pair — zero-fill is explicitly rejected.  Cluster centroids exclude
 > UNKNOWN/NOT_APPLICABLE dimensions and preserve graph edges.  `stable_clusters()`
 > now correctly classifies NEW clusters as topology changes.  See
@@ -79,7 +78,7 @@ GEO-LANG/
 │   └── corpora/      # Language corpus files (JSON)
 ├── GEO-LANG_v0_6/    # Current reference implementation
 │   ├── geolang/      # Python package
-│   ├── tests/        # 307 automated tests
+│   ├── tests/        # 321 automated tests
 │   ├── data/         # Pilot corpus (60 implementations)
 │   └── scripts/      # Analysis scripts (sensitivity, PCA, experiment runner)
 ├── geolang/          # Legacy v0.5 prototype (archived)
@@ -104,6 +103,16 @@ e.g. zig@n60 under D8/J0/no-zerofill at avg@0.73 [E: single-coder]
 - **Cut discipline:** bare cluster counts are banned in prose. Every clade carries linkage@cut (e.g. Clade@0.73 vs Clade@0.65); the sensitivity table is a resolution ladder, not an embarrassment.
 - **Provenance:** entries are `enc:single-coder` / `audit:unblinded` until independently re-encoded. Edge cases (Swift, V8, Racket, Wasmtime) are encoding sensitivity, documented as such.
 - **Epistemic tiers:** L1-Schema (internal coherence, current), L2-Invariant (stable across corpus scaling n=20-60: GHC/SWI-Prolog singletons), L3-BlindConcordance (blind compiler-engineer rankings via expert_validation.py — unfulfilled external gate until published).
+
+## Visual Results (n=60, D8/J0, avg@0.73, [E: single-coder])
+
+![Average-linkage dendrogram, 60 implementations](GEO-LANG_v0_6/output/tree_analysis_n60/dendrogram.png)
+
+*Reading it:* height = architectural distance at merge. GHC and SWI-Prolog merge last (left edge) — singletons at avg@0.73, stable n=20-60 (L2-Invariant). Proof languages (coq, idris2, agda, lean4, ats2) sit inside the compiled/JIT clade, not a separate family. APL/J sit inside bytecode/VM. Labels are impl_ids; full names in the corpus table below.
+
+![Diagnostics: stress vs null baselines, eigenvalue spectrum, cophenetic null](GEO-LANG_v0_6/output/tree_analysis_n60/diagnostics.png)
+
+*Reading it:* left — real SMACOF stress (red) beats shuffled and random-metric nulls at every k, but only reaches "good" (<0.10) at k=6-7: no low-dimensional map suffices. Centre — eigenvalue spectrum decays smoothly, no clean elbow. Right — cophenetic r = 0.87 (red line) sits far outside the random-metric null distribution: the tree structure is real, not an artifact of distance statistics. Full numbers: [tree_analysis_n60/results.md](GEO-LANG_v0_6/output/tree_analysis_n60/results.md).
 
 ## Corpus (60 implementations)
 
@@ -212,7 +221,7 @@ e.g. zig@n60 under D8/J0/no-zerofill at avg@0.73 [E: single-coder]
 | post-v0.7.9 | Analysis errata only (no framework, operator, or corpus change): stress scoring standardised (PCA 2-D 0.529 → 0.458; SMACOF unchanged); null baselines and free-parameter counts; tree analysis (`scripts/tree_analysis.py`); status language reconciled |
 | **v1.0** | **Terminal foundational release.** Mathematical foundations complete; 2-D PCA documented as exploratory with published distortion metrics. See [ROADMAP.md](ROADMAP.md). |
 | v0.8 | Hypothesis property tests (INV-29b); synthetic sensitivity analysis; `cluster.py` hierarchy module; `stable_clusters()` topology monitor; Colab-compatible cluster analysis notebook; expert validation plan |
-| **v0.9** | **Current.** Corpus expanded to 60 implementations (190 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 307 tests total |
+| **v0.9** | **Current.** Corpus expanded to 60 implementations (1,770 pairs); `IncompleteDistanceMatrix` replaces zero-fill; centroids exclude UNKNOWN/NOT_APPLICABLE and preserve graph edges; NEW clusters set `is_stable=False`; `mean_distance_to_members` replaces misleading `distance_to_centroid`; 23-test `test_cluster.py` suite wired into CI; 321 tests total |
 | v2.0 | Future — n = 10 feasibility study frozen; first n = 20 diagnostics complete (`output/tree_analysis_n20/`); remaining: independent expert validation; version-stability entries (gcc_10, gcc_13); derivative tests with clang / PyPy / Scala; corpus expansion to 25+. See [ROADMAP.md](ROADMAP.md). |
 
 ---
