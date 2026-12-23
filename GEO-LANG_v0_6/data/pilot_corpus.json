@@ -7046,6 +7046,1137 @@
           "source": "VB documentation; learn.microsoft.com/dotnet/visual-basic"
         }
       }
+    },
+    {
+      "impl_id": "dyalog_apl",
+      "name": "APL (Dyalog)",
+      "research_focus": "Array language, tacit operators",
+      "metadata": {
+        "url": "https://www.dyalog.com/",
+        "version_reference": "Dyalog APL 19.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "imperative",
+            "declarative"
+          ],
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong",
+            "coercions"
+          ],
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "optimizer",
+              "bytecode_emitter"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "bytecode_emitter"
+              ]
+            ]
+          },
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "if_then_else"
+          ],
+          "source": "Dyalog documentation; dyalog.com/documentation"
+        }
+      }
+    },
+    {
+      "impl_id": "j_language",
+      "name": "J",
+      "research_focus": "Tacit array language, rank polymorphism",
+      "metadata": {
+        "url": "https://www.jsoftware.com/",
+        "version_reference": "J 9.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "declarative",
+            "imperative"
+          ],
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "dynamic",
+            "strong",
+            "coercions"
+          ],
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "reference_counting"
+          ],
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "os_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "os_threads"
+              ]
+            ]
+          },
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "embeddable_runtime"
+          ],
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "tokenizer",
+              "parser",
+              "AST",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "tokenizer",
+                "parser"
+              ],
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "J documentation; jsoftware.com/help"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "if_then_else"
+          ],
+          "source": "J documentation; jsoftware.com/help"
+        }
+      }
+    },
+    {
+      "impl_id": "idris2",
+      "name": "Idris 2",
+      "research_focus": "Dependent types, quantitative type theory",
+      "metadata": {
+        "url": "https://www.idris-lang.org/",
+        "version_reference": "Idris 2 0.7.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "generic",
+            "meta_programming"
+          ],
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "dependent"
+          ],
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "channels"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "channels"
+              ]
+            ]
+          },
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "optimizer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "continuations"
+          ],
+          "source": "Idris 2 documentation; idris2.readthedocs.io"
+        }
+      }
+    },
+    {
+      "impl_id": "agda",
+      "name": "Agda",
+      "research_focus": "Dependent types, proof assistant",
+      "metadata": {
+        "url": "https://agda.readthedocs.io/",
+        "version_reference": "Agda 2.7.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "generic",
+            "meta_programming"
+          ],
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "dependent"
+          ],
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "heap_allocated"
+          ],
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "no_native_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "no_native_threads"
+              ]
+            ]
+          },
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI"
+          ],
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "optimizer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "Agda documentation; agda.readthedocs.io"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "continuations"
+          ],
+          "source": "Agda documentation; agda.readthedocs.io"
+        }
+      }
+    },
+    {
+      "impl_id": "lean4",
+      "name": "Lean 4",
+      "research_focus": "Theorem prover and programming language",
+      "metadata": {
+        "url": "https://lean-lang.org/",
+        "version_reference": "Lean 4.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "imperative",
+            "meta_programming",
+            "generic"
+          ],
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "dependent"
+          ],
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "channels",
+              "async_await"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "channels"
+              ],
+              [
+                "channels",
+                "async_await"
+              ]
+            ]
+          },
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "macro_expansion",
+              "type_checker",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "macro_expansion"
+              ],
+              [
+                "macro_expansion",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Lean documentation; lean-lang.org/documentation"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "continuations"
+          ],
+          "source": "Lean documentation; lean-lang.org/documentation"
+        }
+      }
+    },
+    {
+      "impl_id": "pony",
+      "name": "Pony",
+      "research_focus": "Actor model, reference capabilities",
+      "metadata": {
+        "url": "https://www.ponylang.io/",
+        "version_reference": "ponyc 0.5x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "functional",
+            "concurrent",
+            "generic"
+          ],
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "nominative"
+          ],
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "generational_gc",
+            "private_heap",
+            "heap_allocated"
+          ],
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "actors",
+              "message_passing",
+              "preemptive_scheduling"
+            ],
+            "edges": [
+              [
+                "actors",
+                "message_passing"
+              ],
+              [
+                "message_passing",
+                "preemptive_scheduling"
+              ]
+            ]
+          },
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI"
+          ],
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Pony documentation; ponylang.io/learn"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching"
+          ],
+          "source": "Pony documentation; ponylang.io/learn"
+        }
+      }
+    },
+    {
+      "impl_id": "chapel",
+      "name": "Chapel",
+      "research_focus": "Partitioned global address space, HPC",
+      "metadata": {
+        "url": "https://chapel-lang.org/",
+        "version_reference": "Chapel 2.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "object_oriented",
+            "concurrent",
+            "generic"
+          ],
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "nominative"
+          ],
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "lightweight_threads",
+              "shared_memory_parallelism",
+              "message_passing"
+            ],
+            "edges": [
+              [
+                "lightweight_threads",
+                "shared_memory_parallelism"
+              ],
+              [
+                "shared_memory_parallelism",
+                "message_passing"
+              ]
+            ]
+          },
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_FFI"
+          ],
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "optimizer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "if_then_else"
+          ],
+          "source": "Chapel documentation; chapel-lang.org/docs"
+        }
+      }
+    },
+    {
+      "impl_id": "ats2",
+      "name": "ATS2 (Postiats)",
+      "research_focus": "Dependent types with linear types, C target",
+      "metadata": {
+        "url": "https://www.ats-lang.org/",
+        "version_reference": "ATS2 0.4.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "functional",
+            "imperative",
+            "generic"
+          ],
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "dependent",
+            "linear"
+          ],
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "stack_allocated",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "shared_memory_mutexes"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "shared_memory_mutexes"
+              ]
+            ]
+          },
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI"
+          ],
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "optimizer",
+              "code_generator"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "optimizer"
+              ],
+              [
+                "optimizer",
+                "code_generator"
+              ]
+            ]
+          },
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "pattern_matching",
+            "exceptions",
+            "continuations"
+          ],
+          "source": "ATS documentation; ats-lang.org/Documents.html"
+        }
+      }
+    },
+    {
+      "impl_id": "vala",
+      "name": "Vala",
+      "research_focus": "C# syntax compiled to C/GObject",
+      "metadata": {
+        "url": "https://vala.dev/",
+        "version_reference": "Vala 0.56.x"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "object_oriented",
+            "imperative",
+            "structured",
+            "generic"
+          ],
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "ahead_of_time_compiler",
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "nominative"
+          ],
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "reference_counting",
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "os_threads",
+              "async_await",
+              "cooperative_threads"
+            ],
+            "edges": [
+              [
+                "os_threads",
+                "async_await"
+              ],
+              [
+                "async_await",
+                "cooperative_threads"
+              ]
+            ]
+          },
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "C_ABI",
+            "C_FFI",
+            "reflection"
+          ],
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "desugarer",
+              "code_generator",
+              "linker"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "desugarer"
+              ],
+              [
+                "desugarer",
+                "code_generator"
+              ],
+              [
+                "code_generator",
+                "linker"
+              ]
+            ]
+          },
+          "source": "Vala documentation; vala.dev"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "generators",
+            "pattern_matching"
+          ],
+          "source": "Vala documentation; vala.dev"
+        }
+      }
+    },
+    {
+      "impl_id": "move",
+      "name": "Move",
+      "research_focus": "Resource-oriented smart contract language",
+      "metadata": {
+        "url": "https://move-language.github.io/move/",
+        "version_reference": "Move (Aptos/Sui)"
+      },
+      "features": {
+        "F-PARADIGM": {
+          "level": "VERIFIED",
+          "value": [
+            "imperative",
+            "structured",
+            "generic"
+          ],
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-EXECUTION": {
+          "level": "VERIFIED",
+          "value": "bytecode_interpreter",
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-TYPING": {
+          "level": "VERIFIED",
+          "value": [
+            "static",
+            "inferred",
+            "strong",
+            "linear"
+          ],
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-MEMORY": {
+          "level": "VERIFIED",
+          "value": [
+            "manual",
+            "heap_allocated",
+            "no_gc"
+          ],
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-CONCURRENCY": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "single_threaded",
+              "no_native_threads"
+            ],
+            "edges": [
+              [
+                "single_threaded",
+                "no_native_threads"
+              ]
+            ]
+          },
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-INTEROP": {
+          "level": "VERIFIED",
+          "value": [
+            "embeddable_runtime"
+          ],
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-COMPILATION": {
+          "level": "VERIFIED",
+          "value": {
+            "nodes": [
+              "parser",
+              "AST",
+              "type_checker",
+              "bytecode_emitter",
+              "optimizer"
+            ],
+            "edges": [
+              [
+                "parser",
+                "AST"
+              ],
+              [
+                "AST",
+                "type_checker"
+              ],
+              [
+                "type_checker",
+                "bytecode_emitter"
+              ],
+              [
+                "bytecode_emitter",
+                "optimizer"
+              ]
+            ]
+          },
+          "source": "Move Book; move-language.github.io/move"
+        },
+        "F-CONTROL": {
+          "level": "VERIFIED",
+          "value": [
+            "exceptions",
+            "pattern_matching",
+            "if_then_else"
+          ],
+          "source": "Move Book; move-language.github.io/move"
+        }
+      }
     }
   ]
 }
