@@ -228,4 +228,4 @@ e.g. zig@n60 under D8/J0/no-zerofill at avg@0.73 [E: single-coder]
 
 ## License
 
-Research code — see [LICENSE](LICENSE) if present, otherwise contact the author.
+Split license: **code** under [MIT](LICENSE); **corpus data, analysis outputs, figures, and documentation** under [CC BY 4.0](LICENSE-DATA) — reuse freely, credit Michael Rivas (mrivassnj-svg) and link the license.
